@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 09: CloudFront &amp; Route 53 — AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1b2a;color:#c9d8e8;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+/* HEADER */
+.hdr{background:#0f1923;border-bottom:3px solid #3b82f6;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:50}
+.back-btn{background:#0d1b2a;border:1px solid #2a3850;color:#8ba4bf;padding:7px 14px;border-radius:8px;font-size:0.8rem;font-weight:600;text-decoration:none;white-space:nowrap}
+.back-btn:hover{color:#fff;border-color:#8ba4bf}
+.hinfo .cnum{font-size:0.68rem;color:#8ba4bf;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.hinfo h1{font-size:1.15rem;font-weight:800;color:#fff;margin-top:2px}
+.domain-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.35);color:#60a5fa;font-size:0.68rem;font-weight:700;padding:2px 9px;border-radius:20px;margin-top:4px}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.timer-box{background:#0d1b2a;border:1px solid #2a3850;border-radius:8px;padding:6px 14px;text-align:center}
+.timer-lbl{font-size:0.6rem;color:#8ba4bf;text-transform:uppercase;letter-spacing:.1em}
+.timer-val{font-size:1.2rem;font-weight:800;color:#3b82f6;font-variant-numeric:tabular-nums}
+.timer-val.warn{color:#f59e0b}
+.timer-val.danger{color:#ef4444}
+.progress-wrap{display:flex;align-items:center;gap:8px;font-size:0.8rem;color:#8ba4bf}
+.progress-bar{width:120px;height:6px;background:#1e3044;border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:#3b82f6;border-radius:3px;transition:width .3s}
+/* LAYOUT */
+.main{max-width:980px;margin:0 auto;padding:24px 16px 60px;display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:start}
+@media(max-width:700px){.main{grid-template-columns:1fr}}
+/* QUESTION MAP */
+.qmap-card{background:#0f1923;border:1px solid #1e3044;border-radius:12px;padding:16px;position:sticky;top:90px}
+.qmap-title{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;margin-bottom:12px}
+#qmap{display:flex;flex-wrap:wrap;gap:6px}
+.qbtn{width:34px;height:34px;border-radius:6px;border:1px solid #2a3850;background:#0d1b2a;color:#8ba4bf;font-size:0.75rem;font-weight:700;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center}
+.qbtn.active{border-color:#3b82f6;color:#3b82f6;background:rgba(59,130,246,0.12)}
+.qbtn.answered{background:#3b82f6;border-color:#3b82f6;color:#fff}
+.qbtn.flagged{background:#f59e0b;border-color:#f59e0b;color:#000}
+.qmap-legend{margin-top:12px;display:flex;flex-direction:column;gap:5px}
+.leg-row{display:flex;align-items:center;gap:7px;font-size:0.72rem;color:#8ba4bf}
+.leg-dot{width:12px;height:12px;border-radius:3px}
+/* QUESTION PANEL */
+.q-panel{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:28px}
+.q-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:8px}
+.q-num{font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#3b82f6}
+.q-type-badge{font-size:0.68rem;font-weight:700;padding:3px 10px;border-radius:12px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.3);color:#60a5fa}
+.flag-btn{background:none;border:1px solid #2a3850;color:#8ba4bf;padding:5px 12px;border-radius:8px;font-size:0.75rem;cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .2s}
+.flag-btn:hover,.flag-btn.on{border-color:#f59e0b;color:#f59e0b;background:rgba(245,158,11,0.08)}
+.q-text{font-size:1rem;font-weight:600;color:#e2eaf2;line-height:1.65;margin-bottom:22px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:flex-start;gap:12px;padding:13px 16px;border-radius:10px;border:1.5px solid #1e3044;background:#0d1b2a;cursor:pointer;transition:all .2s;text-align:left;width:100%}
+.opt:hover:not(:disabled){border-color:#3b82f6;background:rgba(59,130,246,0.06)}
+.opt-letter{width:26px;height:26px;border-radius:50%;background:#1e3044;border:1px solid #2a3850;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:800;color:#8ba4bf;flex-shrink:0;transition:all .2s}
+.opt-text{font-size:0.9rem;color:#9ab4cc;line-height:1.55;flex:1}
+.opt.selected{border-color:#3b82f6;background:rgba(59,130,246,0.08)}
+.opt.selected .opt-letter{background:#3b82f6;border-color:#3b82f6;color:#fff}
+.opt.selected .opt-text{color:#c9d8e8}
+.opt.correct{border-color:#10b981;background:rgba(16,185,129,0.08)}
+.opt.correct .opt-letter{background:#10b981;border-color:#10b981;color:#fff}
+.opt.correct .opt-text{color:#c9d8e8}
+.opt.wrong{border-color:#ef4444;background:rgba(239,68,68,0.08)}
+.opt.wrong .opt-letter{background:#ef4444;border-color:#ef4444;color:#fff}
+.opt.wrong .opt-text{color:#c9d8e8}
+.opt:disabled{cursor:default}
+.explanation{margin-top:18px;padding:14px 16px;background:rgba(59,130,246,0.07);border:1px solid rgba(59,130,246,0.2);border-radius:10px;font-size:0.85rem;color:#9ab4cc;line-height:1.65;display:none}
+.explanation.show{display:block}
+.explanation strong{color:#60a5fa}
+/* NAV */
+.q-nav{display:flex;align-items:center;justify-content:space-between;margin-top:24px;flex-wrap:wrap;gap:10px}
+.nav-btn{padding:9px 20px;border-radius:9px;font-size:0.85rem;font-weight:700;cursor:pointer;transition:all .2s;border:1.5px solid #2a3850;background:#0d1b2a;color:#8ba4bf}
+.nav-btn:hover:not(:disabled){border-color:#3b82f6;color:#3b82f6}
+.nav-btn:disabled{opacity:.35;cursor:default}
+.submit-btn{padding:10px 26px;border-radius:9px;font-size:0.88rem;font-weight:800;cursor:pointer;background:#3b82f6;color:#fff;border:none;transition:background .2s}
+.submit-btn:hover{background:#2563eb}
+/* RESULTS */
+#results{display:none;max-width:760px;margin:0 auto;padding:32px 16px 60px}
+.res-card{background:#0f1923;border:1px solid #1e3044;border-radius:16px;padding:32px;text-align:center;margin-bottom:24px}
+.res-score{font-size:3.5rem;font-weight:900;color:#3b82f6;line-height:1}
+.res-sub{font-size:1rem;color:#8ba4bf;margin-top:8px}
+.res-grade{font-size:1.3rem;font-weight:800;margin-top:14px}
+.grade-pass{color:#10b981}
+.grade-fail{color:#ef4444}
+.stats-row{display:flex;gap:16px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.stat-box{background:#0d1b2a;border:1px solid #1e3044;border-radius:10px;padding:14px 20px;min-width:100px}
+.stat-val{font-size:1.4rem;font-weight:900}
+.stat-lbl{font-size:0.72rem;color:#8ba4bf;margin-top:3px}
+.correct-val{color:#10b981}
+.wrong-val{color:#ef4444}
+.skip-val{color:#8ba4bf}
+.review-list{display:flex;flex-direction:column;gap:14px;margin-bottom:24px}
+.rev-item{background:#0f1923;border:1px solid #1e3044;border-radius:12px;padding:18px}
+.rev-q{font-size:0.88rem;font-weight:600;color:#e2eaf2;margin-bottom:10px}
+.rev-ans{font-size:0.82rem;padding:6px 12px;border-radius:7px;margin-bottom:6px;display:flex;align-items:flex-start;gap:8px}
+.rev-correct{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#34d399}
+.rev-wrong{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171}
+.rev-exp{font-size:0.8rem;color:#8ba4bf;padding:8px 12px;background:#0d1b2a;border-radius:7px;line-height:1.6}
+.res-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.res-btn{padding:11px 24px;border-radius:10px;font-size:0.88rem;font-weight:700;cursor:pointer;transition:all .2s;text-decoration:none;display:inline-block}
+.res-btn-primary{background:#3b82f6;color:#fff;border:none}
+.res-btn-primary:hover{background:#2563eb}
+.res-btn-secondary{background:#0d1b2a;color:#8ba4bf;border:1.5px solid #2a3850}
+.res-btn-secondary:hover{border-color:#3b82f6;color:#3b82f6}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <a href="index.html" class="back-btn">← Index</a>
+  <div class="hinfo">
+    <div class="cnum">Chapter 09 of 20</div>
+    <h1>CloudFront &amp; Route 53</h1>
+    <span class="domain-badge">🌐 Domain 2 — Resilient Architectures (26%)</span>
+  </div>
+  <div class="hdr-right">
+    <div class="timer-box">
+      <div class="timer-lbl">Time Remaining</div>
+      <div class="timer-val" id="timer">30:00</div>
+    </div>
+    <div class="progress-wrap">
+      Progress: <span id="prog-done">0</span> / <span id="prog-total"></span>
+      <div class="progress-bar"><div class="progress-fill" id="prog-bar" style="width:0%"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="main" id="quiz-main">
+  <div class="qmap-card">
+    <div class="qmap-title">Question Navigator</div>
+    <div id="qmap"></div>
+    <div class="qmap-legend">
+      <div class="leg-row"><div class="leg-dot" style="background:#3b82f6"></div>Answered</div>
+      <div class="leg-row"><div class="leg-dot" style="background:#f59e0b"></div>Flagged</div>
+      <div class="leg-row"><div class="leg-dot" style="background:#1e3044;border:1px solid #2a3850"></div>Remaining</div>
+    </div>
+  </div>
+
+  <div class="q-panel" id="q-panel">
+    <div class="q-meta">
+      <span class="q-num" id="q-num">Question 1 of 31</span>
+      <span class="q-type-badge" id="q-type">Knowledge</span>
+      <button class="flag-btn" id="flag-btn" onclick="toggleFlag()">🚩 Flag</button>
+    </div>
+    <div class="q-text" id="q-text"></div>
+    <div class="opts" id="opts"></div>
+    <div class="explanation" id="explanation"></div>
+    <div class="q-nav">
+      <button class="nav-btn" id="prev-btn" onclick="navigate(-1)" disabled>← Previous</button>
+      <button class="submit-btn" onclick="submitQuiz()">Submit Test</button>
+      <button class="nav-btn" id="next-btn" onclick="navigate(1)">Next →</button>
+    </div>
+  </div>
+</div>
+
+<div id="results">
+  <div class="res-card">
+    <div class="res-score"><span id="res-score">0</span> / <span id="res-total"></span></div>
+    <div class="res-sub">Questions Correct</div>
+    <div class="res-grade" id="res-grade"></div>
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-val correct-val" id="st-correct">0</div><div class="stat-lbl">Correct</div></div>
+      <div class="stat-box"><div class="stat-val wrong-val" id="st-wrong">0</div><div class="stat-lbl">Incorrect</div></div>
+      <div class="stat-box"><div class="stat-val skip-val" id="st-skip">0</div><div class="stat-lbl">Skipped</div></div>
+    </div>
+  </div>
+  <div class="review-list" id="review-list"></div>
+  <div class="res-actions">
+    <button class="res-btn res-btn-primary" onclick="restartQuiz()">Retake Test</button>
+    <a href="index.html" class="res-btn res-btn-secondary">← Back to Index</a>
+  </div>
+</div>
+
+<script>
+const questions = [
+  // ─── CloudFront ───
+  {type:"Knowledge",q:"What is the primary purpose of Amazon CloudFront?",
+   opts:["Serve content with low latency from edge locations globally","Provide managed DNS routing for AWS resources","Act as a regional load balancer for EC2 instances","Store objects redundantly across multiple AZs"],
+   ans:0,exp:"CloudFront is a Content Delivery Network (CDN) that caches and delivers content from 400+ edge locations worldwide, reducing latency for end users."},
+
+  {type:"Knowledge",q:"What is a CloudFront Origin?",
+   opts:["The AWS region where CloudFront is deployed","The source from which CloudFront fetches content — e.g., S3 bucket, ALB, EC2, or custom HTTP server","The edge location closest to the user","The CloudFront distribution's primary endpoint"],
+   ans:1,exp:"An Origin is the upstream source CloudFront retrieves content from on a cache miss. Supported origins include S3, ALB, EC2, API Gateway, and any public HTTP server."},
+
+  {type:"Scenario",q:"A company hosts a static website on S3. They want global users to access it securely via CloudFront without making the S3 bucket public. What should they configure?",
+   opts:["S3 bucket policy allowing all principals","Origin Access Control (OAC) on the CloudFront distribution","S3 Transfer Acceleration","CloudFront signed URLs with public bucket"],
+   ans:1,exp:"OAC (formerly OAI) lets CloudFront access a private S3 bucket using an IAM service principal. The S3 bucket policy grants access only to CloudFront's OAC, keeping the bucket private."},
+
+  {type:"Knowledge",q:"What is the default CloudFront cache TTL?",
+   opts:["60 seconds","86,400 seconds (24 hours)","3,600 seconds (1 hour)","604,800 seconds (7 days)"],
+   ans:1,exp:"The default TTL is 86,400 seconds (24 hours). Minimum is 0 and maximum is 31,536,000 (1 year). These can be overridden per behavior using Cache-Control headers."},
+
+  {type:"Knowledge",q:"How can you force CloudFront to fetch fresh content from the origin before the TTL expires?",
+   opts:["Change the distribution ID","Create a CloudFront Invalidation","Disable and re-enable the distribution","Modify the origin's S3 lifecycle policy"],
+   ans:1,exp:"An Invalidation removes cached objects from all edge locations. Cost: first 1,000 paths/month free, then $0.005 per path. For continuous deployments, versioning filenames (e.g., app_v2.js) is preferred over invalidations."},
+
+  {type:"Knowledge",q:"What is a CloudFront Behavior?",
+   opts:["A CloudWatch alarm triggered when latency exceeds threshold","A rule that maps URL path patterns to specific cache settings and origins","A WAF rule applied at the edge","An IAM policy controlling distribution access"],
+   ans:1,exp:"A Behavior is a path-based rule (e.g., /api/* → ALB, /static/* → S3) that defines cache policies, origin, allowed HTTP methods, and viewer/origin protocol policies for that path pattern."},
+
+  {type:"Scenario",q:"A media company streams video files from S3 via CloudFront. They need to restrict access so only premium subscribers can view the files. Which CloudFront feature should they use?",
+   opts:["Geo-restriction","Signed URLs or Signed Cookies","Field-Level Encryption","Origin Shield"],
+   ans:1,exp:"Signed URLs are used for individual file access control. Signed Cookies work better when granting access to multiple files at once (e.g., all files in a subscription). Both use RSA key pairs."},
+
+  {type:"Knowledge",q:"What is the difference between CloudFront Signed URLs and Signed Cookies?",
+   opts:["Signed URLs work for any origin; Signed Cookies only work with S3","Signed URLs grant access to a single file; Signed Cookies grant access to multiple files at once","Signed URLs expire; Signed Cookies never expire","Signed URLs require OAC; Signed Cookies do not"],
+   ans:1,exp:"Signed URLs are ideal for individual resource access (e.g., one video). Signed Cookies are preferred for multiple restricted files simultaneously (e.g., an entire course library) as they don't require modifying each URL."},
+
+  {type:"Knowledge",q:"What does CloudFront Geo-Restriction allow?",
+   opts:["Route users to the nearest edge location based on geography","Block or allow content access based on the viewer's country","Replicate S3 data to specific geographic regions","Route traffic between regions based on latency"],
+   ans:1,exp:"Geo-Restriction uses an allowlist or blocklist of countries (based on GeoIP database) to permit or deny access. For complex geo-routing logic, use a third-party geo service with Lambda@Edge."},
+
+  {type:"Knowledge",q:"What is Lambda@Edge?",
+   opts:["A Lambda function that runs in a single region to process CloudFront events","Lambda functions deployed to CloudFront edge locations to customize request/response behavior","An EC2-based function triggered by CloudFront distributions","A CloudFront feature that rewrites URLs at the origin"],
+   ans:1,exp:"Lambda@Edge lets you run Node.js or Python functions at CloudFront edge locations. Triggers: Viewer Request, Viewer Response, Origin Request, Origin Response. Used for A/B testing, auth, URL rewrites, header manipulation."},
+
+  {type:"Knowledge",q:"What is CloudFront Origin Shield?",
+   opts:["A WAF layer protecting the CloudFront origin","An additional caching layer between edge locations and the origin to reduce origin load","An S3 bucket encryption feature used with CloudFront","A DDoS protection service for CloudFront distributions"],
+   ans:1,exp:"Origin Shield adds a centralized caching layer between Regional Edge Caches and the origin. It reduces origin requests by consolidating cache misses, lowering origin load and bandwidth costs — especially useful for origins with high data transfer fees."},
+
+  {type:"Scenario",q:"A company uses CloudFront to serve an API. They need to add custom headers to all origin requests and perform request authentication at the edge without touching the origin server. Which should they use?",
+   opts:["CloudFront Functions","Lambda@Edge at Origin Request","CloudFront Origin Shield","WAF custom rules"],
+   ans:1,exp:"Lambda@Edge at the Origin Request event runs before the request reaches the origin. It can add headers, perform auth, modify the request, or return a response directly — all without the origin server receiving the request."},
+
+  {type:"Knowledge",q:"What is the difference between CloudFront Functions and Lambda@Edge?",
+   opts:["CloudFront Functions run in one region; Lambda@Edge runs at all edge locations","CloudFront Functions are sub-millisecond, lightweight (Viewer Request/Response only); Lambda@Edge supports all 4 events, longer execution, more memory","CloudFront Functions support Python; Lambda@Edge supports only Node.js","CloudFront Functions are free; Lambda@Edge has no cost"],
+   ans:1,exp:"CloudFront Functions: sub-ms latency, max 2ms CPU, 2MB memory, Viewer Request/Response only, ~1/6 the cost. Lambda@Edge: up to 30s (viewer) or 30s (origin), 10GB memory, supports all 4 event types, ideal for complex logic."},
+
+  {type:"Knowledge",q:"Which CloudFront price class reduces cost by limiting the edge locations used?",
+   opts:["Price Class All — all edge locations","Price Class 200 — most regions excluding expensive ones","Price Class 100 — only North America and Europe","All price classes are equivalent in cost"],
+   ans:2,exp:"Price Class 100 uses only the least expensive edge locations (NA + Europe). Price Class 200 adds more regions. Price Class All uses all locations for best performance. Choosing 100 or 200 reduces costs at the expense of higher latency for excluded regions."},
+
+  {type:"Scenario",q:"An application needs to serve different content to users in Germany versus all other countries. Which combination achieves this without a backend server change?",
+   opts:["CloudFront Geo-Restriction with multiple origins","Lambda@Edge at Viewer Request to inspect the CloudFront-Viewer-Country header and redirect/rewrite","Route 53 Geolocation routing policy","S3 bucket replication to Frankfurt"],
+   ans:1,exp:"Lambda@Edge at Viewer Request can inspect the CloudFront-Viewer-Country header (automatically populated) and redirect to a country-specific URL or rewrite the request path — all at the edge without touching the origin."},
+
+  // ─── Route 53 ───
+  {type:"Knowledge",q:"What is Amazon Route 53?",
+   opts:["A global CDN service for static content","A managed DNS service that also provides domain registration and health checking","An ELB for routing traffic across regions","A VPN gateway for hybrid DNS resolution"],
+   ans:1,exp:"Route 53 is AWS's highly available, scalable DNS service. It supports domain registration, DNS resolution, health checks, and traffic routing policies. Named 53 for the DNS port number."},
+
+  {type:"Knowledge",q:"What is the difference between an Alias record and a CNAME record in Route 53?",
+   opts:["Alias records support IPv6; CNAME records do not","Alias records map to AWS resources and work at the zone apex (e.g., example.com); CNAME cannot be used at zone apex and charges per query","CNAME records work with Route 53 health checks; Alias records do not","Alias records require TTL; CNAME records do not"],
+   ans:1,exp:"A CNAME maps a hostname to another hostname but cannot be used at the zone apex (naked domain). An Alias record maps to AWS resources (ALB, CloudFront, S3, etc.), works at the zone apex, and is free of charge — no extra DNS query."},
+
+  {type:"Knowledge",q:"Which Route 53 routing policy routes traffic to the resource with the lowest network latency from the user's location?",
+   opts:["Geolocation","Geoproximity","Latency-based","Simple"],
+   ans:2,exp:"Latency-based routing directs users to the AWS region that provides the lowest latency (RTT) for them. Note: lowest latency ≠ geographically closest — regions can have different peering paths."},
+
+  {type:"Knowledge",q:"What is Route 53 Weighted Routing used for?",
+   opts:["Route traffic to the fastest endpoint","Distribute traffic across multiple resources using percentage weights — e.g., 90%/10% for canary deploys","Route traffic based on the viewer's country","Failover between primary and secondary endpoints"],
+   ans:1,exp:"Weighted routing assigns numeric weights to records. Traffic proportion = weight / sum of all weights. Use cases: blue/green deployments, A/B testing, gradual traffic shifts, multi-region load distribution."},
+
+  {type:"Knowledge",q:"How does Route 53 Failover routing work?",
+   opts:["Automatically routes to the closest region based on latency","Routes all traffic to a primary resource; switches to secondary only when primary health check fails","Distributes traffic equally across two endpoints","Uses BGP routing to avoid failed network paths"],
+   ans:1,exp:"Failover routing requires health checks on the primary record. When the primary becomes unhealthy, Route 53 automatically routes traffic to the secondary (disaster recovery) endpoint."},
+
+  {type:"Knowledge",q:"What is Route 53 Geolocation Routing?",
+   opts:["Routes to the endpoint with lowest latency from the user's location","Routes based on the geographic location (country/continent) of the DNS query originator","Routes to the nearest AWS region based on network topology","Routes to CloudFront edge locations based on geography"],
+   ans:1,exp:"Geolocation routing matches DNS queries to records based on the user's geographic location (country → continent → default). It differs from Latency routing — it's about where the user is, not how fast the connection is."},
+
+  {type:"Knowledge",q:"What is Route 53 Geoproximity Routing (Traffic Flow)?",
+   opts:["Routes based on latency between user and endpoint","Routes traffic based on geographic location, with a configurable bias to shift traffic toward or away from a resource","Routes all traffic to the nearest AWS region","Identical to Geolocation routing but also applies to on-premises resources"],
+   ans:1,exp:"Geoproximity routing considers both user and resource location. The bias value (+1 to +99 shifts more traffic to a resource; -1 to -99 shifts away) lets you gradually shift traffic between regions. Requires Route 53 Traffic Flow."},
+
+  {type:"Knowledge",q:"What is a Route 53 Health Check?",
+   opts:["A CloudWatch alarm that monitors EC2 instance CPU usage","A monitoring probe that checks endpoint availability and can automatically update DNS routing","An IAM policy that validates Route 53 record permissions","A VPC flow log entry recording DNS query traffic"],
+   ans:1,exp:"Route 53 health checkers (globally distributed) probe endpoints via HTTP/HTTPS/TCP. If ≥18% of checkers report healthy, the record is considered healthy. Can trigger CloudWatch alarms and drive automated failover."},
+
+  {type:"Scenario",q:"A company runs a global application with endpoints in us-east-1, eu-west-1, and ap-southeast-1. They want users to be routed to the endpoint with the best performance. Which routing policy should they use?",
+   opts:["Weighted","Geolocation","Latency-based","Failover"],
+   ans:2,exp:"Latency-based routing measures actual network latency from the user to each AWS region and routes to the lowest-latency endpoint, providing the best performance regardless of geographic location."},
+
+  {type:"Scenario",q:"A company wants to gradually shift 10% of traffic to a new application version while keeping 90% on the current version to monitor for errors. Which Route 53 routing policy enables this?",
+   opts:["Latency-based","Failover","Weighted","Geolocation"],
+   ans:2,exp:"Weighted routing assigns weights (e.g., 90 to old version, 10 to new version). Traffic is distributed proportionally: 90/(90+10) = 90% to old, 10% to new. Weights can be adjusted to 0 to disable a record without deleting it."},
+
+  {type:"Knowledge",q:"What is Route 53 Resolver?",
+   opts:["A service that accelerates DNS queries using CloudFront edge locations","A DNS resolver that enables DNS resolution between VPCs and on-premises networks using Inbound/Outbound Endpoints","A managed DHCP server for VPC subnets","A Route 53 record type for internal AWS service discovery"],
+   ans:1,exp:"Route 53 Resolver enables hybrid DNS. Inbound Endpoints let on-premises DNS forward queries to Route 53. Outbound Endpoints let VPC instances forward queries to on-premises DNS servers for .corp or .internal domains."},
+
+  {type:"Knowledge",q:"What is a Route 53 Private Hosted Zone?",
+   opts:["A hosted zone that stores only AAAA records for IPv6","A DNS namespace associated with one or more VPCs, resolving internal domain names not accessible from the internet","A Route 53 zone that restricts record creation to specific IAM roles","A cached DNS zone stored at CloudFront edge locations"],
+   ans:1,exp:"A Private Hosted Zone provides DNS resolution for custom domain names within VPCs (e.g., db.internal → 10.0.1.5). It's not accessible from the public internet and must be associated with VPCs to function."},
+
+  {type:"Scenario",q:"A user queries example.com which has an A record with TTL=300 pointing to an EC2 IP. The instance is replaced with a new IP. A user cached the old IP. When will they resolve the new IP?",
+   opts:["Immediately — Route 53 pushes DNS updates to all clients","After the TTL of 300 seconds expires in the user's local DNS resolver","After the next Route 53 health check runs (every 30 seconds)","After CloudFront invalidates its DNS cache"],
+   ans:1,exp:"DNS is a client-side cache. Once a resolver caches a record, it serves the cached answer until the TTL expires — Route 53 cannot force client cache flushes. Low TTLs (60s) minimize staleness during migrations."},
+
+  {type:"Knowledge",q:"Which Route 53 record type is mandatory for email delivery (MX records)?",
+   opts:["A record — IPv4 address of the mail server","CNAME — alias for the mail server hostname","MX — specifies the mail server for a domain with priority values","TXT — used only for SPF and DKIM verification"],
+   ans:2,exp:"MX records direct email to the correct mail servers. Each MX record includes a priority (lower = higher priority) and a mail server hostname. Required for any custom domain email routing."},
+
+  {type:"Scenario",q:"A company needs Route 53 to route traffic for api.example.com to an ALB. The domain apex example.com must also point to the same ALB. Which record types should they use?",
+   opts:["CNAME for both records","A record for apex, CNAME for subdomain","Alias records for both records (no CNAME at apex allowed)","MX record for apex, CNAME for subdomain"],
+   ans:2,exp:"CNAME records cannot be used at the zone apex (example.com) because they conflict with SOA/NS records. Alias records can point both the apex AND subdomains to AWS resources like ALBs, and are free of extra charge."},
+
+  {type:"Knowledge",q:"What is the maximum TTL allowed for Route 53 records?",
+   opts:["86,400 seconds (24 hours)","604,800 seconds (7 days)","2,147,483,647 seconds","There is no maximum TTL in Route 53"],
+   ans:1,exp:"Route 53 allows TTL values from 0 to 2,147,483,647 seconds, but the practical recommended maximum is 172,800 seconds (2 days). Very high TTLs reduce DNS query costs but slow DNS propagation during record changes."},
+
+  {type:"Knowledge",q:"What is Route 53 Traffic Flow?",
+   opts:["A VPC feature for routing traffic between subnets","A visual editor for creating complex DNS routing policies combining multiple routing types","An ALB feature for distributing requests across target groups","A CloudWatch dashboard for Route 53 query metrics"],
+   ans:1,exp:"Traffic Flow is a visual policy editor that lets you build tree-structured routing policies combining Geoproximity, Geolocation, Latency, Weighted, and Failover into a single reusable traffic policy — applied to multiple hosted zones."},
+
+  // ─── Combined / Integration ───
+  {type:"Scenario",q:"A company serves a global e-commerce site. Static assets (images, JS, CSS) are in S3, the dynamic API is on ALB, and they want DDoS protection and WAF at the edge. What is the best architecture?",
+   opts:["ALB in each region with Route 53 Latency routing","CloudFront distribution with S3 origin for static (OAC), ALB origin for API, WAF attached to CloudFront, Route 53 Alias to CloudFront","S3 Transfer Acceleration for static assets, API Gateway with regional endpoints","Route 53 Geolocation routing to ALBs in each region, no CDN"],
+   ans:1,exp:"CloudFront with multiple origins (S3 via OAC for static, ALB for dynamic) uses path-based behaviors. AWS WAF attached to CloudFront applies rules globally at the edge. Route 53 Alias to the CloudFront domain requires no extra DNS charge."},
+
+  {type:"Scenario",q:"A company has a primary region in us-east-1 and a DR site in eu-west-1. They want automatic DNS failover if the primary becomes unhealthy, with an RTO of under 60 seconds. What should they configure?",
+   opts:["Route 53 Weighted routing with equal weights","Route 53 Failover routing with health checks on primary; secondary record active when primary fails","CloudFront with two origins and origin failover groups","Application Auto Scaling in us-east-1 only"],
+   ans:1,exp:"Route 53 Failover routing with health checks: health checkers probe the primary endpoint. When ≥18% of checkers report it unhealthy, Route 53 automatically resolves the domain to the secondary endpoint. TTL of 60s or less ensures fast propagation."},
+];
+
+// ─── State ───
+let current = 0;
+let answers = new Array(questions.length).fill(null);
+let flags = new Array(questions.length).fill(false);
+let revealed = new Array(questions.length).fill(false);
+let timerSec = 30 * 60;
+let timerInterval;
+
+// ─── Init ───
+window.onload = () => {
+  document.getElementById('prog-total').textContent = questions.length;
+  document.getElementById('res-total').textContent = questions.length;
+  buildMap();
+  renderQ(0);
+  startTimer();
+};
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timerSec--;
+    const m = Math.floor(timerSec / 60).toString().padStart(2,'0');
+    const s = (timerSec % 60).toString().padStart(2,'0');
+    const el = document.getElementById('timer');
+    el.textContent = `${m}:${s}`;
+    el.className = 'timer-val' + (timerSec < 300 ? ' danger' : timerSec < 600 ? ' warn' : '');
+    if (timerSec <= 0) { clearInterval(timerInterval); submitQuiz(); }
+  }, 1000);
+}
+
+function buildMap() {
+  const map = document.getElementById('qmap');
+  map.innerHTML = '';
+  questions.forEach((_, i) => {
+    const b = document.createElement('button');
+    b.className = 'qbtn' + (i === current ? ' active' : '');
+    b.textContent = i + 1;
+    if (flags[i]) b.classList.add('flagged');
+    else if (answers[i] !== null) b.classList.add('answered');
+    b.onclick = () => { current = i; renderQ(i); };
+    map.appendChild(b);
+  });
+}
+
+function renderQ(i) {
+  const q = questions[i];
+  document.getElementById('q-num').textContent = `Question ${i+1} of ${questions.length}`;
+  document.getElementById('q-type').textContent = q.type;
+  document.getElementById('q-text').textContent = q.q;
+  const fb = document.getElementById('flag-btn');
+  fb.className = 'flag-btn' + (flags[i] ? ' on' : '');
+  fb.textContent = flags[i] ? '🚩 Flagged' : '🚩 Flag';
+
+  const opts = document.getElementById('opts');
+  opts.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.opts.forEach((opt, j) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    if (revealed[i]) {
+      btn.disabled = true;
+      if (j === q.ans) btn.classList.add('correct');
+      else if (j === answers[i]) btn.classList.add('wrong');
+    } else if (answers[i] === j) btn.classList.add('selected');
+    btn.innerHTML = `<span class="opt-letter">${letters[j]}</span><span class="opt-text">${opt}</span>`;
+    btn.onclick = () => selectOpt(i, j);
+    opts.appendChild(btn);
+  });
+
+  const exp = document.getElementById('explanation');
+  exp.innerHTML = `<strong>Explanation:</strong> ${q.exp}`;
+  exp.className = 'explanation' + (revealed[i] ? ' show' : '');
+
+  document.getElementById('prev-btn').disabled = (i === 0);
+  document.getElementById('next-btn').disabled = (i === questions.length - 1);
+  updateProgress();
+  buildMap();
+}
+
+function selectOpt(qi, oi) {
+  if (revealed[qi]) return;
+  answers[qi] = oi;
+  revealed[qi] = true;
+  buildMap();
+  renderQ(qi);
+}
+
+function toggleFlag() {
+  flags[current] = !flags[current];
+  buildMap();
+  renderQ(current);
+}
+
+function navigate(dir) {
+  const next = current + dir;
+  if (next >= 0 && next < questions.length) { current = next; renderQ(next); }
+}
+
+function updateProgress() {
+  const done = answers.filter(a => a !== null).length;
+  document.getElementById('prog-done').textContent = done;
+  document.getElementById('prog-bar').style.width = (done / questions.length * 100) + '%';
+}
+
+function submitQuiz() {
+  clearInterval(timerInterval);
+  document.getElementById('quiz-main').style.display = 'none';
+  const res = document.getElementById('results');
+  res.style.display = 'block';
+
+  let correct = 0, wrong = 0, skip = 0;
+  questions.forEach((q, i) => {
+    if (answers[i] === null) skip++;
+    else if (answers[i] === q.ans) correct++;
+    else wrong++;
+  });
+
+  const pct = Math.round(correct / questions.length * 100);
+  document.getElementById('res-score').textContent = correct;
+  document.getElementById('st-correct').textContent = correct;
+  document.getElementById('st-wrong').textContent = wrong;
+  document.getElementById('st-skip').textContent = skip;
+
+  const grade = document.getElementById('res-grade');
+  if (pct >= 72) { grade.textContent = `${pct}% — PASS ✓`; grade.className = 'res-grade grade-pass'; }
+  else { grade.textContent = `${pct}% — Needs Review`; grade.className = 'res-grade grade-fail'; }
+
+  const rl = document.getElementById('review-list');
+  rl.innerHTML = '';
+  questions.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.className = 'rev-item';
+    const userAns = answers[i];
+    const correct_ans = q.ans;
+    const isCorrect = userAns === correct_ans;
+    const letters = ['A','B','C','D'];
+    div.innerHTML = `
+      <div class="rev-q">${i+1}. ${q.q}</div>
+      <div class="rev-ans ${isCorrect ? 'rev-correct' : 'rev-wrong'}">
+        ${isCorrect ? '✓' : '✗'} Your answer: ${userAns !== null ? letters[userAns]+'. '+q.opts[userAns] : 'Skipped'}
+      </div>
+      ${!isCorrect ? `<div class="rev-ans rev-correct">✓ Correct: ${letters[correct_ans]}. ${q.opts[correct_ans]}</div>` : ''}
+      <div class="rev-exp">${q.exp}</div>`;
+    rl.appendChild(div);
+  });
+  window.scrollTo(0,0);
+}
+
+function restartQuiz() {
+  answers = new Array(questions.length).fill(null);
+  flags = new Array(questions.length).fill(false);
+  revealed = new Array(questions.length).fill(false);
+  current = 0;
+  timerSec = 30 * 60;
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('quiz-main').style.display = 'grid';
+  buildMap();
+  renderQ(0);
+  startTimer();
+}
+</script>
+</body>
+</html>

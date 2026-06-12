@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 12 — ECS &amp; EKS Containers | AWS SAA-C03 Mock Test</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1b2a;color:#c9d8e8;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+.hdr{background:#0f1923;border-bottom:3px solid #10b981;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:50}
+.hdr-left h1{font-size:1.15rem;font-weight:800;color:#fff}
+.hdr-left p{font-size:0.75rem;color:#8ba4bf;margin-top:2px}
+.hdr-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.timer{background:#0d1b2a;border:1.5px solid #10b981;color:#34d399;padding:6px 16px;border-radius:20px;font-size:0.85rem;font-weight:700;font-family:monospace;min-width:80px;text-align:center}
+.timer.warn{border-color:#f59e0b;color:#fbbf24}
+.timer.danger{border-color:#ef4444;color:#f87171}
+.prog-wrap{flex:1;min-width:160px;max-width:260px}
+.prog-bar{height:6px;background:#1e3044;border-radius:3px;overflow:hidden;margin-top:4px}
+.prog-fill{height:100%;background:#10b981;border-radius:3px;transition:width .3s}
+.prog-txt{font-size:0.7rem;color:#8ba4bf;display:flex;justify-content:space-between}
+.back-btn{background:transparent;border:1px solid #2a3850;color:#8ba4bf;padding:6px 14px;border-radius:8px;font-size:0.78rem;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block;transition:all .2s}
+.back-btn:hover{color:#fff;border-color:#fff}
+.main{display:grid;grid-template-columns:1fr 260px;gap:20px;max-width:1200px;margin:0 auto;padding:24px 20px 60px}
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+.q-panel{display:flex;flex-direction:column;gap:0}
+.q-card{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:28px;display:none}
+.q-card.active{display:block}
+.q-meta{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.q-num{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf}
+.domain-tag{padding:2px 10px;border-radius:12px;font-size:0.7rem;font-weight:700;background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.3)}
+.flag-btn{margin-left:auto;background:transparent;border:1px solid #2a3850;color:#8ba4bf;padding:4px 12px;border-radius:8px;font-size:0.72rem;cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .2s}
+.flag-btn:hover,.flag-btn.flagged{border-color:#f59e0b;color:#fbbf24;background:rgba(245,158,11,0.08)}
+.q-text{font-size:0.97rem;line-height:1.65;color:#dce8f4;margin-bottom:20px;font-weight:500}
+.options{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-radius:10px;border:1.5px solid #1e3044;cursor:pointer;transition:all .18s;background:#0d1b2a}
+.opt:hover{border-color:#10b981;background:rgba(16,185,129,0.04)}
+.opt.selected{border-color:#10b981;background:rgba(16,185,129,0.1)}
+.opt.correct{border-color:#10b981;background:rgba(16,185,129,0.15)!important}
+.opt.wrong{border-color:#ef4444;background:rgba(239,68,68,0.1)!important}
+.opt.reveal{border-color:#10b981;background:rgba(16,185,129,0.08)!important}
+.opt-letter{width:26px;height:26px;border-radius:50%;border:1.5px solid #2a3850;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;color:#8ba4bf;flex-shrink:0;margin-top:1px;transition:all .18s}
+.opt.selected .opt-letter{border-color:#10b981;color:#34d399;background:rgba(16,185,129,0.15)}
+.opt.correct .opt-letter{border-color:#10b981;color:#10b981;background:rgba(16,185,129,0.2)}
+.opt.wrong .opt-letter{border-color:#ef4444;color:#ef4444;background:rgba(239,68,68,0.15)}
+.opt.reveal .opt-letter{border-color:#10b981;color:#10b981}
+.opt-text{font-size:0.88rem;color:#9ab4cc;line-height:1.55}
+.opt.correct .opt-text,.opt.reveal .opt-text{color:#c9d8e8}
+.opt.wrong .opt-text{color:#c9d8e8}
+.explanation{margin-top:16px;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);border-radius:10px;padding:14px 16px;font-size:0.83rem;color:#9ab4cc;line-height:1.65;display:none}
+.explanation.show{display:block}
+.explanation strong{color:#34d399}
+.nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:22px;gap:10px;flex-wrap:wrap}
+.btn{padding:9px 22px;border-radius:9px;font-size:0.85rem;font-weight:700;cursor:pointer;border:none;transition:all .2s}
+.btn-ghost{background:transparent;border:1.5px solid #2a3850;color:#8ba4bf}
+.btn-ghost:hover{border-color:#8ba4bf;color:#fff}
+.btn-primary{background:#10b981;color:#000}
+.btn-primary:hover{background:#34d399}
+.btn-submit{background:#3b82f6;color:#fff}
+.btn-submit:hover{background:#60a5fa}
+.sidebar{display:flex;flex-direction:column;gap:16px}
+.nav-box{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:18px}
+.nav-box h3{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;margin-bottom:12px}
+.nav-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.nb{width:32px;height:32px;border-radius:7px;border:1.5px solid #1e3044;background:#0d1b2a;color:#8ba4bf;font-size:0.72rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.nb:hover{border-color:#10b981;color:#34d399}
+.nb.done{background:rgba(16,185,129,0.15);border-color:#10b981;color:#34d399}
+.nb.flagged{background:rgba(245,158,11,0.12);border-color:#f59e0b;color:#fbbf24}
+.nb.current{background:#10b981;border-color:#10b981;color:#000}
+.legend{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.leg{display:flex;align-items:center;gap:7px;font-size:0.72rem;color:#8ba4bf}
+.leg-dot{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+.score-box{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:18px}
+.score-box h3{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;margin-bottom:10px}
+.score-val{font-size:2rem;font-weight:900;color:#10b981}
+.score-sub{font-size:0.78rem;color:#8ba4bf;margin-top:2px}
+.results-panel{display:none;background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:32px;max-width:700px;margin:40px auto}
+.results-panel.show{display:block}
+.res-title{font-size:1.4rem;font-weight:800;color:#fff;margin-bottom:6px}
+.res-score{font-size:3rem;font-weight:900;color:#10b981;margin:16px 0 4px}
+.res-sub{font-size:0.85rem;color:#8ba4bf}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+.res-stat{background:#0d1b2a;border:1px solid #1e3044;border-radius:10px;padding:14px 16px}
+.res-stat-val{font-size:1.5rem;font-weight:800;color:#fff}
+.res-stat-lbl{font-size:0.75rem;color:#8ba4bf;margin-top:2px}
+.btn-restart{margin-top:8px;background:#10b981;color:#000;padding:11px 28px;border-radius:10px;font-size:0.9rem;font-weight:700;cursor:pointer;border:none;transition:all .2s;width:100%}
+.btn-restart:hover{background:#34d399}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <h1>Chapter 12 — ECS &amp; EKS Containers</h1>
+    <p>Domain 3: High-Performing Architectures &nbsp;|&nbsp; AWS SAA-C03 Mock Test</p>
+  </div>
+  <div class="hdr-right">
+    <div class="prog-wrap">
+      <div class="prog-txt"><span id="prog-label">Question 1 of <span id="res-total">36</span></span><span id="prog-pct">0%</span></div>
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+    <div class="timer" id="timer">36:00</div>
+    <a href="index.html" class="back-btn">← Index</a>
+  </div>
+</div>
+
+<div class="main" id="quiz-main">
+  <div class="q-panel" id="q-panel"></div>
+  <div class="sidebar">
+    <div class="nav-box">
+      <h3>Question Navigator</h3>
+      <div class="nav-grid" id="nav-grid"></div>
+      <div class="legend">
+        <div class="leg"><div class="leg-dot" style="background:#10b981"></div>Answered</div>
+        <div class="leg"><div class="leg-dot" style="background:#f59e0b"></div>Flagged</div>
+        <div class="leg"><div class="leg-dot" style="background:#1e3044"></div>Unanswered</div>
+      </div>
+    </div>
+    <div class="score-box">
+      <h3>Live Score</h3>
+      <div class="score-val" id="live-score">0</div>
+      <div class="score-sub">correct so far</div>
+    </div>
+  </div>
+</div>
+
+<div class="results-panel" id="results-panel">
+  <div class="res-title">Test Complete!</div>
+  <div style="font-size:0.85rem;color:#8ba4bf">Chapter 12 — ECS &amp; EKS Containers</div>
+  <div class="res-score" id="res-score">0%</div>
+  <div class="res-sub" id="res-sub">0 / 0 correct</div>
+  <div class="res-grid">
+    <div class="res-stat"><div class="res-stat-val" style="color:#10b981" id="res-correct">0</div><div class="res-stat-lbl">Correct</div></div>
+    <div class="res-stat"><div class="res-stat-val" style="color:#ef4444" id="res-wrong">0</div><div class="res-stat-lbl">Wrong</div></div>
+    <div class="res-stat"><div class="res-stat-val" style="color:#8ba4bf" id="res-skipped">0</div><div class="res-stat-lbl">Unanswered</div></div>
+    <div class="res-stat"><div class="res-stat-val" style="color:#f59e0b" id="res-flagged">0</div><div class="res-stat-lbl">Flagged</div></div>
+  </div>
+  <button class="btn-restart" onclick="restartQuiz()">🔄 Restart Test</button>
+  <a href="index.html" style="display:block;margin-top:10px;text-align:center;color:#8ba4bf;font-size:0.83rem;text-decoration:none">← Back to Index</a>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "A company wants to run containerized microservices on AWS without managing or patching any EC2 instances. Which ECS launch type satisfies this requirement?",
+    opts: ["EC2 launch type with Auto Scaling groups","Fargate launch type","EKS with self-managed node groups","ECS Anywhere with on-premises servers"],
+    ans: 1,
+    exp: "<strong>AWS Fargate</strong> is the serverless compute engine for ECS. You define CPU and memory at the task level and AWS manages all underlying infrastructure — no EC2 instances to provision, patch, or scale. The <strong>EC2 launch type</strong> requires you to manage the container instances yourself. EKS self-managed nodes also require EC2 management. ECS Anywhere is for on-premises servers."
+  },
+  {
+    q: "An ECS task running on Fargate must read objects from an S3 bucket as part of its application logic. Which IAM component should grant the application code within the container these S3 permissions?",
+    opts: ["ECS execution role attached to the task definition","ECS task role attached to the task definition","EC2 instance profile on the underlying Fargate host","AWS managed policy AmazonECSFullAccess attached to the ECS service"],
+    ans: 1,
+    exp: "<strong>ECS Task Role</strong> grants permissions to the application code running INSIDE the container (e.g., read S3, write DynamoDB, call SES). The <strong>ECS Execution Role</strong> is used by the ECS/Fargate infrastructure itself to pull images from ECR, write logs to CloudWatch, and retrieve secrets — NOT for application business logic. There is no EC2 instance profile when using Fargate."
+  },
+  {
+    q: "A security team requires that each ECS task has its own dedicated security group for fine-grained network control. Which ECS network mode enables per-task security group assignment?",
+    opts: ["bridge","host","awsvpc","none"],
+    ans: 2,
+    exp: "<strong>awsvpc</strong> network mode gives each ECS task its own Elastic Network Interface (ENI) with its own private IP address and security group. This is the only ECS network mode that supports task-level security groups. <strong>bridge</strong> mode shares the host network via a virtual bridge. <strong>host</strong> mode shares the host's network interface directly. <strong>awsvpc</strong> is the only supported network mode for Fargate tasks and the recommended mode for EC2 tasks requiring security group isolation."
+  },
+  {
+    q: "An ECS service on the EC2 launch type runs multiple tasks per container instance. The team wants an Application Load Balancer to distribute traffic to these tasks without manually configuring host port mappings for each task. Which feature supports this?",
+    opts: ["Fixed-port mapping with static host port 80","Dynamic port mapping with host port set to 0","NLB with TCP listener and static port","ALB weighted target groups with fixed ports"],
+    ans: 1,
+    exp: "<strong>Dynamic port mapping</strong> works by setting the container definition's host port to 0. ECS and the ALB automatically assign a random available host port for each task, allowing multiple tasks to run on the same container instance without port conflicts. The ALB target group with ECS integration automatically discovers these dynamically assigned ports via the ECS service registration. This is specific to the EC2 launch type — Fargate uses awsvpc mode where each task has its own IP so static container ports are used."
+  },
+  {
+    q: "Multiple ECS Fargate tasks spread across Availability Zones need simultaneous read/write access to the same shared file system. Which storage solution satisfies this requirement?",
+    opts: ["Amazon EBS volume attached to each Fargate task individually","Amazon S3 accessed via the AWS SDK from each container","Amazon EFS volume mounted in the Fargate task definition","Amazon FSx for Windows File Server"],
+    ans: 2,
+    exp: "<strong>Amazon EFS</strong> is a fully managed, multi-AZ NFS file system that can be mounted simultaneously by multiple ECS Fargate tasks across different Availability Zones. EFS volumes are configured directly in the ECS task definition under volumes. <strong>EBS</strong> volumes are single-instance, single-AZ block storage — they cannot be shared and are only supported with the EC2 launch type (not Fargate). <strong>S3</strong> is object storage without a POSIX-compliant filesystem interface."
+  },
+  {
+    q: "An ECS cluster on EC2 is running batch jobs. The operations team wants to maximize EC2 instance utilization by filling each instance to capacity before scheduling tasks on new instances. Which task placement strategy should be configured?",
+    opts: ["spread","random","binpack","distinctInstance"],
+    ans: 2,
+    exp: "<strong>binpack</strong> places tasks based on the least available CPU or memory, filling each instance as full as possible before using a new one. This maximizes utilization and minimizes the number of active EC2 instances, reducing costs. <strong>spread</strong> distributes tasks evenly across instances or AZs for high availability. <strong>random</strong> places tasks on random instances. <strong>distinctInstance</strong> is a placement constraint (not a strategy) that ensures tasks run on separate instances — the opposite goal of binpack."
+  },
+  {
+    q: "A company runs batch processing workloads in ECS and wants to significantly reduce Fargate compute costs. The workloads are fault-tolerant and can be restarted automatically if interrupted. Which Fargate option provides the best cost savings?",
+    opts: ["Fargate Savings Plans purchased upfront","FARGATE_SPOT capacity provider","EC2 Reserved Instances with ECS EC2 launch type","On-Demand Fargate with smaller task CPU allocations"],
+    ans: 1,
+    exp: "<strong>FARGATE_SPOT</strong> is a capacity provider that runs Fargate tasks on spare AWS capacity at up to 70% discount compared to standard Fargate pricing. AWS can reclaim capacity with a 2-minute warning, so workloads must handle interruptions gracefully by implementing checkpointing or auto-restart. Perfect for fault-tolerant batch jobs. <strong>Compute Savings Plans</strong> (not Fargate Savings Plans specifically) apply to Fargate for sustained use discounts but provide less savings than Spot. EC2 Reserved Instances require managing EC2 instances."
+  },
+  {
+    q: "An ECS service behind an ALB needs to scale out when the average number of HTTP requests per running task exceeds 1,000. Which Application Auto Scaling configuration achieves this?",
+    opts: ["Target Tracking on ECSServiceAverageCPUUtilization with target 70%","Target Tracking on ALBRequestCountPerTarget with target 1000","Step Scaling on ECSServiceAverageMemoryUtilization","Scheduled Scaling configured for peak business hours"],
+    ans: 1,
+    exp: "<strong>Target Tracking on ALBRequestCountPerTarget</strong> is the most direct metric for this requirement. It monitors the number of ALB requests per task and scales out when the metric exceeds the target (1,000 requests/task). Application Auto Scaling adds tasks to bring the metric back to target. <strong>CPU utilization</strong> is useful but may not correlate with request throughput for I/O-bound or async services. <strong>ALBRequestCountPerTarget</strong> directly measures the workload each task receives, making it ideal for scaling based on traffic."
+  },
+  {
+    q: "A company operates containers on bare-metal servers in their own data center. They want to use the ECS console, API, and CloudWatch to deploy, manage, and monitor these containers alongside their AWS-hosted ECS workloads. Which feature enables this?",
+    opts: ["ECS EC2 launch type with VPN connectivity to AWS","ECS Anywhere","AWS Outposts with ECS support","ECS with Direct Connect and VPC peering"],
+    ans: 1,
+    exp: "<strong>ECS Anywhere</strong> allows you to register your own on-premises servers, VMs, or other cloud provider instances as external container instances in an ECS cluster. The ECS agent and AWS Systems Manager agent are installed on the on-premises servers. These servers then appear in the ECS cluster alongside Fargate and EC2 tasks. You use the same ECS console, CLI, and APIs for management. <strong>AWS Outposts</strong> is an AWS-managed hardware product deployed in your facility — fundamentally different from ECS Anywhere which works on any customer-owned hardware."
+  },
+  {
+    q: "A development team pushes container images to Amazon ECR daily. They want to automatically delete images that are untagged or have not been pushed in 30 days to control storage costs. What should they configure?",
+    opts: ["S3 lifecycle rules on the underlying ECR bucket","ECR repository lifecycle policy with age-based and untagged image rules","Lambda function triggered by ECR PutImage events via EventBridge","ECR tag immutability setting with automatic expiry"],
+    ans: 1,
+    exp: "<strong>ECR lifecycle policies</strong> let you define rules that automatically expire (delete) images based on: image age (days since pushed), image count (keep only latest N images), or tag status (untagged). For example: rule 1 — delete untagged images after 1 day; rule 2 — keep last 10 tagged images. This is native ECR functionality requiring no Lambda. <strong>S3 lifecycle rules</strong> do not apply — ECR's underlying S3 storage is managed by AWS and not directly accessible. <strong>Tag immutability</strong> prevents tag overwriting, not image expiry."
+  },
+  {
+    q: "A company needs zero-downtime deployments for their ECS Fargate service. They want to gradually shift traffic from the current version to the new version, with automatic rollback if CloudWatch alarms trigger. Which integration achieves this?",
+    opts: ["ECS rolling update with minimumHealthyPercent=100","AWS CodeDeploy with ECS blue/green deployment type","CloudFormation stack update with green/blue swap","Elastic Beanstalk with immutable deployment policy"],
+    ans: 1,
+    exp: "<strong>AWS CodeDeploy</strong> integrates with ECS to provide blue/green deployments. It creates a replacement task set (green), registers it with the ALB test listener, runs optional lifecycle hooks (e.g., Lambda validation), then shifts production traffic using configurable deployment configurations: Canary (small % then rest), Linear (equal increments over time), or AllAtOnce. If CloudWatch alarms trigger during deployment, CodeDeploy automatically rolls back to the original (blue) task set. This is the AWS-native approach for traffic-shifting ECS deployments."
+  },
+  {
+    q: "A platform engineering team needs container-level metrics (CPU, memory, disk, network) for all ECS services and tasks visible in CloudWatch dashboards with automatic anomaly detection. What should they enable?",
+    opts: ["AWS Config aggregated rules for ECS resource tracking","CloudTrail data events for all ECS API calls","Amazon CloudWatch Container Insights for ECS","AWS X-Ray with active tracing enabled on all ECS tasks"],
+    ans: 2,
+    exp: "<strong>CloudWatch Container Insights</strong> collects and aggregates metrics and logs from ECS, EKS, and Kubernetes. It provides pre-built dashboards with cluster, service, task, and container-level metrics including CPU utilization, memory utilization, network bytes in/out, and disk I/O. It also includes CloudWatch anomaly detection. It is enabled on the ECS cluster or node group level. <strong>X-Ray</strong> provides request tracing across services (not infrastructure metrics). <strong>CloudTrail</strong> records API calls (governance/audit). <strong>AWS Config</strong> tracks configuration compliance."
+  },
+  {
+    q: "An ECS Fargate task requires a database password stored in AWS Secrets Manager. The security team prohibits embedding secrets in Docker images, environment variables in source code, or task definition plaintext. What is the correct approach?",
+    opts: ["Store the secret ARN as a Docker ENV instruction in the Dockerfile","Reference the Secrets Manager secret ARN in the secrets section of the container definition in the task definition","Use the AWS CLI in the container ENTRYPOINT script to call aws secretsmanager get-secret-value","Store the secret in S3 and include a pre-signed URL in the task definition environment variables"],
+    ans: 1,
+    exp: "ECS natively integrates with <strong>AWS Secrets Manager</strong> and SSM Parameter Store. You reference the secret's ARN (or SSM parameter name) in the <code>secrets</code> array of the container definition within the task definition. The ECS container agent (using the execution role) retrieves and injects the secret value as an environment variable at container start time — it is never stored in the image, source code, or task definition plaintext. The execution role requires <code>secretsmanager:GetSecretValue</code> permission."
+  },
+  {
+    q: "A company wants to use Kubernetes on AWS but does not want to manage or operate the Kubernetes control plane (API server, etcd, scheduler). Worker nodes should still run on EC2 instances. What is the recommended approach?",
+    opts: ["Deploy Kubernetes on EC2 using kubeadm with a highly available control plane","Amazon EKS with managed node groups","Amazon ECS on EC2 with Kubernetes plugin compatibility","Amazon EKS Anywhere on on-premises infrastructure"],
+    ans: 1,
+    exp: "<strong>Amazon EKS</strong> provides a fully managed Kubernetes control plane. AWS operates, upgrades, and scales the API server, etcd, scheduler, and controller manager across multiple AZs — you never access or manage control plane nodes. With <strong>managed node groups</strong>, AWS also handles worker node provisioning, AMI updates, graceful draining, and termination. Self-managed Kubernetes on EC2 requires installing, configuring, and upgrading every control plane component. EKS Anywhere is for on-premises clusters with a locally managed control plane."
+  },
+  {
+    q: "A Kubernetes pod running in Amazon EKS needs read/write access to an Amazon DynamoDB table. What is the AWS-recommended approach to grant this pod least-privilege IAM permissions without granting access to other pods?",
+    opts: ["Attach an IAM role with DynamoDB permissions to all worker nodes in the managed node group","Embed AWS access keys and secret keys as Kubernetes Secrets in the pod spec","Configure IAM Roles for Service Accounts (IRSA) associating a Kubernetes service account with a scoped IAM role","Create a cluster-level IAM policy granting all pods in the cluster DynamoDB access"],
+    ans: 2,
+    exp: "<strong>IAM Roles for Service Accounts (IRSA)</strong> enables pod-level IAM permissions. The EKS OIDC provider issues JWT tokens to pods identified by their Kubernetes service account. IAM role trust policies reference the OIDC provider and specific service account. Only pods using that service account get credentials for the associated role. <strong>Node-level IAM roles</strong> grant all pods on that node the same permissions (violates least privilege). <strong>Embedded access keys</strong> are a security anti-pattern — they expire, rotate poorly, and can leak. IRSA is the AWS best practice for EKS pod IAM."
+  },
+  {
+    q: "A team wants to run Kubernetes pods without provisioning or managing EC2 worker nodes. Each pod should run on dedicated, serverless, isolated infrastructure managed entirely by AWS. Which EKS configuration achieves this?",
+    opts: ["EKS with managed node groups using t3.micro for low cost","EKS with Fargate profiles matching pod namespace and labels","EKS Anywhere on bare-metal servers","EKS with self-managed node groups using Spot instances"],
+    ans: 1,
+    exp: "<strong>EKS Fargate profiles</strong> define which pods should run on Fargate based on namespace and optional label selectors. Matching pods are automatically scheduled on Fargate — fully managed, serverless infrastructure. There are no EC2 worker nodes to provision, patch, or scale. Each Fargate pod runs on its own isolated VM kernel (hypervisor-level isolation). AWS manages the underlying compute. <strong>Managed node groups</strong> still use EC2 instances (even if AWS manages lifecycle). Fargate profiles are the only option for truly serverless Kubernetes on EKS."
+  },
+  {
+    q: "A team tries to deploy a DaemonSet on an EKS cluster that uses only EKS Fargate profiles with no EC2 worker nodes. The DaemonSet pods remain in Pending state. What is the reason?",
+    opts: ["The Fargate profile IAM execution role is missing DaemonSet permissions","EKS Fargate does not support DaemonSets because there are no persistent underlying nodes to schedule one pod per node","The DaemonSet requires a Kubernetes version higher than what the cluster runs","The DaemonSet is in the default namespace which is not included in the Fargate profile"],
+    ans: 1,
+    exp: "EKS Fargate <strong>does not support DaemonSets</strong>. DaemonSets are designed to run one pod per node — but Fargate has no persistent nodes; each pod runs on isolated ephemeral compute. Fargate also does not support: privileged containers, HostPath volumes, host networking (hostNetwork: true), GPU resources, or Windows containers. These require EC2 worker nodes. Common workarounds include running log collectors and monitoring agents as sidecars in application pods when using pure-Fargate clusters."
+  },
+  {
+    q: "A startup has no Kubernetes experience and wants to run 10 containerized microservices on AWS. They need load balancing, auto scaling, rolling deployments, and CloudWatch integration, with the least possible operational overhead. What should they use?",
+    opts: ["Amazon EKS with managed node groups and Helm charts","Amazon EKS with Fargate profiles","Amazon ECS on Fargate","Self-managed Kubernetes on EC2 with kubeadm"],
+    ans: 2,
+    exp: "<strong>Amazon ECS on Fargate</strong> is the optimal choice for teams without Kubernetes expertise. ECS has a simpler operational model — task definitions, services, and clusters require far fewer abstractions than Kubernetes (no pods, deployments, ReplicaSets, namespaces, RBAC, CRDs, Helm). Combined with Fargate there are zero EC2 instances to manage. ECS natively integrates with ALB, CloudWatch, IAM, CodeDeploy, and Cloud Map. <strong>EKS</strong> is better when you have existing Kubernetes tooling, need Kubernetes API compatibility, or require advanced scheduling capabilities."
+  },
+  {
+    q: "A developer wants to deploy a containerized web API from an ECR image to production. Requirements: automatic HTTPS, built-in load balancing, automatic scaling to zero when idle, and no VPCs, subnets, or task definitions to configure. Which service best meets these needs?",
+    opts: ["Amazon ECS on Fargate with ALB and Application Auto Scaling","AWS App Runner","Amazon EKS with Fargate profiles and AWS Load Balancer Controller","AWS Elastic Beanstalk with multi-container Docker environment"],
+    ans: 1,
+    exp: "<strong>AWS App Runner</strong> provides the simplest container deployment experience. It automatically handles: TLS/HTTPS certificate provisioning, load balancing, auto scaling (including scale-to-zero on the paused tier), health checks, and continuous deployment from ECR or a source code repository. There is no VPC, subnet, task definition, security group, or service definition to configure. <strong>ECS on Fargate</strong> also requires configuring ALB, listener rules, target groups, VPC networking, task definitions, and services — significantly more setup than App Runner."
+  },
+  {
+    q: "An EKS cluster's pods frequently enter Pending state because worker nodes don't have enough CPU/memory. The team needs automatic node provisioning when pending pods exist, and automatic node removal when underutilized. What should they configure?",
+    opts: ["AWS Auto Scaling Target Tracking policy on the managed node group ASG","Kubernetes Horizontal Pod Autoscaler (HPA) with CPU metrics","Cluster Autoscaler deployed to the EKS cluster targeting the EC2 Auto Scaling Group","Kubernetes Vertical Pod Autoscaler (VPA) with automatic mode"],
+    ans: 2,
+    exp: "<strong>Cluster Autoscaler</strong> watches for unschedulable pods (Pending due to insufficient resources) and automatically increases the desired capacity of the EC2 Auto Scaling Group to provision new nodes. It also monitors node utilization and safely removes underutilized nodes by draining pods first. <strong>HPA</strong> scales pod replicas, not nodes — it cannot add EC2 capacity. <strong>VPA</strong> adjusts pod resource requests but does not add nodes. <strong>AWS Auto Scaling Target Tracking</strong> cannot detect Kubernetes pending pods — it requires the Cluster Autoscaler bridge."
+  },
+  {
+    q: "An EKS stateful application needs persistent block storage where each pod gets its own dedicated volume that survives pod restarts. The volumes should be dynamically provisioned when Pods request storage. Which solution is correct?",
+    opts: ["Amazon EFS PersistentVolumes with ReadWriteMany StorageClass for shared access","Amazon S3 as a custom Kubernetes PersistentVolume using FUSE","Amazon EBS PersistentVolumes with the EBS CSI driver add-on and ReadWriteOnce StorageClass","Amazon FSx for Lustre for all stateful EKS workloads"],
+    ans: 2,
+    exp: "<strong>Amazon EBS with the EBS CSI driver</strong> (installed as an EKS add-on) enables dynamic provisioning of EBS volumes as Kubernetes PersistentVolumes. When a pod requests a PersistentVolumeClaim with a StorageClass backed by EBS, the CSI driver provisions a new EBS volume and binds it to the pod. Data persists across pod restarts. EBS is ReadWriteOnce — one pod at a time per volume. <strong>EFS</strong> (ReadWriteMany) is for shared storage accessed by multiple pods simultaneously — not dedicated per-pod storage. The EBS CSI driver is required; the legacy in-tree EBS volume plugin is deprecated."
+  },
+  {
+    q: "A Kubernetes service on EKS needs to be exposed via an Application Load Balancer with path-based routing and host-based routing. The ALB should be provisioned and managed automatically when Kubernetes Ingress resources are applied. What must be installed on the cluster?",
+    opts: ["Community NGINX Ingress Controller from kubernetes/ingress-nginx","AWS Load Balancer Controller add-on","EKS built-in HTTP routing gateway (no installation needed)","Route 53 Resolver rules with EKS NodePort services"],
+    ans: 1,
+    exp: "The <strong>AWS Load Balancer Controller</strong> is a Kubernetes controller maintained by AWS that watches Ingress resources and automatically provisions Application Load Balancers with path-based and host-based routing rules. It also creates NLBs for LoadBalancer-type Services. Without it, EKS creates only Classic Load Balancers for LoadBalancer Services. The controller requires: an IAM policy allowing ALB management, an IAM role with IRSA or node IAM binding, and installation via Helm or the EKS add-on. It is not built into EKS — it must be explicitly installed."
+  },
+  {
+    q: "An ECS service with 10 container instances needs to ensure that no two tasks run on the same container instance to maximize fault tolerance. Which ECS task placement configuration achieves this?",
+    opts: ["binpack placement strategy with field:memory","spread placement strategy across Availability Zones","distinctInstance task placement constraint","memberOf constraint with attribute:ecs.availability-zone expression"],
+    ans: 2,
+    exp: "The <strong>distinctInstance</strong> placement constraint ensures each task is placed on a different container instance. If more tasks are requested than there are instances, new task launches will fail with an insufficient resources placement error. This is the direct constraint for one-task-per-instance distribution. <strong>spread across AZs</strong> distributes evenly across AZs but can still place multiple tasks on the same instance within an AZ. <strong>binpack</strong> packs tasks tightly onto fewer instances — the opposite intent. <strong>memberOf</strong> uses a query expression to filter eligible instances by attributes."
+  },
+  {
+    q: "ECS microservices need to call each other using stable DNS names (e.g., http://payments.local:8080) that are automatically maintained as tasks start, stop, and scale. Which AWS service provides this automatic DNS-based service discovery for ECS?",
+    opts: ["Route 53 private hosted zone with Lambda to update records on ECS task state changes","AWS Cloud Map integrated with ECS service discovery","Internal Application Load Balancer with a fixed DNS name per ECS service","VPC DNS resolver with static ENI-based records"],
+    ans: 1,
+    exp: "<strong>AWS Cloud Map</strong> provides cloud resource discovery. ECS service discovery integration automatically registers task IP addresses and ports as DNS SRV or A records in a Cloud Map namespace when tasks start, and deregisters them when tasks stop (or fail health checks). Services call each other using stable, predictable DNS names. Unlike ALB-based discovery, Cloud Map supports direct pod-to-pod communication without a load balancer in the path. ECS service discovery is configured on the ECS service and requires a Cloud Map namespace."
+  },
+  {
+    q: "An ECS Fargate task needs to pull a private image from ECR and write application logs to CloudWatch Logs. Which IAM role provides the infrastructure-level permissions for these two actions?",
+    opts: ["ECS task role with ECR and CloudWatch Logs permissions","ECS execution role with ECR pull and CloudWatch Logs permissions","ECS service-linked role","EC2 instance profile on the Fargate compute"],
+    ans: 1,
+    exp: "The <strong>ECS execution role</strong> is assumed by the ECS container agent and Fargate infrastructure — it provides permissions for: pulling private images from ECR (<code>ecr:GetAuthorizationToken</code>, <code>ecr:BatchGetImage</code>, <code>ecr:GetDownloadUrlForLayer</code>), writing task logs to CloudWatch Logs (<code>logs:CreateLogGroup</code>, <code>logs:PutLogEvents</code>), and fetching secrets from Secrets Manager or SSM at startup. The <strong>task role</strong> is for application code inside the container to access AWS services. These are distinct roles with completely different purposes — both are commonly required."
+  },
+  {
+    q: "A machine learning inference team needs to run GPU-accelerated containers using NVIDIA CUDA libraries on ECS. Which ECS configuration supports GPU workloads?",
+    opts: ["Fargate launch type using g4dn Fargate instances","EC2 launch type with GPU-enabled instances (p3, g4dn, g5) and ECS-optimized GPU AMI","AWS App Runner with GPU-enabled container runtime","EKS Fargate with GPU resource requests in pod spec"],
+    ans: 1,
+    exp: "<strong>ECS EC2 launch type with GPU instances</strong> supports GPU workloads. You must use the ECS-optimized GPU AMI (which pre-installs NVIDIA drivers and the NVIDIA Docker runtime). In the task definition, declare GPU requirements under <code>resourceRequirements</code>: <code>{\"type\":\"GPU\",\"value\":\"1\"}</code>. ECS schedules the task only on GPU-enabled container instances. <strong>Fargate does not support GPU resources</strong> — Fargate is CPU/memory only. <strong>App Runner</strong> and <strong>EKS Fargate</strong> also do not support GPUs. EKS with EC2 managed node groups using GPU instances is a valid alternative."
+  },
+  {
+    q: "A security team requires automatic scanning of all container images pushed to Amazon ECR for OS-level and application-level CVE vulnerabilities, with findings displayed in a central security dashboard. Which service provides this capability?",
+    opts: ["AWS Config rule with ECR compliance checks","Amazon Inspector with ECR enhanced scanning enabled","AWS Security Hub standalone container image scanning","Amazon GuardDuty ECR malware detection"],
+    ans: 1,
+    exp: "<strong>Amazon Inspector</strong> with ECR integration (enhanced scanning) automatically scans container images for vulnerabilities in OS packages (using NVD/CVE databases) and programming language packages (Python, Java, Node.js, etc.) using Snyk data. Scanning occurs on push and on a continuous basis when new CVEs are discovered. Findings appear in the Inspector console, ECR console, and Security Hub. ECR basic scanning (using Clair, scan-on-push only) is a simpler alternative for OS packages only. Inspector enhanced scanning provides the broadest, most up-to-date coverage."
+  },
+  {
+    q: "An ECS cluster on EC2 needs to automatically provision new container instances when ECS cannot place tasks due to insufficient resources, and deprovision instances when they are idle — without writing custom Lambda functions. What is the recommended approach?",
+    opts: ["EC2 Auto Scaling Group with a CPU-based CloudWatch alarm scaling policy","ECS Capacity Provider with Managed Scaling enabled, linked to an EC2 Auto Scaling Group","Lambda function triggered by ECS service events to modify the ASG desired count","Systems Manager Automation runbook checking ECS cluster resource usage every 5 minutes"],
+    ans: 1,
+    exp: "<strong>ECS Capacity Providers with Managed Scaling</strong> is the AWS-recommended approach for automatic EC2 cluster scaling. The capacity provider calculates a metric called Capacity Provider Reservation based on task resource requirements vs. available instance capacity. ECS Managed Scaling automatically adjusts the EC2 Auto Scaling Group desired count to keep this metric near 100% — adding instances when tasks can't be placed, and removing them (after graceful draining) when underutilized. No custom alarms or Lambda code required. This replaced the older manual CloudWatch alarm approach."
+  },
+  {
+    q: "In ECS, when using host network mode for a task definition on an EC2 container instance, what is the key limitation that prevents running multiple instances of the same container?",
+    opts: ["Tasks in host mode cannot use IAM task roles for authentication","Only one task per instance can bind to a specific port since the container uses the host's network namespace directly","Tasks using host mode cannot route traffic through an ALB target group","Host mode tasks cannot read environment variables from the task definition"],
+    ans: 1,
+    exp: "With <strong>host network mode</strong>, the container bypasses Docker's virtual network and binds ports directly in the host's network namespace. If two tasks both try to bind port 8080, the second task fails with a port conflict — you cannot run two replicas of the same container image on the same instance. This is why host mode is typically used for single-instance agents (like monitoring, logging), not scalable services. <strong>awsvpc</strong> mode (each task has its own ENI and IP) or <strong>bridge mode with dynamic port mapping</strong> (host port 0) solve this problem."
+  },
+  {
+    q: "A cluster administrator is setting up IRSA (IAM Roles for Service Accounts) on a new EKS cluster for the first time. Before creating the IAM role trust relationship, what AWS-level prerequisite must be completed?",
+    opts: ["Create an IAM user for each Kubernetes service account that will use IAM permissions","Associate the EKS cluster's OIDC issuer URL as an IAM identity provider in the AWS account","Enable AWS SSO and configure permission sets for EKS workload access","Create a KMS key and enable EKS secrets encryption before IRSA can be configured"],
+    ans: 1,
+    exp: "IRSA works via <strong>OIDC federation</strong>. Each EKS cluster has a unique OIDC issuer URL (e.g., <code>oidc.eks.region.amazonaws.com/id/CLUSTER_ID</code>). You must create an <strong>IAM OIDC identity provider</strong> in your AWS account that trusts this issuer URL. This tells AWS IAM to accept and verify JWT tokens issued by the EKS cluster for Kubernetes service accounts. Without this, when a pod tries to assume an IAM role via IRSA, IAM cannot validate the OIDC token and will deny the request. You create the OIDC provider once per cluster using eksctl or the AWS console."
+  },
+  {
+    q: "An ECS service has a desired count of 4 tasks, with a deployment configuration of minimumHealthyPercent=50 and maximumPercent=200. What is the maximum number of tasks ECS will run simultaneously during a new deployment?",
+    opts: ["4 tasks — exactly the desired count","6 tasks — desired count plus 50%","8 tasks — 200% of the desired count of 4","2 tasks — only the minimum healthy count runs during transition"],
+    ans: 2,
+    exp: "<strong>maximumPercent=200</strong> means ECS can run up to 200% × 4 = <strong>8 tasks</strong> simultaneously during deployment. <strong>minimumHealthyPercent=50</strong> means at least 50% × 4 = 2 tasks must remain healthy. So ECS can launch up to 4 new (replacement) tasks while 4 old tasks are still running (8 total), validates them, then stops the old ones. This allows fast rolling deployments. Setting minimumHealthyPercent=100 and maximumPercent=200 would be a blue/green-style rollout where all 4 new tasks start before any old task stops."
+  },
+  {
+    q: "A company uses Amazon EKS and wants faster, smarter node provisioning than the Kubernetes Cluster Autoscaler. They need nodes provisioned in under 60 seconds with optimal instance type selection based on pending pod requirements, and proactive consolidation of underutilized nodes. What should they implement?",
+    opts: ["EKS managed node groups with launch template pre-warming","Karpenter node provisioner with EC2NodeClass and NodePool resources","Kubernetes KEDA (Kubernetes Event-driven Autoscaling) with SQS queue metrics","AWS Auto Scaling Predictive Scaling for the EKS node group"],
+    ans: 1,
+    exp: "<strong>Karpenter</strong> is an open-source, high-performance Kubernetes node provisioner built by AWS. Unlike Cluster Autoscaler (which is bound to predefined ASG node groups), Karpenter provisions nodes directly via EC2 Fleet in seconds, selecting the best available instance type (including Spot) based on the aggregate CPU, memory, and GPU requirements of pending pods. It proactively consolidates underutilized nodes (disruption budgets respected). Karpenter replaces Cluster Autoscaler for most EKS use cases and is the current AWS recommendation for production EKS node scaling."
+  },
+  {
+    q: "An ECS task enters the STOPPED state unexpectedly during production. The team wants an automated workflow to immediately page on-call engineers via SNS and trigger a Step Functions state machine to capture diagnostics whenever any ECS task in the cluster stops. What is the cleanest architecture?",
+    opts: ["Poll ECS DescribeTasks API every 30 seconds with a Lambda function and compare state changes","Configure a CloudWatch Logs metric filter on ECS task logs to detect STOPPED status","Create an Amazon EventBridge rule matching ECS Task State Change events where lastStatus is STOPPED, targeting SNS and Step Functions","Enable ECS CloudWatch alarms on RunningTaskCount that trigger when tasks drop below desired count"],
+    ans: 2,
+    exp: "<strong>Amazon EventBridge</strong> receives ECS task state change events natively from the ECS service whenever a task transitions states. An EventBridge rule with event pattern <code>{\"source\":[\"aws.ecs\"],\"detail-type\":[\"ECS Task State Change\"],\"detail\":{\"lastStatus\":[\"STOPPED\"]}}</code> can route these events simultaneously to multiple targets (SNS for paging AND Step Functions for diagnostics) instantly and without polling. This is fully serverless, event-driven, and requires no custom infrastructure. ECS does not need any additional configuration — state change events are emitted automatically."
+  },
+  {
+    q: "A company stores base container images in an ECR repository in AWS Account A (production account). Development teams in AWS Account B need to pull images from this repository during CI/CD builds and ECS task startups. No VPC connectivity exists between accounts. What enables cross-account ECR access?",
+    opts: ["Create a cross-account IAM role in Account A that Account B users assume before every ECR pull","Add an ECR repository resource-based policy in Account A granting Account B principals pull permissions","Set up AWS PrivateLink between Account A and Account B to access ECR privately","Replicate the ECR repository from Account A to Account B using ECR cross-region replication with cross-account"],
+    ans: 1,
+    exp: "<strong>ECR repository resource policies</strong> work like S3 bucket policies. In Account A, you attach a policy to the ECR repository allowing Account B's IAM principals (roles, users, or the entire account) to call the required ECR API actions: <code>ecr:GetAuthorizationToken</code> (at the registry level), <code>ecr:BatchGetImage</code>, and <code>ecr:GetDownloadUrlForLayer</code>. Account B principals authenticate against Account A's registry endpoint and pull the image directly. No VPC peering, PrivateLink, or replication is needed for cross-account ECR access via the public ECR endpoint."
+  },
+  {
+    q: "An ECS Fargate task fails to start with 'CannotPullContainerError: pull access denied'. The image URI is confirmed correct and the ECR repository exists. What are the two most likely root causes? (Choose the option that lists both)",
+    opts: ["The ECS task role lacks s3:GetObject and the container memory limit is too low","The ECS execution role lacks ECR pull permissions (ecr:GetAuthorizationToken, ecr:BatchGetImage) OR the Fargate task subnet has no route to ECR (missing NAT Gateway or VPC endpoint)","The ECS cluster is in a different region than the ECR repository and cross-region replication is disabled","The ECR repository tag immutability is enabled and the image tag was overwritten"],
+    ans: 1,
+    exp: "'CannotPullContainerError' for ECR images typically has two root causes: (1) <strong>Missing execution role permissions</strong> — the ECS execution role needs <code>ecr:GetAuthorizationToken</code> (registry level), <code>ecr:BatchGetImage</code>, and <code>ecr:GetDownloadUrlForLayer</code> (repository level). (2) <strong>Network connectivity</strong> — Fargate tasks in private subnets need either a NAT Gateway (internet route to public ECR endpoint) or VPC endpoints for ECR (<code>com.amazonaws.region.ecr.api</code>, <code>com.amazonaws.region.ecr.dkr</code>, and S3 gateway endpoint). Without network access to ECR, the pull fails even with correct IAM permissions."
+  },
+  {
+    q: "A developer is creating a Fargate task definition and selects 1 vCPU for the task. Which memory configuration is valid for this CPU value?",
+    opts: ["512 MB — 4 GB in 512 MB increments","2 GB — 8 GB in 1 GB increments","4 GB — 16 GB in 1 GB increments","1 GB — 30 GB in 1 GB increments"],
+    ans: 1,
+    exp: "Fargate uses fixed CPU-to-memory combination tables: 0.25 vCPU → 0.5–2 GB; 0.5 vCPU → 1–4 GB; <strong>1 vCPU → 2–8 GB</strong> (in 1 GB increments); 2 vCPU → 4–16 GB; 4 vCPU → 8–30 GB; 8 vCPU → 16–60 GB; 16 vCPU → 32–120 GB. These are enforced hard limits — selecting an invalid combination (e.g., 1 vCPU with 512 MB or 10 GB) will fail task definition registration with a validation error. Knowing these combinations is frequently tested on the SAA-C03 exam."
+  },
+  {
+    q: "A company wants to run Kubernetes workloads on their own VMware vSphere on-premises environment using the same Kubernetes tooling (kubectl, eksctl, Helm) as their cloud EKS clusters, with a locally managed Kubernetes control plane. Which AWS solution supports this?",
+    opts: ["Amazon EKS with Direct Connect for on-premises workload routing","Amazon EKS Anywhere on VMware vSphere","AWS Outposts with EKS deployed in the on-premises rack","Amazon ECS Anywhere with Kubernetes API compatibility"],
+    ans: 1,
+    exp: "<strong>Amazon EKS Anywhere</strong> deploys and manages Kubernetes clusters on customer-owned infrastructure including VMware vSphere, bare metal, Nutanix, and Apache CloudStack. The Kubernetes control plane runs on your infrastructure (not in AWS), and you manage it using eksctl and Amazon EKS Anywhere CLI. It uses the same Kubernetes distribution as cloud EKS. <strong>AWS Outposts</strong> deploys AWS-managed hardware (EC2, EKS, RDS) to your facility — the hardware is owned and operated by AWS. ECS Anywhere does not provide a Kubernetes API."
+  }
+];
+
+let current = 0, answered = {}, flagged = {}, score = 0;
+let timeLeft = questions.length * 60;
+let timerInterval;
+document.getElementById('res-total').textContent = questions.length;
+
+function buildUI() {
+  const panel = document.getElementById('q-panel');
+  const grid = document.getElementById('nav-grid');
+  panel.innerHTML = '';
+  grid.innerHTML = '';
+  questions.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'q-card' + (i === 0 ? ' active' : '');
+    card.id = 'card-' + i;
+    const letters = ['A','B','C','D'];
+    card.innerHTML = `
+      <div class="q-meta">
+        <span class="q-num">Question ${i+1} of ${questions.length}</span>
+        <span class="domain-tag">High-Performing Architectures</span>
+        <button class="flag-btn" onclick="toggleFlag(${i})" id="flag-${i}">⚑ Flag</button>
+      </div>
+      <div class="q-text">${q.q}</div>
+      <div class="options" id="opts-${i}">
+        ${q.opts.map((o,j) => `
+          <div class="opt" id="opt-${i}-${j}" onclick="selectOpt(${i},${j})">
+            <div class="opt-letter">${letters[j]}</div>
+            <div class="opt-text">${o}</div>
+          </div>`).join('')}
+      </div>
+      <div class="explanation" id="exp-${i}">${q.exp}</div>
+      <div class="nav-row">
+        <button class="btn btn-ghost" onclick="navigate(${i-1})" ${i===0?'disabled':''}>← Prev</button>
+        <span id="nav-status-${i}" style="font-size:0.75rem;color:#8ba4bf"></span>
+        ${i === questions.length - 1
+          ? `<button class="btn btn-submit" onclick="submitQuiz()">Submit Test</button>`
+          : `<button class="btn btn-primary" onclick="navigate(${i+1})">Next →</button>`}
+      </div>`;
+    panel.appendChild(card);
+
+    const nb = document.createElement('button');
+    nb.className = 'nb' + (i === 0 ? ' current' : '');
+    nb.id = 'nb-' + i;
+    nb.textContent = i + 1;
+    nb.onclick = () => navigate(i);
+    grid.appendChild(nb);
+  });
+}
+
+function selectOpt(qi, oi) {
+  if (answered[qi] !== undefined) return;
+  answered[qi] = oi;
+  const correct = questions[qi].ans;
+  const opts = document.querySelectorAll(`#opts-${qi} .opt`);
+  opts.forEach((o, j) => {
+    if (j === correct) o.classList.add('correct');
+    else if (j === oi && oi !== correct) o.classList.add('wrong');
+    else if (j !== oi) o.classList.add('reveal');
+    o.style.pointerEvents = 'none';
+  });
+  if (oi === correct) { score++; document.getElementById('live-score').textContent = score; }
+  document.getElementById('exp-' + qi).classList.add('show');
+  const nb = document.getElementById('nb-' + qi);
+  if (!flagged[qi]) { nb.classList.remove('current'); nb.classList.add('done'); }
+  updateProgress();
+}
+
+function toggleFlag(qi) {
+  flagged[qi] = !flagged[qi];
+  const btn = document.getElementById('flag-' + qi);
+  const nb = document.getElementById('nb-' + qi);
+  btn.classList.toggle('flagged', flagged[qi]);
+  if (flagged[qi]) { nb.classList.remove('done'); nb.classList.add('flagged'); }
+  else { nb.classList.remove('flagged'); if (answered[qi] !== undefined) nb.classList.add('done'); }
+}
+
+function navigate(idx) {
+  if (idx < 0 || idx >= questions.length) return;
+  document.getElementById('card-' + current).classList.remove('active');
+  document.getElementById('nb-' + current).classList.remove('current');
+  if (answered[current] !== undefined && !flagged[current]) document.getElementById('nb-' + current).classList.add('done');
+  current = idx;
+  document.getElementById('card-' + current).classList.add('active');
+  const nb = document.getElementById('nb-' + current);
+  nb.classList.add('current');
+  nb.classList.remove('done','flagged');
+  updateProgress();
+}
+
+function updateProgress() {
+  const pct = Math.round((Object.keys(answered).length / questions.length) * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-label').textContent = `Question ${current+1} of ${questions.length}`;
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    const m = Math.floor(timeLeft / 60).toString().padStart(2,'0');
+    const s = (timeLeft % 60).toString().padStart(2,'0');
+    const el = document.getElementById('timer');
+    el.textContent = `${m}:${s}`;
+    if (timeLeft <= 300) el.className = 'timer warn';
+    if (timeLeft <= 60) el.className = 'timer danger';
+    if (timeLeft <= 0) { clearInterval(timerInterval); submitQuiz(); }
+  }, 1000);
+}
+
+function submitQuiz() {
+  clearInterval(timerInterval);
+  const total = questions.length;
+  const ans = Object.keys(answered).length;
+  const skipped = total - ans;
+  const pct = Math.round((score / total) * 100);
+  const flagCount = Object.values(flagged).filter(Boolean).length;
+  document.getElementById('quiz-main').style.display = 'none';
+  const rp = document.getElementById('results-panel');
+  rp.classList.add('show');
+  document.getElementById('res-score').textContent = pct + '%';
+  document.getElementById('res-score').style.color = pct >= 72 ? '#10b981' : pct >= 50 ? '#f59e0b' : '#ef4444';
+  document.getElementById('res-sub').textContent = `${score} / ${total} correct`;
+  document.getElementById('res-correct').textContent = score;
+  document.getElementById('res-wrong').textContent = ans - score;
+  document.getElementById('res-skipped').textContent = skipped;
+  document.getElementById('res-flagged').textContent = flagCount;
+}
+
+function restartQuiz() {
+  current = 0; answered = {}; flagged = {}; score = 0;
+  timeLeft = questions.length * 60;
+  document.getElementById('live-score').textContent = 0;
+  document.getElementById('timer').className = 'timer';
+  document.getElementById('quiz-main').style.display = 'grid';
+  document.getElementById('results-panel').classList.remove('show');
+  buildUI(); updateProgress(); startTimer();
+}
+
+buildUI(); updateProgress(); startTimer();
+</script>
+</body>
+</html>

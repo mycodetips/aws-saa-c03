@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 16 — CloudWatch &amp; CloudTrail | AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+#hdr{background:#1e293b;border-bottom:3px solid #3b82f6;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:100}
+#hdr-left{display:flex;align-items:center;gap:12px}
+#back-btn{background:#3b82f6;color:#fff;border:none;padding:7px 13px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none}
+#hdr-info{display:flex;flex-direction:column;gap:1px}
+#hdr-chapter{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+#hdr-title{font-size:20px;font-weight:800;color:#f1f5f9}
+#hdr-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#domain-badge{background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.4);color:#93c5fd;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+#timer{background:#1e293b;border:2px solid #3b82f6;color:#93c5fd;padding:6px 14px;border-radius:8px;font-size:15px;font-weight:700;font-family:monospace;min-width:72px;text-align:center}
+#timer.warn{border-color:#f59e0b;color:#fcd34d}
+#timer.danger{border-color:#ef4444;color:#fca5a5}
+#main{display:grid;grid-template-columns:260px 1fr;gap:20px;max-width:1200px;margin:0 auto;padding:20px}
+#nav-panel{background:#1e293b;border-radius:10px;padding:16px;border:1px solid #334155;height:fit-content;position:sticky;top:80px}
+#nav-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:12px}
+#nav-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-bottom:14px}
+.nav-btn{width:28px;height:28px;border-radius:5px;border:none;font-size:11px;font-weight:700;cursor:pointer;background:#0f172a;color:#64748b;transition:all .15s}
+.nav-btn.answered{background:rgba(59,130,246,0.2);color:#93c5fd;border:1px solid rgba(59,130,246,0.4)}
+.nav-btn.flagged{background:rgba(245,158,11,0.2);color:#fcd34d;border:1px solid rgba(245,158,11,0.4)}
+.nav-btn.current{background:#3b82f6;color:#fff}
+.nav-btn.correct{background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.4)}
+.nav-btn.wrong{background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid rgba(239,68,68,0.4)}
+#nav-legend{display:flex;flex-direction:column;gap:6px;font-size:11px;color:#64748b;padding-top:12px;border-top:1px solid #334155}
+.legend-row{display:flex;align-items:center;gap:6px}
+.legend-dot{width:10px;height:10px;border-radius:2px}
+#score-box{margin-top:14px;padding-top:14px;border-top:1px solid #334155;text-align:center}
+#score-live{font-size:22px;font-weight:800;color:#3b82f6}
+#score-label{font-size:11px;color:#64748b;margin-top:2px}
+#q-panel{background:#1e293b;border-radius:10px;border:1px solid #334155;overflow:hidden}
+#q-header{background:#0f172a;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #334155}
+#q-counter{font-size:13px;font-weight:700;color:#94a3b8}
+#q-domain{font-size:11px;color:#3b82f6;font-weight:600}
+#q-body{padding:24px 28px}
+#q-text{font-size:16px;font-weight:600;color:#f1f5f9;line-height:1.65;margin-bottom:22px}
+#opts-list{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
+.opt{display:flex;align-items:flex-start;gap:12px;background:#0f172a;border:2px solid #334155;border-radius:8px;padding:13px 16px;cursor:pointer;transition:all .15s;font-size:14px;color:#cbd5e1;line-height:1.5}
+.opt:hover{border-color:#3b82f6;color:#f1f5f9}
+.opt.selected{border-color:#3b82f6;background:rgba(59,130,246,0.08);color:#f1f5f9}
+.opt.correct{border-color:#10b981;background:rgba(16,185,129,0.08);color:#6ee7b7}
+.opt.wrong{border-color:#ef4444;background:rgba(239,68,68,0.08);color:#fca5a5}
+.opt-letter{width:24px;height:24px;min-width:24px;border-radius:50%;background:#1e293b;border:2px solid #334155;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#64748b;margin-top:1px}
+.opt.selected .opt-letter{background:#3b82f6;border-color:#3b82f6;color:#fff}
+.opt.correct .opt-letter{background:#10b981;border-color:#10b981;color:#fff}
+.opt.wrong .opt-letter{background:#ef4444;border-color:#ef4444;color:#fff}
+#explanation{background:#0f172a;border:1px solid #334155;border-left:3px solid #3b82f6;border-radius:6px;padding:14px 16px;font-size:13px;color:#94a3b8;line-height:1.65;display:none;margin-bottom:20px}
+#explanation strong{color:#e2e8f0}
+#q-footer{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-top:1px solid #334155}
+#btn-flag{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#fcd34d;padding:8px 16px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer}
+#btn-flag.flagged{background:rgba(245,158,11,0.25);border-color:#f59e0b}
+#nav-btns{display:flex;gap:10px}
+.btn{padding:9px 20px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;border:none}
+#btn-prev{background:#334155;color:#e2e8f0}
+#btn-next{background:#3b82f6;color:#fff}
+#btn-submit{background:#10b981;color:#fff;display:none}
+#results{display:none;max-width:700px;margin:40px auto;padding:20px}
+#results-card{background:#1e293b;border-radius:14px;border:1px solid #334155;overflow:hidden}
+#results-header{background:linear-gradient(135deg,#1e3a5f,#1e293b);padding:32px;text-align:center;border-bottom:3px solid #3b82f6}
+#results-score{font-size:64px;font-weight:900;color:#3b82f6;line-height:1}
+#results-sub{font-size:16px;color:#94a3b8;margin-top:8px}
+#results-grade{font-size:22px;font-weight:700;margin-top:12px}
+#results-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#334155}
+.stat-box{background:#1e293b;padding:18px;text-align:center}
+.stat-num{font-size:24px;font-weight:800}
+.stat-lbl{font-size:11px;color:#64748b;margin-top:4px;text-transform:uppercase;letter-spacing:.06em}
+#results-actions{padding:24px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.ra-btn{padding:11px 24px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;border:none;text-decoration:none;display:inline-block}
+@media(max-width:768px){#main{grid-template-columns:1fr}#nav-panel{position:static}}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div id="hdr-left">
+    <a href="index.html" id="back-btn">← Index</a>
+    <div id="hdr-info">
+      <div id="hdr-chapter">Chapter 16 — Mock Test</div>
+      <div id="hdr-title">📊 CloudWatch &amp; CloudTrail</div>
+      <div id="hdr-meta">
+        <span id="domain-badge">Domain 2 — Resilient Architectures (26%)</span>
+      </div>
+    </div>
+  </div>
+  <div id="timer">40:00</div>
+</div>
+
+<div id="main">
+  <div id="nav-panel">
+    <div id="nav-title">Question Navigator</div>
+    <div id="nav-grid"></div>
+    <div id="nav-legend">
+      <div class="legend-row"><div class="legend-dot" style="background:#334155"></div>Unanswered</div>
+      <div class="legend-row"><div class="legend-dot" style="background:#3b82f6"></div>Answered</div>
+      <div class="legend-row"><div class="legend-dot" style="background:#f59e0b"></div>Flagged</div>
+    </div>
+    <div id="score-box">
+      <div id="score-live">0 / 0</div>
+      <div id="score-label">Score (answered)</div>
+    </div>
+  </div>
+
+  <div id="q-panel">
+    <div id="q-header">
+      <span id="q-counter">Question 1 of 40</span>
+      <span id="q-domain">CloudWatch &amp; CloudTrail</span>
+    </div>
+    <div id="q-body">
+      <div id="q-text"></div>
+      <div id="opts-list"></div>
+      <div id="explanation"></div>
+    </div>
+    <div id="q-footer">
+      <button id="btn-flag">🚩 Flag</button>
+      <div id="nav-btns">
+        <button class="btn" id="btn-prev">← Prev</button>
+        <button class="btn" id="btn-next">Next →</button>
+        <button class="btn" id="btn-submit">Submit Test</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="results">
+  <div id="results-card">
+    <div id="results-header">
+      <div id="results-score"></div>
+      <div id="results-sub"></div>
+      <div id="results-grade"></div>
+    </div>
+    <div id="results-stats">
+      <div class="stat-box"><div class="stat-num" id="r-correct" style="color:#10b981"></div><div class="stat-lbl">Correct</div></div>
+      <div class="stat-box"><div class="stat-num" id="r-wrong" style="color:#ef4444"></div><div class="stat-lbl">Incorrect</div></div>
+      <div class="stat-box"><div class="stat-num" id="r-skipped" style="color:#f59e0b"></div><div class="stat-lbl">Unanswered</div></div>
+    </div>
+    <div id="results-actions">
+      <button class="ra-btn" style="background:#3b82f6;color:#fff" onclick="reviewAnswers()">Review Answers</button>
+      <button class="ra-btn" style="background:#334155;color:#e2e8f0" onclick="restartTest()">Restart Test</button>
+      <a href="index.html" class="ra-btn" style="background:#1e293b;color:#94a3b8;border:1px solid #334155">← Index</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions=[
+{q:"Which of the following EC2 metrics is NOT available by default in CloudWatch without installing the CloudWatch Unified Agent?",opts:["CPU Utilization","Network In/Out","Memory Utilization","Disk Read Ops"],ans:2,exp:"By default CloudWatch collects EC2 hypervisor-level metrics: CPU Utilization, Network In/Out, Disk Read/Write Ops, and Disk Read/Write Bytes. Memory utilization, disk space used/free, swap utilization, and per-process metrics require the CloudWatch Unified Agent installed on the instance — these are OS-level metrics not visible to the hypervisor."},
+{q:"An application requires custom metrics at 1-second resolution in CloudWatch. How should these metrics be published?",opts:["Enable EC2 detailed monitoring (1-minute intervals)","Use PutMetricData with StorageResolution=1","Create a CloudWatch Logs metric filter with 1-second sampling","Configure CloudTrail data events with high-resolution mode"],ans:1,exp:"High-resolution custom metrics use PutMetricData with StorageResolution set to 1, 5, 10, or 30 seconds for sub-minute granularity. Standard metrics use 60 seconds. High-resolution alarms can evaluate at 10 or 30 second intervals. Sub-minute data is retained for 3 hours then rolled up to standard resolution."},
+{q:"For how long does CloudWatch retain 1-hour aggregated (3600-second period) metric data?",opts:["30 days","90 days","6 months","15 months"],ans:3,exp:"CloudWatch retains metric data in tiers: <60s → 3 hours; 60s → 15 days; 300s → 63 days; 3600s → 455 days (~15 months). Hourly metrics are viewable up to 15 months back. Finer granularity data is progressively rolled up. The 15-month retention for 1-hour data is a commonly tested value."},
+{q:"A developer needs to publish application-specific metrics (e.g., 'orders_placed') from an EC2 instance to CloudWatch. Which API should be used?",opts:["GetMetricStatistics","PutMetricAlarm","PutMetricData","CreateMetricStream"],ans:2,exp:"PutMetricData publishes custom metric data points to CloudWatch. Specify the Namespace (e.g., MyApp/Orders), MetricName, Dimensions, Value, and optionally Unit and StorageResolution. Up to 1000 data points per API call. Custom metrics behave identically to built-in AWS metrics for alarms, dashboards, and Logs Insights."},
+{q:"An Auto Scaling Group needs 1-minute CloudWatch metrics for faster scaling reactions. What additional cost does enabling EC2 detailed monitoring incur?",opts:["No cost — 1-minute metrics are free for all EC2 instances","A per-instance hourly charge for detailed monitoring","A flat fee per Auto Scaling Group per month","Detailed monitoring requires CloudWatch Premium at a fixed monthly cost"],ans:1,exp:"EC2 basic monitoring (5-minute intervals) is free. EC2 detailed monitoring (1-minute intervals) incurs an additional per-instance charge billed hourly. For Auto Scaling Groups with dynamic scaling policies, detailed monitoring reduces the minimum reaction time from ~5 minutes to ~1 minute, making it worthwhile for latency-sensitive scaling workloads."},
+{q:"A company publishes custom metrics under the namespace 'MyApp/Production'. Why is using a custom namespace important?",opts:["Custom namespaces enable higher retention than AWS namespaces","Custom namespaces allow automatic cross-region metric aggregation","Custom namespaces prevent naming collisions with AWS-managed metric namespaces","AWS requires custom metrics to use a dedicated IAM role namespace"],ans:2,exp:"CloudWatch namespaces are containers that isolate metrics. AWS reserves namespaces like AWS/EC2, AWS/RDS, AWS/S3. Custom applications must use their own namespaces (e.g., MyApp/Production) to prevent conflicts with AWS service metrics and to logically group related metrics. A metric is uniquely identified by: namespace + metric name + dimension set."},
+{q:"A CloudWatch metric has dimensions {Service: OrderAPI, Environment: Production}. Another has {Service: OrderAPI, Environment: Staging}. How are these two metrics related?",opts:["They are the same metric — dimensions only filter, not identify","They are different metric time-series — different dimension sets create distinct metrics","CloudWatch automatically aggregates them into a parent metric","The first overwrites the second since it has more specific dimensions"],ans:1,exp:"CloudWatch metrics are uniquely identified by namespace + metric name + complete dimension set. Different dimension combinations produce entirely separate time-series, even with the same namespace and name. This lets you retrieve CPU utilization for a specific InstanceId or aggregate across all instances by omitting the InstanceId dimension entirely."},
+{q:"A sysadmin needs to monitor disk space utilization on EC2 instances in CloudWatch. What is the prerequisite?",opts:["Enable EC2 detailed monitoring","Enable CloudTrail data events for EC2","Install and configure the CloudWatch Unified Agent on each instance","Create a CloudWatch Logs metric filter on the system log stream"],ans:2,exp:"Disk space utilization is an OS-level metric not visible to the EC2 hypervisor — it is not available in standard CloudWatch EC2 metrics. The CloudWatch Unified Agent must be installed and configured on the instance with disk_resources in its config. The agent also enables memory utilization, swap space, and per-process (procstat) metrics."},
+{q:"A CloudWatch Alarm uses metric math: error_rate = (errors / requests) * 100. What happens when requests = 0?",opts:["Alarm enters ALARM state because division by zero triggers a fault","Alarm enters INSUFFICIENT_DATA because the expression returns no valid data","CloudWatch substitutes 1 for the denominator to prevent division by zero","Alarm remains OK until both metrics have non-zero values"],ans:1,exp:"When a metric math expression produces no data (e.g., division by zero or missing inputs), CloudWatch treats the result as missing data. The alarm transitions based on the 'treat missing data' configuration. Set 'treat missing data as: not breaching' to keep the alarm in OK state during zero-traffic periods, preventing false INSUFFICIENT_DATA alerts on quiet periods."},
+{q:"A CloudWatch Alarm has Period=60s and Evaluation Periods=3. What is the total time window evaluated before the alarm can change state?",opts:["1 minute","2 minutes","3 minutes","5 minutes"],ans:2,exp:"Total evaluation window = Period × Evaluation Periods = 60s × 3 = 180 seconds (3 minutes). CloudWatch evaluates up to 3 data points within this window against the threshold. The 'Datapoints to Alarm' (M of N) setting determines how many must breach — default is all N. This 3-minute window balances responsiveness with noise reduction from transient spikes."},
+{q:"A CloudWatch Log Group is created without configuring a retention policy. How long are log events retained?",opts:["7 days","30 days","90 days","Indefinitely — logs never expire by default"],ans:3,exp:"CloudWatch Logs log groups default to 'Never Expire' — data is retained indefinitely, accruing storage charges. You must explicitly set a retention period (1 day to 10 years) on each log group. AWS best practice: use AWS Config rules or Lambda automation to enforce retention policies across all log groups in an account to control costs."},
+{q:"A DevOps engineer needs to interactively query CloudWatch Logs to find the top 20 Lambda functions by error count in the last 24 hours. Which feature enables this?",opts:["CloudWatch Metric Filters with aggregated stats","CloudWatch Logs Insights","Amazon Athena on exported CloudWatch logs","CloudWatch Contributor Insights"],ans:1,exp:"CloudWatch Logs Insights provides an interactive query language for CloudWatch Logs. Example: filter @message like /ERROR/ | stats count(*) as errors by @log | sort errors desc | limit 20. It queries all log streams within selected log groups across the specified time range, returning results quickly even for high-volume log data."},
+{q:"A security engineer must alert when more than 3 root account logins occur within 10 minutes. CloudTrail logs are already sent to CloudWatch Logs. What is the correct approach?",opts:["Create a CloudWatch Alarm directly on the CloudTrail event type ConsoleLogin","Create a Metric Filter on the log group matching root login events, then create a CloudWatch Alarm on the metric","Enable CloudTrail Insights and configure SNS notifications on the findings","Create an EventBridge rule with a rate-based expression for ConsoleLogin events"],ans:1,exp:"CIS AWS Foundations benchmark pattern: (1) Enable CloudTrail log delivery to a CloudWatch Logs log group. (2) Create a Metric Filter matching root login events: { $.userIdentity.type = 'Root' && $.eventType != 'AwsServiceEvent' }. (3) Create a CloudWatch Alarm on the resulting metric with threshold > 3 and period 600s. This is the standard real-time alerting pattern for specific CloudTrail API events."},
+{q:"A team needs to stream CloudWatch Logs to Amazon OpenSearch Service in near-real-time for log analytics. What is the correct architecture?",opts:["CloudWatch Logs → Export Task → S3 → OpenSearch","CloudWatch Logs → Subscription Filter → Kinesis Data Firehose → OpenSearch","CloudWatch Logs → CloudTrail → OpenSearch direct integration","CloudWatch Logs → EventBridge → OpenSearch Ingestion"],ans:1,exp:"For near-real-time log streaming: CloudWatch Logs Subscription Filter → Kinesis Data Firehose → Amazon OpenSearch. Subscription filters push logs continuously to Firehose, which buffers and delivers to OpenSearch. The Export Task alternative is batch-only (up to 12-hour delay) and unsuitable for real-time analytics pipelines."},
+{q:"A team creates a CloudWatch Logs export task and finds data from the last 2 hours is missing in S3. What is the expected behavior?",opts:["Export tasks always have a 1-hour processing delay","CloudWatch Logs export to S3 can take up to 12 hours to complete","The IAM role lacks s3:PutObject permissions","Export tasks only archive logs older than 24 hours"],ans:1,exp:"CloudWatch Logs Export Task (CreateExportTask) is a batch operation that can take up to 12 hours to complete. It is not real-time. For continuous delivery to S3, use CloudWatch Logs Subscriptions → Kinesis Data Firehose → S3. Export tasks are suited for one-time historical archival, not ongoing streaming. This 12-hour latency is a frequently tested exam trap."},
+{q:"A compliance team requires CloudWatch Logs to be encrypted with a Customer Managed Key (CMK). How is this configured?",opts:["Enable Advanced Encryption in the CloudWatch console under Log Groups","Associate a KMS CMK with the log group using the AssociateKmsKey API","Enable S3 server-side encryption — it applies automatically to CloudWatch Logs","CloudWatch Logs always uses CMKs — no configuration is needed"],ans:1,exp:"CloudWatch Logs encrypts data at rest by default with AES-256 (AWS-managed). To use a CMK: call AssociateKmsKey on existing log groups or specify kmsKeyId when calling CreateLogGroup. The KMS key policy must grant logs.amazonaws.com permissions to Encrypt, Decrypt, and GenerateDataKey. Disabling the key makes existing log data inaccessible."},
+{q:"A CloudWatch Metric Filter counts HTTP 500 errors in application logs. During a 30-minute window with no errors, what metric data does CloudWatch publish?",opts:["CloudWatch publishes a data point of 0 for each period with no matching events","CloudWatch publishes no data points — the metric has gaps during quiet periods","CloudWatch publishes the last known value until the next matching event","CloudWatch publishes an INSUFFICIENT_DATA marker in the metric stream"],ans:1,exp:"CloudWatch Metric Filters only publish data points when a matching log event is found. No match = no data point = a gap in the metric time series. Alarms on metric-filter metrics can enter INSUFFICIENT_DATA during quiet periods. Configure 'treat missing data as: not breaching' on the alarm to handle gracefully and prevent false alerts during no-error periods."},
+{q:"A company runs ECS containerized workloads and needs pre-built dashboards showing container CPU, memory, network, and disk metrics. Which CloudWatch feature provides this?",opts:["CloudWatch Lambda Insights","CloudWatch Container Insights","CloudWatch Application Insights","CloudWatch Contributor Insights"],ans:1,exp:"CloudWatch Container Insights collects and aggregates performance metrics from ECS, EKS, and Kubernetes on EC2. It provides pre-built dashboards at cluster, service, task, and container levels. Lambda Insights is for Lambda functions; Application Insights is for .NET/Java app stacks; Contributor Insights identifies top contributors (heavy hitters) causing performance impact in log data."},
+{q:"A CloudWatch Alarm triggers SNS when CPU > 90%. The alarm enters ALARM state but no email is received. What is the most likely issue?",opts:["CloudWatch Alarms cannot send SNS notifications — they require EventBridge","The SNS email subscription has not been confirmed via the confirmation link","SNS email notifications require at least a Business support plan","CloudWatch Alarms suppress the first notification when transitioning to ALARM"],ans:1,exp:"SNS email subscriptions require the recipient to confirm by clicking the link in the confirmation email. Until confirmed, the subscription is in PendingConfirmation state and no messages are delivered. Check the SNS console for unconfirmed subscriptions. Also verify the alarm has the correct SNS topic ARN and that the SNS topic policy allows cloudwatch.amazonaws.com to publish."},
+{q:"An operations team requires an alarm that fires only when BOTH a database CPU alarm AND an application memory alarm are simultaneously in ALARM state. Which feature enables this?",opts:["CloudWatch Metric Math Alarm with a combined expression","CloudWatch Composite Alarm using AND operator","Two separate alarms sharing a single SNS topic","CloudWatch Anomaly Detection with multi-metric correlation"],ans:1,exp:"CloudWatch Composite Alarms combine child alarm states using Boolean expressions: ALARM(), OK(), AND, OR, NOT. Example: ALARM(DB_CPU_Alarm) AND ALARM(App_Memory_Alarm). The composite alarm only enters ALARM state when all conditions are true simultaneously. Child alarms still change state independently. This significantly reduces alarm noise from transient single-component issues."},
+{q:"A CloudWatch Alarm has Evaluation Periods=5, Period=60s, Datapoints to Alarm=3. When does the alarm enter ALARM state?",opts:["When all 5 data points in the evaluation window breach the threshold","When at least 3 of the last 5 one-minute data points breach the threshold","When the metric breaches the threshold for exactly 3 consecutive minutes","When the 5-point average exceeds the threshold by 3 standard deviations"],ans:1,exp:"The M of N (Datapoints to Alarm of Evaluation Periods) setting: the alarm enters ALARM state when at least M data points within the last N evaluation periods breach the threshold. With 3 of 5: at least 3 of the most recent 5 one-minute data points must exceed the threshold. Brief spikes that affect only 1-2 of 5 periods do not trigger the alarm, reducing false positives."},
+{q:"A CloudWatch Alarm on StatusCheckFailed_System triggers an EC2 recovery. What does the 'Recover' action do vs. 'Reboot'?",opts:["Recover terminates and re-launches the instance on new hardware; Reboot is a soft restart","Recover migrates the instance to healthy hardware preserving all attributes; Reboot restarts the OS on the same hardware","Recover only works with EBS-backed instances; Reboot works for all types","Recover is for instance status checks; Reboot is for system status checks"],ans:1,exp:"EC2 Recover alarm action: triggered by system status check failure (underlying AWS hardware issue). Migrates the instance to healthy hardware while preserving: instance ID, private/public IPs, Elastic IPs, EBS volumes, and instance metadata. Reboot restarts the OS on the same physical host. Recover is for hardware failures; Reboot is for OS-level issues. Both are valid CloudWatch Alarm actions on EC2 instances."},
+{q:"A developer wants Lambda invoked whenever an EC2 instance changes state. Which approach provides the most direct event-driven routing?",opts:["CloudWatch Alarm on EC2 StatusCheck metric → SNS → Lambda","Amazon EventBridge rule matching EC2 instance state-change events → Lambda target","CloudTrail data event for RunInstances → Lambda","CloudWatch Logs subscription filter on EC2 system logs → Lambda"],ans:1,exp:"Amazon EventBridge (formerly CloudWatch Events) is the standard service for event-driven routing. Create an EventBridge rule with event pattern: source=aws.ec2, detail-type=EC2 Instance State-change Notification. Set the target to Lambda. EventBridge provides near-real-time delivery, requires no polling, and supports complex filtering on event fields such as the new state value."},
+{q:"A team monitors their production API using CloudWatch Synthetics. What does a Synthetics Canary do?",opts:["Analyzes CloudWatch Logs for anomalies using ML","Runs configurable scripts on a schedule to test endpoints, validate responses, and publish availability metrics","Monitors VPC flow logs to identify unusual traffic patterns","Provides automated root cause analysis when a CloudWatch Alarm fires"],ans:1,exp:"CloudWatch Synthetics Canaries run Node.js or Python scripts on a configurable schedule to synthetically test APIs and web applications from outside your network. They check status codes, validate response content, measure latency, and capture screenshots to S3. Results are published as CloudWatch metrics (SuccessPercent, Duration). Canary failures trigger CloudWatch Alarms for proactive availability monitoring."},
+{q:"An operations team needs to identify which S3 prefix generates the most API calls contributing to throttling. Which feature automatically identifies these top contributors over time?",opts:["CloudWatch Anomaly Detection with bucket-level metrics","CloudWatch Contributor Insights with S3 access logs as the data source","CloudWatch Logs Insights with a COUNT-by-prefix query","CloudTrail Insights on S3 management events"],ans:1,exp:"CloudWatch Contributor Insights analyzes log data to automatically identify and track the top contributors to system performance impact over time — without requiring manual queries. Configure it with S3 server access logs to find the top prefixes, requesters, or IP addresses driving API call volume. It creates rules that continuously update the top-N ranking, making it ideal for ongoing heavy-hitter analysis."},
+{q:"Without creating a CloudTrail trail, how many days of management event history can be viewed in the CloudTrail Event History console?",opts:["30 days","60 days","90 days","180 days"],ans:2,exp:"CloudTrail Event History provides 90 days of management event history for free, viewable in the AWS console without creating a trail. It covers management events only — not data events. To retain events beyond 90 days, enable data events, or create a trail delivering logs to S3 for long-term archival and Athena querying."},
+{q:"What is the primary distinction between CloudTrail management events and data events?",opts:["Management events are free; data events require a paid add-on","Management events record control-plane operations on resources; data events record data-plane operations within resources such as S3 GetObject","Management events go to S3; data events go to CloudWatch Logs","Management events cover all regions; data events are single-region only"],ans:1,exp:"Management events (control plane): CreateBucket, RunInstances, CreateUser, PutBucketPolicy — operations that create or modify AWS resources. Logged by default, no extra charge. Data events (data plane): S3 GetObject/PutObject/DeleteObject, Lambda Invoke, DynamoDB GetItem — operations within a resource. NOT logged by default; must be explicitly enabled; charged per 100,000 events. This is a heavily tested distinction."},
+{q:"A compliance officer needs to prove that CloudTrail log files in S3 have not been modified or deleted since delivery. Which CloudTrail feature provides this?",opts:["CloudTrail Insights detects unusual log modification patterns","Log file integrity validation creates SHA-256 digest files signed with RSA","S3 versioning keeps prior file versions if logs are modified","Organization trail prevents member accounts from modifying central logs"],ans:1,exp:"CloudTrail log file integrity validation creates a digitally signed digest file (SHA-256 hash + RSA signature) for every hour of log delivery. Run 'aws cloudtrail validate-logs' to verify no files were deleted, modified, or falsely inserted since delivery. This satisfies chain-of-custody requirements for PCI-DSS, HIPAA, and SOC compliance audits."},
+{q:"A CloudTrail trail is active in us-west-2 but IAM API calls (CreateUser, AttachUserPolicy) do not appear in the trail. What is the most likely explanation?",opts:["IAM requires a separate dedicated CloudTrail trail","IAM is a global service — its events are logged in us-east-1 and require 'Include global service events' on the trail","IAM API calls are not supported by CloudTrail — use AWS Config","IAM events are data events and must be explicitly enabled on the trail"],ans:1,exp:"IAM, STS, CloudFront, Route 53, and AWS Support are global services whose API calls are logged as 'global service events' delivered to the trail in us-east-1. A trail in another region will not capture them unless 'Include global service events' is enabled. For a multi-region trail, always enable this setting to ensure complete audit coverage of IAM, STS, and other global services."},
+{q:"A multi-region CloudTrail trail exists today. AWS launches a new region next month. What happens automatically?",opts:["Nothing — you must manually add the new region to the trail","CloudTrail automatically extends the trail to the new region and delivers logs to the same S3 bucket","Only if the trail was created via AWS Organizations","Only if CloudTrail Insights is enabled on the trail"],ans:1,exp:"A multi-region CloudTrail trail (Apply trail to all regions) automatically extends to any new AWS region launched after the trail was created — no reconfiguration required. All logs from the new region are delivered to the same S3 bucket. This ensures comprehensive audit coverage without manual intervention when AWS expands its global infrastructure."},
+{q:"CloudTrail Insights is enabled. Which type of anomaly does it detect?",opts:["Unusual IAM permission escalation based on policy analysis","Unusual management API call volume or error rate deviations from the established baseline","Sensitive data exposure via S3 public ACL changes","Unusual spend patterns compared to historical billing data"],ans:1,exp:"CloudTrail Insights establishes a baseline of normal management event write activity and reports Insights events when the actual API call rate or error rate deviates significantly — e.g., a spike in TerminateInstances, CreateUser, or AssumeRole calls. Insights events are stored in a separate S3 prefix and can trigger EventBridge rules for automated incident response."},
+{q:"A company with 50 AWS accounts in AWS Organizations wants one CloudTrail trail to automatically capture activity from all accounts, including future ones. What should be created?",opts:["A standard multi-region trail in each member account","An organization trail created from the AWS Organizations management account","A cross-account trail using S3 bucket policies in a dedicated logging account","Enable AWS Config Recorder with CloudTrail integration in each account"],ans:1,exp:"An organization trail is created from the AWS Organizations management account (or a delegated admin account). It automatically applies to all current and future member accounts across all regions, delivering logs to a centralized S3 bucket. Member accounts cannot modify or disable an organization trail — ensuring tamper-resistant, centralized audit logging at organizational scale."},
+{q:"An auditor finds no S3 GetObject API calls in CloudTrail for a compliance-critical bucket, even though the bucket is actively accessed. What is the most likely cause?",opts:["CloudTrail does not support logging S3 API calls","S3 GetObject is a data event — it must be explicitly enabled on the trail and is not logged by default","The S3 bucket is in a different region than the CloudTrail trail","S3 GetObject events are excluded by CloudTrail Insights filtering"],ans:1,exp:"S3 object-level API calls (GetObject, PutObject, DeleteObject) are CloudTrail data events — NOT logged by default. They must be explicitly enabled on the trail for specific S3 buckets or all S3 resources, and they incur additional CloudTrail charges. CloudTrail logs S3 management events (CreateBucket, PutBucketACL) by default. This default-off behavior for data events is a heavily tested exam trap."},
+{q:"A security team must ensure CloudTrail logs in S3 cannot be deleted or overwritten for 5 years, even by the root account. Which configuration achieves this?",opts:["S3 MFA Delete enabled with multi-factor authentication required","S3 Object Lock in Compliance mode with a 5-year retention period","S3 Object Lock in Governance mode with AmazonS3FullAccess denied for root","S3 Versioning with lifecycle rules blocking transitions for 5 years"],ans:1,exp:"S3 Object Lock Compliance mode: no user — including the AWS account root — can delete or overwrite objects for the specified retention period. Governance mode allows users with s3:BypassGovernanceRetention to override it. For WORM (Write Once Read Many) regulatory compliance of audit logs such as CloudTrail, Compliance mode with a defined retention period is the required solution."},
+{q:"A CloudTrail trail delivers logs to CloudWatch Logs. A metric filter counts IAM policy changes. An alarm threshold is set to > 0. What does this accomplish?",opts:["Automatically blocks unauthorized IAM policy changes via a SCP deny","Enables real-time alerting when any IAM policy is created, modified, or deleted","Replaces CloudTrail Insights for ML-based anomaly detection on IAM events","Generates automated compliance reports on IAM changes for the past 90 days"],ans:1,exp:"CloudTrail → CloudWatch Logs → Metric Filter → Alarm is the standard pattern for real-time security alerting. It does NOT block API calls — it alerts after the fact. This is the CIS AWS Foundations benchmark recommended pattern for: IAM policy changes, root account usage, MFA deactivation, unauthorized API calls, CloudTrail configuration changes, VPC changes, and security group changes."},
+{q:"VPC Flow Logs are enabled. A security team wants to capture the full HTTP request body sent to an EC2 instance for forensics. Can VPC Flow Logs provide this?",opts:["Yes — VPC Flow Logs capture full TCP/UDP payload at the network interface","No — VPC Flow Logs capture traffic metadata only (IPs, ports, bytes, ACCEPT/REJECT) but not packet content","Yes — but only if the CloudWatch Unified Agent is installed on the instance","No — VPC Flow Logs only capture traffic between the VPC and the internet gateway"],ans:1,exp:"VPC Flow Logs capture network traffic metadata: source/destination IP, source/destination port, protocol, bytes, packets, start/end time, and ACCEPT/REJECT action. They do NOT capture payload, request/response content, DNS hostnames, or application-layer data. For packet capture, use VPC Traffic Mirroring. For DNS queries, use Route 53 Resolver query logs. For API calls, use CloudTrail."},
+{q:"What is the key advantage of CloudTrail S3 data events over S3 Server Access Logs for compliance auditing?",opts:["CloudTrail data events are free; S3 Server Access Logs incur extra charges","CloudTrail provides reliable structured JSON with full IAM caller identity; S3 Server Access Logs are best-effort and may miss entries","CloudTrail captures object content; S3 Server Access Logs only record metadata","CloudTrail is real-time; S3 Server Access Logs have a guaranteed 24-hour delay"],ans:1,exp:"S3 Server Access Logs are best-effort — AWS does not guarantee every request is logged, and the format is unstructured space-delimited text. CloudTrail S3 data events provide: reliable delivery, structured JSON with full IAM principal identity (role ARN, user agent, source IP), and Athena queryability. For compliance and security auditing, CloudTrail data events are strongly preferred despite the additional cost."},
+{q:"A metric has a predictable cyclical pattern with peaks on weekday mornings and troughs on weekends. A static threshold creates false alarms on quiet days. Which CloudWatch feature resolves this?",opts:["CloudWatch Composite Alarm with multiple static thresholds per time window","CloudWatch Anomaly Detection creating a dynamic expected band","CloudWatch Contributor Insights with adaptive top-N thresholds","CloudWatch Metric Math with a rolling 7-day average expression"],ans:1,exp:"CloudWatch Anomaly Detection uses ML to model a metric's expected range based on historical patterns — accounting for time-of-day, day-of-week, and seasonal variation. It creates dynamic upper and lower bands representing expected values. Alarms fire when the metric deviates outside the band. This eliminates false alarms from normal cyclical patterns while still detecting genuine anomalies."},
+{q:"A solutions architect needs to share a CloudWatch Dashboard with external stakeholders who have no AWS accounts. Which CloudWatch-native approach achieves this?",opts:["Export the dashboard to PDF and distribute manually","Create a shareable link (public or password-protected) using CloudWatch Dashboard sharing","Provide stakeholders with IAM read-only credentials via the AWS console","CloudWatch Dashboards cannot be shared externally — use Amazon QuickSight"],ans:1,exp:"CloudWatch Dashboards support native sharing via shareable links: (1) Public — anyone with the link can view; (2) Password-protected — email address + OTP; (3) SSO via identity provider. The shared view is read-only and requires no AWS credentials. Links can be embedded in wikis, status pages, or Slack channels for external stakeholder visibility."},
+{q:"A multi-region CloudTrail trail has 'Apply to all regions' enabled but 'Include global service events' is disabled. Which API call will NOT appear in the trail?",opts:["EC2 RunInstances in us-west-2","S3 CreateBucket in eu-west-1","IAM CreateUser","RDS CreateDBInstance in ap-southeast-1"],ans:2,exp:"Global service events (IAM, STS, CloudFront, Route 53, AWS Support) are only captured when 'Include global service events' is explicitly enabled on the trail. Without this setting, IAM CreateUser, STS AssumeRole, and other global service API calls will not appear in the trail regardless of multi-region configuration. For complete audit coverage always enable both settings together."},
+];
+
+let current=0,answers=new Array(questions.length).fill(-1),flags=new Array(questions.length).fill(false),submitted=false,timeLeft=questions.length*60,timerInterval;
+
+function buildNav(){
+  const g=document.getElementById('nav-grid');g.innerHTML='';
+  questions.forEach((_,i)=>{
+    const b=document.createElement('button');
+    b.className='nav-btn'+(i===current?' current':'')+(submitted?(answers[i]===questions[i].ans?' correct':answers[i]>=0?' wrong':''):(flags[i]?' flagged':answers[i]>=0?' answered':''));
+    b.textContent=i+1;b.onclick=()=>goTo(i);g.appendChild(b);
+  });
+}
+
+function renderQ(){
+  const q=questions[current];
+  document.getElementById('q-counter').textContent=`Question ${current+1} of ${questions.length}`;
+  document.getElementById('q-text').textContent=q.q;
+  const ol=document.getElementById('opts-list');ol.innerHTML='';
+  const letters=['A','B','C','D'];
+  q.opts.forEach((o,i)=>{
+    const d=document.createElement('div');
+    d.className='opt'+(answers[current]===i?' selected':'');
+    if(submitted){if(i===q.ans)d.classList.add('correct');else if(answers[current]===i)d.classList.add('wrong');}
+    d.innerHTML=`<span class="opt-letter">${letters[i]}</span><span>${o}</span>`;
+    if(!submitted)d.onclick=()=>selectOpt(i);
+    ol.appendChild(d);
+  });
+  const ex=document.getElementById('explanation');
+  if(submitted){ex.style.display='block';ex.innerHTML='<strong>Explanation:</strong> '+q.exp;}else ex.style.display='none';
+  document.getElementById('btn-flag').textContent=flags[current]?'🚩 Unflag':'🚩 Flag';
+  document.getElementById('btn-flag').classList.toggle('flagged',flags[current]);
+  document.getElementById('btn-prev').disabled=current===0;
+  const isLast=current===questions.length-1;
+  document.getElementById('btn-next').style.display=isLast?'none':'inline-block';
+  document.getElementById('btn-submit').style.display=isLast?'inline-block':'none';
+  buildNav();updateScore();
+}
+
+function selectOpt(i){if(submitted)return;answers[current]=i;renderQ();}
+
+function updateScore(){
+  const ans=answers.filter(a=>a>=0);
+  const cor=ans.filter((a,i)=>{const qi=answers.indexOf(a,i===0?0:answers.indexOf(ans[i-1])+1);return a===questions[qi]?.ans;});
+  let c=0;answers.forEach((a,i)=>{if(a===questions[i].ans)c++;});
+  const tot=answers.filter(a=>a>=0).length;
+  document.getElementById('score-live').textContent=`${c} / ${tot}`;
+}
+
+function goTo(i){current=i;renderQ();}
+document.getElementById('btn-prev').onclick=()=>{if(current>0){current--;renderQ();}};
+document.getElementById('btn-next').onclick=()=>{if(current<questions.length-1){current++;renderQ();}};
+document.getElementById('btn-flag').onclick=()=>{flags[current]=!flags[current];renderQ();};
+document.getElementById('btn-submit').onclick=submitTest;
+
+function submitTest(){
+  submitted=true;clearInterval(timerInterval);
+  let correct=0,wrong=0,skipped=0;
+  answers.forEach((a,i)=>{if(a<0)skipped++;else if(a===questions[i].ans)correct++;else wrong++;});
+  const pct=Math.round(correct/questions.length*100);
+  document.getElementById('main').style.display='none';
+  document.getElementById('results').style.display='block';
+  document.getElementById('results-score').textContent=pct+'%';
+  document.getElementById('results-sub').textContent=`${correct} of ${questions.length} correct`;
+  const g=pct>=72?'✅ PASS — Above 72% passing threshold':pct>=60?'⚠️ BORDERLINE — Review weak areas':'❌ NEEDS WORK — Focus on flagged topics';
+  const gc=pct>=72?'#10b981':pct>=60?'#f59e0b':'#ef4444';
+  document.getElementById('results-grade').textContent=g;
+  document.getElementById('results-grade').style.color=gc;
+  document.getElementById('r-correct').textContent=correct;
+  document.getElementById('r-wrong').textContent=wrong;
+  document.getElementById('r-skipped').textContent=skipped;
+}
+
+function reviewAnswers(){
+  document.getElementById('results').style.display='none';
+  document.getElementById('main').style.display='grid';
+  current=0;renderQ();
+}
+
+function restartTest(){
+  answers=new Array(questions.length).fill(-1);flags=new Array(questions.length).fill(false);
+  submitted=false;current=0;timeLeft=questions.length*60;
+  document.getElementById('results').style.display='none';
+  document.getElementById('main').style.display='grid';
+  startTimer();renderQ();
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{
+    if(timeLeft<=0){clearInterval(timerInterval);submitTest();return;}
+    timeLeft--;
+    const m=Math.floor(timeLeft/60),s=timeLeft%60;
+    const el=document.getElementById('timer');
+    el.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    el.className=timeLeft<120?'danger':timeLeft<300?'warn':'';
+  },1000);
+}
+
+startTimer();renderQ();
+</script>
+</body>
+</html>

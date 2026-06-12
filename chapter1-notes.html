@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 1 — IAM Key Notes | AWS SAA-C03</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f1923; color: #e2eaf4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; line-height: 1.6; }
+
+  /* ── Header ── */
+  header { background: #0a1520; border-bottom: 3px solid #ef4444; padding: 18px 32px; display: flex; align-items: center; gap: 18px; position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
+  .back-btn { background: #1a2840; color: #FF9900; text-decoration: none; padding: 7px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 700; border: 1px solid #2a3850; white-space: nowrap; transition: background 0.2s; }
+  .back-btn:hover { background: #243550; }
+  .hinfo { flex: 1; }
+  .hinfo .htag { font-size: 0.72rem; color: #ef4444; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  .hinfo h1 { font-size: 1.25rem; font-weight: 800; color: #fff; margin-top: 2px; }
+  .domain-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(239,68,68,0.12); color: #ef4444; border: 1px solid #ef4444; padding: 4px 12px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; margin-top: 6px; }
+  .mock-link { background: #ef4444; color: #fff; text-decoration: none; padding: 8px 18px; border-radius: 8px; font-size: 0.82rem; font-weight: 800; white-space: nowrap; transition: opacity 0.2s; }
+  .mock-link:hover { opacity: 0.85; }
+
+  /* ── Layout ── */
+  .page-wrap { max-width: 1200px; margin: 0 auto; padding: 36px 32px 80px; }
+
+  /* ── Section headings ── */
+  .section-heading { font-size: 0.72rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 2.5px; margin: 44px 0 18px; display: flex; align-items: center; gap: 10px; }
+  .section-heading::after { content: ''; flex: 1; height: 1px; background: #1e3048; }
+
+  /* ── Quick stat pills ── */
+  .pills { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .pill { background: #1a2840; border: 1px solid #2a3850; border-radius: 24px; padding: 8px 18px; font-size: 0.82rem; color: #c9daea; display: flex; align-items: center; gap: 8px; }
+  .pill strong { color: #FF9900; }
+
+  /* ── Cards grid ── */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+  .card { background: #1a2840; border-radius: 14px; border: 1px solid #2a3850; overflow: hidden; }
+  .card-head { padding: 14px 20px 12px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #243350; }
+  .card-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .card-head h3 { font-size: 0.98rem; font-weight: 800; color: #fff; }
+  .card-head .badge { margin-left: auto; font-size: 0.65rem; padding: 2px 8px; border-radius: 10px; font-weight: 800; flex-shrink: 0; }
+  .card-body { padding: 16px 20px; }
+  .card-body ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .card-body ul li { font-size: 0.88rem; color: #c9daea; padding-left: 16px; position: relative; }
+  .card-body ul li::before { content: '›'; position: absolute; left: 0; color: #FF9900; font-weight: 700; }
+  .card-body ul li strong { color: #fff; }
+  .card-body ul li .hl { color: #fbbf24; font-weight: 700; }
+  .card-body ul li .red { color: #f87171; font-weight: 700; }
+  .card-body ul li .green { color: #34d399; font-weight: 700; }
+  .card-body ul li .blue { color: #60a5fa; font-weight: 700; }
+
+  /* card accent colors */
+  .c-red .card-head { border-left: 4px solid #ef4444; }
+  .c-orange .card-head { border-left: 4px solid #f97316; }
+  .c-yellow .card-head { border-left: 4px solid #fbbf24; }
+  .c-green .card-head { border-left: 4px solid #34d399; }
+  .c-blue .card-head { border-left: 4px solid #60a5fa; }
+  .c-purple .card-head { border-left: 4px solid #a78bfa; }
+  .c-pink .card-head { border-left: 4px solid #f472b6; }
+  .c-teal .card-head { border-left: 4px solid #2dd4bf; }
+
+  .badge-red { background: rgba(239,68,68,0.18); color: #f87171; }
+  .badge-orange { background: rgba(249,115,22,0.18); color: #fb923c; }
+  .badge-yellow { background: rgba(251,191,36,0.18); color: #fbbf24; }
+  .badge-green { background: rgba(52,211,153,0.18); color: #34d399; }
+  .badge-blue { background: rgba(96,165,250,0.18); color: #60a5fa; }
+  .badge-purple { background: rgba(167,139,250,0.18); color: #a78bfa; }
+
+  /* ── Policy eval flow ── */
+  .policy-flow { display: flex; flex-direction: column; gap: 0; align-items: flex-start; }
+  .flow-step { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: #142030; border: 1px solid #2a3850; border-radius: 10px; width: 100%; font-size: 0.87rem; }
+  .flow-step .step-num { background: #1f3354; color: #8ba4bf; border-radius: 50%; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.78rem; flex-shrink: 0; }
+  .flow-step .step-label { flex: 1; color: #c9daea; }
+  .flow-step .step-outcome { font-size: 0.75rem; font-weight: 800; padding: 2px 10px; border-radius: 10px; flex-shrink: 0; }
+  .step-deny { background: rgba(239,68,68,0.2); color: #f87171; }
+  .step-allow { background: rgba(52,211,153,0.2); color: #34d399; }
+  .step-neutral { background: rgba(139,164,191,0.15); color: #8ba4bf; }
+  .flow-arrow { color: #2a3850; font-size: 1.1rem; margin-left: 30px; }
+
+  /* ── Comparison table ── */
+  .comp-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  thead tr { background: #142030; }
+  th { padding: 12px 16px; text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.8px; color: #8ba4bf; border-bottom: 2px solid #2a3850; font-weight: 700; }
+  td { padding: 11px 16px; border-bottom: 1px solid #1e3048; color: #c9daea; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #1a2840; }
+  td strong { color: #fff; }
+  .td-yes { color: #34d399; font-weight: 700; }
+  .td-no { color: #f87171; font-weight: 700; }
+  .td-na { color: #4a5d6e; }
+
+  /* ── Exam tips ── */
+  .tips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .tip { background: #1a2840; border-radius: 12px; padding: 16px 18px; border-left: 4px solid #FF9900; }
+  .tip .tip-label { font-size: 0.68rem; color: #FF9900; text-transform: uppercase; letter-spacing: 1px; font-weight: 800; margin-bottom: 6px; }
+  .tip p { font-size: 0.87rem; color: #c9daea; line-height: 1.55; }
+  .tip p strong { color: #fff; }
+  .tip.danger { border-left-color: #ef4444; }
+  .tip.danger .tip-label { color: #f87171; }
+  .tip.success { border-left-color: #34d399; }
+  .tip.success .tip-label { color: #34d399; }
+  .tip.info { border-left-color: #60a5fa; }
+  .tip.info .tip-label { color: #60a5fa; }
+
+  /* ── Mnemonics ── */
+  .mnemonic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+  .mnemonic { background: linear-gradient(135deg, #1a2840 0%, #142030 100%); border-radius: 12px; padding: 18px 20px; border: 1px solid #2a3850; }
+  .mnemonic .m-title { font-size: 0.78rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; font-weight: 700; }
+  .mnemonic .m-acronym { font-size: 1.6rem; font-weight: 900; color: #FF9900; letter-spacing: 4px; margin-bottom: 10px; }
+  .mnemonic .m-items { display: flex; flex-direction: column; gap: 4px; }
+  .mnemonic .m-item { font-size: 0.85rem; color: #c9daea; }
+  .mnemonic .m-item span { color: #FF9900; font-weight: 800; }
+  .mnemonic .m-desc { font-size: 0.82rem; color: #8ba4bf; margin-top: 10px; border-top: 1px solid #2a3850; padding-top: 10px; line-height: 1.5; }
+
+  /* ── Quick ref ── */
+  .qref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .qref { background: #142030; border-radius: 10px; padding: 14px 16px; border: 1px solid #1e3048; }
+  .qref .qref-key { font-size: 0.72rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; font-weight: 700; }
+  .qref .qref-val { font-size: 0.9rem; font-weight: 700; color: #fff; }
+  .qref .qref-note { font-size: 0.78rem; color: #8ba4bf; margin-top: 4px; }
+
+  /* ── Footer ── */
+  footer { text-align: center; padding: 24px 20px; color: #4a5d6e; font-size: 0.8rem; border-top: 1px solid #1a2840; margin-top: 20px; }
+
+  @media (max-width: 700px) {
+    header { padding: 14px 18px; }
+    .page-wrap { padding: 24px 18px 60px; }
+    .cards { grid-template-columns: 1fr; }
+    .tips-grid, .mnemonic-grid, .qref-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="index.html" class="back-btn">← Index</a>
+  <div class="hinfo">
+    <div class="htag">Chapter 01 — Key Notes &amp; Study Reference</div>
+    <h1>IAM &amp; Identity Management</h1>
+    <div class="domain-badge">🔐 Domain 1 — Secure Architectures (30%)</div>
+  </div>
+  <a href="chapter1.html" class="mock-link">Take Mock Test →</a>
+</header>
+
+<div class="page-wrap">
+
+  <!-- Quick stats -->
+  <div class="pills" style="margin-top:4px">
+    <div class="pill"><strong>~25%</strong> of Secure Architectures domain</div>
+    <div class="pill"><strong>Global</strong> IAM is not region-specific</div>
+    <div class="pill"><strong>Free</strong> No additional cost for IAM</div>
+    <div class="pill"><strong>Root → Lock it down</strong> Use MFA + never for daily tasks</div>
+  </div>
+
+  <!-- ═══════════════════════════════════ CORE CONCEPTS ═══════════════════════════════════ -->
+  <div class="section-heading">Core IAM Concepts</div>
+  <div class="cards">
+
+    <div class="card c-red">
+      <div class="card-head"><span class="card-icon">👤</span><h3>Users, Groups &amp; Roles</h3><span class="badge badge-red">Fundamentals</span></div>
+      <div class="card-body"><ul>
+        <li><strong>User</strong> — long-term credentials (password + access keys), real person or service</li>
+        <li><strong>Group</strong> — collection of users sharing the same permissions; groups <span class="red">cannot</span> contain other groups</li>
+        <li><strong>Role</strong> — assumed temporarily by users, services, or external accounts; <span class="green">no static credentials</span></li>
+        <li>One user can belong to <span class="hl">multiple groups</span>; permissions are <strong>additive</strong> across groups</li>
+        <li>IAM users can have up to <span class="hl">2 active access keys</span> simultaneously</li>
+        <li>New users start with <span class="red">zero permissions</span> — explicit grant required</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-orange">
+      <div class="card-head"><span class="card-icon">📋</span><h3>IAM Policies</h3><span class="badge badge-orange">JSON-Based</span></div>
+      <div class="card-body"><ul>
+        <li>Structure: <strong>Effect</strong> (Allow/Deny), <strong>Action</strong>, <strong>Resource</strong>, optional <strong>Condition</strong></li>
+        <li><strong>AWS Managed</strong> — pre-built by AWS, cannot edit, auto-updated</li>
+        <li><strong>Customer Managed</strong> — created by you, more fine-grained, version-controlled</li>
+        <li><strong>Inline</strong> — embedded directly in one entity, deleted with the entity; use sparingly</li>
+        <li>Attach policies to <span class="hl">users, groups, or roles</span> — not directly to resources (exception: resource-based)</li>
+        <li><strong>Resource-based policies</strong> (S3 bucket policy, SQS queue policy) — attached to a resource, not an identity</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-blue">
+      <div class="card-head"><span class="card-icon">🔑</span><h3>STS &amp; Temporary Credentials</h3><span class="badge badge-blue">Cross-Account</span></div>
+      <div class="card-body"><ul>
+        <li><strong>AssumeRole</strong> — assume a role in same or different account (max 12 hrs)</li>
+        <li><strong>AssumeRoleWithSAML</strong> — federate via SAML 2.0 corporate IdP (AD, Okta)</li>
+        <li><strong>AssumeRoleWithWebIdentity</strong> — federate via OpenID Connect (Google, Facebook) — use <span class="green">Cognito</span> instead for mobile</li>
+        <li><strong>GetSessionToken</strong> — for MFA-enforced API calls; returns temp credentials</li>
+        <li>All STS tokens include: <span class="hl">Access Key ID</span>, <span class="hl">Secret</span>, <span class="hl">Session Token</span></li>
+        <li>Default session duration: 1 hr; configurable 15 min – 12 hrs</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-purple">
+      <div class="card-head"><span class="card-icon">🏢</span><h3>IAM Identity Center (SSO)</h3><span class="badge badge-purple">Enterprise</span></div>
+      <div class="card-body"><ul>
+        <li>Single sign-on across <span class="hl">multiple AWS accounts</span> and SAML 2.0 applications</li>
+        <li>Integrates with <strong>AWS Organizations</strong> — manage access at scale</li>
+        <li><strong>Permission Sets</strong> map to IAM roles in target accounts</li>
+        <li>Supports external IdPs: <strong>Microsoft AD, Okta, Azure AD, Google Workspace</strong></li>
+        <li>Users authenticate once → access all assigned accounts without re-login</li>
+        <li>Preferred over creating individual IAM users per account</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-pink">
+      <div class="card-head"><span class="card-icon">🧠</span><h3>Amazon Cognito</h3><span class="badge badge-purple">Mobile / Web</span></div>
+      <div class="card-body"><ul>
+        <li><strong>User Pools</strong> — user directory, handles authentication → returns <span class="hl">JWT tokens</span></li>
+        <li><strong>Identity Pools</strong> — exchanges JWT / social token for <span class="green">temporary AWS credentials (STS)</span></li>
+        <li>Supports social login: Google, Facebook, Apple, Amazon</li>
+        <li>User Pool + Identity Pool together = sign in → get AWS access</li>
+        <li>Use for <span class="hl">millions of mobile/web users</span> — not enterprise SSO</li>
+        <li>Cognito replaces <strong>AssumeRoleWithWebIdentity</strong> for mobile apps</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-teal">
+      <div class="card-head"><span class="card-icon">🏷️</span><h3>ABAC — Attribute-Based Access</h3><span class="badge badge-green">Tag-Based</span></div>
+      <div class="card-body"><ul>
+        <li>Control access using <span class="hl">tags</span> on resources and IAM principals</li>
+        <li>Condition keys: <strong>aws:RequestTag</strong>, <strong>aws:ResourceTag</strong>, <strong>aws:TagKeys</strong></li>
+        <li>Scale permissions automatically as new resources are tagged</li>
+        <li>Example: allow user with <code>Project=Alpha</code> tag to access only <code>Project=Alpha</code> resources</li>
+        <li>Reduces number of discrete policies needed</li>
+        <li>Works with IAM roles and all AWS services that support tags</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-yellow">
+      <div class="card-head"><span class="card-icon">🛡️</span><h3>Permission Boundaries</h3><span class="badge badge-yellow">Guardrails</span></div>
+      <div class="card-body"><ul>
+        <li>Sets the <span class="hl">maximum permissions</span> an IAM entity can have</li>
+        <li><span class="red">Does NOT grant permissions</span> — only limits them; still need identity-based policy</li>
+        <li>Effective permissions = <strong>intersection</strong> of identity policy AND boundary</li>
+        <li>Use case: allow developers to create roles but prevent privilege escalation</li>
+        <li>Applied per user or role, not to groups or services</li>
+        <li>Boundary + identity policy must both Allow for access to be granted</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-green">
+      <div class="card-head"><span class="card-icon">🏗️</span><h3>SCPs — Service Control Policies</h3><span class="badge badge-green">Organizations</span></div>
+      <div class="card-body"><ul>
+        <li>Applied at <strong>Organization root, OU, or account level</strong></li>
+        <li><span class="red">Does NOT grant permissions</span> — only restricts what accounts can do</li>
+        <li>Affects <span class="hl">all principals in account</span> including root user (unlike permission boundaries)</li>
+        <li>Does <span class="red">not</span> affect the management (master) account</li>
+        <li>Default SCP = FullAWSAccess; removing it restricts everything</li>
+        <li>Must be explicitly allowed up the chain from root → OU → account</li>
+        <li>Use case: prevent disabling CloudTrail, restrict to specific regions</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-blue">
+      <div class="card-head"><span class="card-icon">🔍</span><h3>IAM Access Analyzer</h3><span class="badge badge-blue">Security</span></div>
+      <div class="card-body"><ul>
+        <li>Identifies resources shared with <span class="hl">external entities</span> outside your trust zone</li>
+        <li>Analyzes: S3 buckets, IAM roles, KMS keys, Lambda functions, SQS queues, Secrets Manager</li>
+        <li>Generates <span class="green">least-privilege policies</span> based on CloudTrail activity</li>
+        <li>Creates findings for unintended public or cross-account access</li>
+        <li>Trust zone = AWS account or Organization</li>
+        <li><strong>Policy validation</strong> — checks syntax and warns about overly broad permissions</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-red">
+      <div class="card-head"><span class="card-icon">📱</span><h3>MFA — Multi-Factor Authentication</h3><span class="badge badge-red">Security</span></div>
+      <div class="card-body"><ul>
+        <li><strong>Virtual MFA</strong> — Google Authenticator, Authy (TOTP)</li>
+        <li><strong>Hardware MFA</strong> — physical TOTP token or hardware key</li>
+        <li><strong>FIDO Security Key</strong> — U2F/WebAuthn physical key (YubiKey)</li>
+        <li>Root account MFA — <span class="hl">critical requirement</span>, always enforce</li>
+        <li><strong>MFA Delete</strong> on S3 — requires MFA to permanently delete versions</li>
+        <li><strong>GetSessionToken</strong> — use with MFA for API calls requiring MFA enforcement</li>
+        <li>Condition: <code>aws:MultiFactorAuthPresent: true</code> to require MFA in policy</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-orange">
+      <div class="card-head"><span class="card-icon">🔗</span><h3>Cross-Account Access</h3><span class="badge badge-orange">Federation</span></div>
+      <div class="card-body"><ul>
+        <li>Create IAM role in <span class="hl">target account</span> with trust policy allowing source account</li>
+        <li>User in source account calls <strong>sts:AssumeRole</strong> to get temp credentials</li>
+        <li>Never share IAM user credentials across accounts</li>
+        <li>For S3: bucket policy in target account can grant access directly</li>
+        <li>ExternalId condition — prevents confused deputy problem for third-party access</li>
+        <li>Best practice: use IAM Identity Center for organization-wide cross-account</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-teal">
+      <div class="card-head"><span class="card-icon">🧩</span><h3>Service-Linked Roles</h3><span class="badge badge-green">Managed</span></div>
+      <div class="card-body"><ul>
+        <li>Pre-defined role for a specific AWS service (e.g., AmazonElasticMapReduceRole)</li>
+        <li>Created and managed by the AWS service itself</li>
+        <li>You <span class="red">cannot</span> modify the trust policy (service controls it)</li>
+        <li>Can only delete if the service no longer uses it</li>
+        <li>Not affected by <span class="hl">SCPs</span> in most cases</li>
+        <li>Examples: ECS service scheduler role, Auto Scaling role, Config role</li>
+      </ul></div>
+    </div>
+
+  </div><!-- /cards -->
+
+  <!-- ═══════════════════════════════════ POLICY EVALUATION ═══════════════════════════════════ -->
+  <div class="section-heading">Policy Evaluation Logic</div>
+  <div style="background:#1a2840;border-radius:14px;border:1px solid #2a3850;padding:24px 28px;max-width:700px">
+    <p style="font-size:0.85rem;color:#8ba4bf;margin-bottom:18px;">When an AWS API call is made, IAM evaluates all applicable policies in this order:</p>
+    <div class="policy-flow">
+      <div class="flow-step">
+        <div class="step-num">1</div>
+        <div class="step-label"><strong style="color:#fff">Explicit Deny</strong> — any policy (SCP, boundary, identity, resource) contains an explicit Deny?</div>
+        <div class="step-outcome step-deny">→ DENY</div>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <div class="step-num">2</div>
+        <div class="step-label"><strong style="color:#fff">SCP check</strong> — does an SCP in the Organizations hierarchy Allow this action?</div>
+        <div class="step-outcome step-deny">→ DENY if not allowed</div>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <div class="step-num">3</div>
+        <div class="step-label"><strong style="color:#fff">Resource-based policy</strong> — does the resource policy Allow the principal?</div>
+        <div class="step-outcome step-allow">→ ALLOW (same acct)</div>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <div class="step-num">4</div>
+        <div class="step-label"><strong style="color:#fff">Permission Boundary</strong> — does the boundary Allow this action?</div>
+        <div class="step-outcome step-deny">→ DENY if not in boundary</div>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <div class="step-num">5</div>
+        <div class="step-label"><strong style="color:#fff">Identity-based policy</strong> — does an attached policy Allow this action?</div>
+        <div class="step-outcome step-allow">→ ALLOW if matched</div>
+      </div>
+      <div class="flow-arrow">↓</div>
+      <div class="flow-step">
+        <div class="step-num">6</div>
+        <div class="step-label"><strong style="color:#fff">Implicit Deny</strong> — no explicit Allow found anywhere</div>
+        <div class="step-outcome step-deny">→ DENY (default)</div>
+      </div>
+    </div>
+    <p style="font-size:0.8rem;color:#f87171;margin-top:16px;font-weight:700;">⚠ Explicit Deny ALWAYS wins — it overrides any Allow anywhere in the chain.</p>
+  </div>
+
+  <!-- ═══════════════════════════════════ COMPARISON TABLE ═══════════════════════════════════ -->
+  <div class="section-heading">Key Comparisons</div>
+  <div class="comp-wrap" style="background:#1a2840;border-radius:14px;border:1px solid #2a3850;overflow:hidden">
+    <table>
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>SCP</th>
+          <th>Permission Boundary</th>
+          <th>Identity Policy</th>
+          <th>Resource Policy</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Attached To</strong></td><td>Org / OU / Account</td><td>User or Role</td><td>User, Group, Role</td><td>AWS Resource</td></tr>
+        <tr><td><strong>Grants Permissions</strong></td><td class="td-no">No</td><td class="td-no">No</td><td class="td-yes">Yes</td><td class="td-yes">Yes</td></tr>
+        <tr><td><strong>Restricts Permissions</strong></td><td class="td-yes">Yes</td><td class="td-yes">Yes</td><td class="td-no">No</td><td class="td-no">No</td></tr>
+        <tr><td><strong>Affects Root User</strong></td><td class="td-yes">Yes</td><td class="td-no">No</td><td class="td-no">No</td><td class="td-na">N/A</td></tr>
+        <tr><td><strong>Affects Mgmt Account</strong></td><td class="td-no">No</td><td class="td-na">N/A</td><td class="td-na">N/A</td><td class="td-na">N/A</td></tr>
+        <tr><td><strong>Cross-Account Support</strong></td><td class="td-yes">Yes</td><td class="td-no">No</td><td class="td-no">No</td><td class="td-yes">Yes</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top:20px" class="comp-wrap" style="background:#1a2840;border-radius:14px;border:1px solid #2a3850;overflow:hidden">
+    <div style="background:#1a2840;border-radius:14px;border:1px solid #2a3850;overflow:hidden">
+    <table>
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>IAM Users</th>
+          <th>IAM Roles</th>
+          <th>IAM Identity Center</th>
+          <th>Cognito</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Credential Type</strong></td><td>Long-term (password/keys)</td><td>Temporary (STS)</td><td>Temporary (STS)</td><td>JWT + STS</td></tr>
+        <tr><td><strong>Best For</strong></td><td>Individual access</td><td>Services, cross-account</td><td>Enterprise SSO</td><td>Mobile/web users</td></tr>
+        <tr><td><strong>Scale</strong></td><td>Small teams</td><td>Any</td><td>Org-wide</td><td>Millions of users</td></tr>
+        <tr><td><strong>MFA Support</strong></td><td class="td-yes">Yes</td><td class="td-yes">Yes</td><td class="td-yes">Yes</td><td class="td-yes">Yes</td></tr>
+        <tr><td><strong>Social Login</strong></td><td class="td-no">No</td><td class="td-no">No</td><td class="td-no">No</td><td class="td-yes">Yes</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════ FEDERATION ═══════════════════════════════════ -->
+  <div class="section-heading">Federation &amp; SSO Patterns</div>
+  <div class="cards">
+
+    <div class="card c-blue">
+      <div class="card-head"><span class="card-icon">🏢</span><h3>SAML 2.0 Federation</h3><span class="badge badge-blue">Corporate</span></div>
+      <div class="card-body"><ul>
+        <li>Corporate IdP (Active Directory, Okta) → SAML assertion → <strong>STS AssumeRoleWithSAML</strong></li>
+        <li>Returns temp credentials for AWS Console or API access</li>
+        <li>Configure IAM SAML Identity Provider with IdP metadata XML</li>
+        <li>User never gets long-term AWS credentials</li>
+        <li>Supports up to <span class="hl">100 identity providers</span> per AWS account</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-purple">
+      <div class="card-head"><span class="card-icon">📱</span><h3>Web Identity / OIDC</h3><span class="badge badge-purple">Mobile</span></div>
+      <div class="card-body"><ul>
+        <li>OpenID Connect (OIDC) provider → token → <strong>STS AssumeRoleWithWebIdentity</strong></li>
+        <li>For <span class="hl">mobile/web apps</span> — prefer Amazon Cognito over direct STS call</li>
+        <li>Cognito Identity Pools handle the token exchange + role assumption</li>
+        <li>Supports: Google, Facebook, Apple, any OIDC-compliant provider</li>
+        <li>EKS IRSA (IAM Roles for Service Accounts) uses OIDC</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-green">
+      <div class="card-head"><span class="card-icon">🔄</span><h3>Custom Identity Broker</h3><span class="badge badge-green">Custom IdP</span></div>
+      <div class="card-body"><ul>
+        <li>When IdP is <span class="red">not SAML 2.0 compatible</span></li>
+        <li>Broker app authenticates user against corporate store</li>
+        <li>Broker calls <strong>STS AssumeRole</strong> or <strong>GetFederationToken</strong></li>
+        <li>Returns URL or credentials to user for console/API access</li>
+        <li>Broker must have IAM permissions to call STS</li>
+      </ul></div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════ QUICK REFERENCE ═══════════════════════════════════ -->
+  <div class="section-heading">Quick Reference — Limits &amp; Defaults</div>
+  <div class="qref-grid">
+    <div class="qref"><div class="qref-key">IAM Users per account</div><div class="qref-val">5,000</div><div class="qref-note">Soft limit, can request increase</div></div>
+    <div class="qref"><div class="qref-key">IAM Groups per account</div><div class="qref-val">300</div><div class="qref-note">Groups per account</div></div>
+    <div class="qref"><div class="qref-key">IAM Roles per account</div><div class="qref-val">1,000</div><div class="qref-note">Default limit</div></div>
+    <div class="qref"><div class="qref-key">Managed policies per entity</div><div class="qref-val">10</div><div class="qref-note">Max attached managed policies per user/role/group</div></div>
+    <div class="qref"><div class="qref-key">Inline policy size</div><div class="qref-val">2,048 chars</div><div class="qref-note">Per entity limit for inline policy text</div></div>
+    <div class="qref"><div class="qref-key">Access keys per user</div><div class="qref-val">2</div><div class="qref-note">Allows rotation without downtime</div></div>
+    <div class="qref"><div class="qref-key">STS token max duration</div><div class="qref-val">12 hours</div><div class="qref-note">AssumeRole max; GetFederationToken max 36h</div></div>
+    <div class="qref"><div class="qref-key">STS token min duration</div><div class="qref-val">15 minutes</div><div class="qref-note">Minimum for assumed roles</div></div>
+    <div class="qref"><div class="qref-key">Password policy</div><div class="qref-val">Account-wide</div><div class="qref-note">Min length, complexity, expiry, history (last 24)</div></div>
+    <div class="qref"><div class="qref-key">IAM Policy version</div><div class="qref-val">2012-10-17</div><div class="qref-note">Always use this version — enables policy variables</div></div>
+    <div class="qref"><div class="qref-key">Managed policy versions</div><div class="qref-val">5</div><div class="qref-note">Max versions stored; must delete old to add new</div></div>
+    <div class="qref"><div class="qref-key">Policy Simulator</div><div class="qref-val">Free tool</div><div class="qref-note">Test policy effects without real API calls</div></div>
+  </div>
+
+  <!-- ═══════════════════════════════════ EXAM TIPS ═══════════════════════════════════ -->
+  <div class="section-heading">Exam Tips &amp; Gotchas</div>
+  <div class="tips-grid">
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Critical Gotcha</div>
+      <p><strong>Explicit Deny ALWAYS wins.</strong> Even if 10 policies Allow an action, a single Deny anywhere in the chain results in an access denied. No exceptions.</p>
+    </div>
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Critical Gotcha</div>
+      <p><strong>SCPs and Permission Boundaries do NOT grant permissions.</strong> They only restrict. You still need an identity-based or resource-based policy to explicitly Allow the action.</p>
+    </div>
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Common Trap</div>
+      <p><strong>SCPs do NOT affect the management account.</strong> Only member accounts in the Organization are restricted by SCPs.</p>
+    </div>
+
+    <div class="tip info">
+      <div class="tip-label">💡 Key Distinction</div>
+      <p><strong>Roles for EC2 = Instance Profiles.</strong> When you assign an IAM role to an EC2 instance, AWS actually creates an instance profile wrapper. The terms are often used interchangeably in the console.</p>
+    </div>
+
+    <div class="tip info">
+      <div class="tip-label">💡 Key Distinction</div>
+      <p><strong>Cognito User Pools = Authentication (who are you?)</strong> returns JWT. <strong>Cognito Identity Pools = Authorization (what can you do?)</strong> returns AWS credentials via STS.</p>
+    </div>
+
+    <div class="tip info">
+      <div class="tip-label">💡 Key Distinction</div>
+      <p><strong>IAM Identity Center vs Cognito:</strong> Identity Center is for <strong>employees/enterprise SSO</strong> across AWS accounts. Cognito is for <strong>end-users/customers</strong> of your app.</p>
+    </div>
+
+    <div class="tip success">
+      <div class="tip-label">✓ Best Practice</div>
+      <p><strong>Never use root account for daily tasks.</strong> Enable MFA on root, delete root access keys, use IAM users or roles instead. This is a near-certain exam question.</p>
+    </div>
+
+    <div class="tip success">
+      <div class="tip-label">✓ Best Practice</div>
+      <p><strong>Prefer roles over long-term credentials.</strong> For EC2, Lambda, and cross-account access, always use IAM roles. They provide temporary credentials that auto-rotate.</p>
+    </div>
+
+    <div class="tip">
+      <div class="tip-label">📝 Exam Pattern</div>
+      <p><strong>Cross-account access:</strong> Always involves a role in the <strong>target account</strong> with a trust policy pointing to the source account. The source account user needs permission to call <code>sts:AssumeRole</code>.</p>
+    </div>
+
+    <div class="tip">
+      <div class="tip-label">📝 Exam Pattern</div>
+      <p><strong>Third-party access (ExternalId):</strong> When a partner needs access to your account, add an <code>aws:ExternalId</code> condition in the trust policy to prevent the confused deputy problem.</p>
+    </div>
+
+    <div class="tip">
+      <div class="tip-label">📝 Exam Pattern</div>
+      <p><strong>ABAC scales better than RBAC</strong> for large organizations. Tag-based policies auto-apply to new resources without policy updates — fewer policies to manage.</p>
+    </div>
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Common Trap</div>
+      <p><strong>Groups cannot be principals.</strong> In resource-based policies (like S3 bucket policies), you cannot specify an IAM Group as the principal. Use individual users or roles instead.</p>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════ MNEMONICS ═══════════════════════════════════ -->
+  <div class="section-heading">Memory Aids &amp; Mnemonics</div>
+  <div class="mnemonic-grid">
+
+    <div class="mnemonic">
+      <div class="m-title">Policy Evaluation Order</div>
+      <div class="m-acronym">DENY FIRST</div>
+      <div class="m-items">
+        <div class="m-item"><span>D</span>eny explicit → always wins</div>
+        <div class="m-item"><span>E</span>valuate SCPs (Organizations)</div>
+        <div class="m-item"><span>N</span>ow check resource-based policies</div>
+        <div class="m-item"><span>Y</span>es to boundary? (permission boundary check)</div>
+        <div class="m-item"><span>F</span>inally identity-based policy Allow</div>
+        <div class="m-item"><span>I</span>mplicit Deny if nothing allows</div>
+        <div class="m-item"><span>R</span>emember: Deny &gt; Allow always</div>
+        <div class="m-item"><span>S</span>CPs limit but don't grant</div>
+        <div class="m-item"><span>T</span>emporary creds = roles, not users</div>
+      </div>
+    </div>
+
+    <div class="mnemonic">
+      <div class="m-title">What SCPs &amp; Boundaries DON'T do</div>
+      <div class="m-acronym">GRANT</div>
+      <div class="m-items">
+        <div class="m-item"><span>G</span>uardrails only — no permissions given</div>
+        <div class="m-item"><span>R</span>estrict max permissions</div>
+        <div class="m-item"><span>A</span>llow needs identity/resource policy too</div>
+        <div class="m-item"><span>N</span>eed both Allow + within boundary</div>
+        <div class="m-item"><span>T</span>hink: ceiling, not a floor</div>
+      </div>
+      <div class="m-desc">SCPs and Permission Boundaries = ceiling. Identity policies = floor. Both must say yes.</div>
+    </div>
+
+    <div class="mnemonic">
+      <div class="m-title">IAM Entity Types</div>
+      <div class="m-acronym">UGRL</div>
+      <div class="m-items">
+        <div class="m-item"><span>U</span>sers — long-term, real people/services</div>
+        <div class="m-item"><span>G</span>roups — collections of users (no nesting)</div>
+        <div class="m-item"><span>R</span>oles — temporary, assumed by anyone/service</div>
+        <div class="m-item"><span>L</span>east privilege — always default</div>
+      </div>
+      <div class="m-desc">"Users Get Roles for Least-privilege" — assign to groups, use roles for services.</div>
+    </div>
+
+    <div class="mnemonic">
+      <div class="m-title">Cognito Memory Aid</div>
+      <div class="m-acronym">UP → IP</div>
+      <div class="m-items">
+        <div class="m-item"><span>U</span>ser <span>P</span>ool = "Who are you?" → JWT token</div>
+        <div class="m-item"><span>I</span>dentity <span>P</span>ool = "What can you do?" → AWS creds</div>
+      </div>
+      <div class="m-desc">User Pool authenticates (login). Identity Pool authorizes (AWS API access). Chain them: UP login → IP swap token for STS credentials.</div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════ KEY SERVICES SUMMARY ═══════════════════════════════════ -->
+  <div class="section-heading">Services At a Glance</div>
+  <div class="comp-wrap">
+    <div style="background:#1a2840;border-radius:14px;border:1px solid #2a3850;overflow:hidden">
+    <table>
+      <thead>
+        <tr>
+          <th>Service / Feature</th>
+          <th>Purpose</th>
+          <th>Key Point for Exam</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>IAM Users</strong></td><td>Long-term identities for humans/services</td><td>Max 2 access keys; use roles for services instead</td></tr>
+        <tr><td><strong>IAM Groups</strong></td><td>Organize users, share policies</td><td>Cannot nest groups; cannot be principal in resource policy</td></tr>
+        <tr><td><strong>IAM Roles</strong></td><td>Temporary identity assumed by any principal</td><td>Use for EC2/Lambda/cross-account; no long-term credentials</td></tr>
+        <tr><td><strong>STS</strong></td><td>Issues temporary security credentials</td><td>AssumeRole, AssumeRoleWithSAML, GetSessionToken</td></tr>
+        <tr><td><strong>Permission Boundary</strong></td><td>Limit max permissions of a user/role</td><td>Does NOT grant; effective = intersection of boundary + identity policy</td></tr>
+        <tr><td><strong>SCP</strong></td><td>Org-wide permission guardrails</td><td>Does NOT grant; affects root user; not mgmt account</td></tr>
+        <tr><td><strong>IAM Identity Center</strong></td><td>Enterprise SSO for multiple accounts</td><td>Permission Sets → IAM roles; replaces per-account IAM users</td></tr>
+        <tr><td><strong>Cognito User Pools</strong></td><td>App user directory + authentication</td><td>Returns JWT; handles sign-up/sign-in for apps</td></tr>
+        <tr><td><strong>Cognito Identity Pools</strong></td><td>Grant AWS credentials to app users</td><td>Exchanges JWT for STS temp credentials; assume IAM role</td></tr>
+        <tr><td><strong>IAM Access Analyzer</strong></td><td>Find external access + generate policies</td><td>Zones of trust; finds unintended public/cross-account access</td></tr>
+        <tr><td><strong>Policy Simulator</strong></td><td>Test IAM policies without real API calls</td><td>No charges; great for debugging policy logic</td></tr>
+        <tr><td><strong>ABAC</strong></td><td>Tag-based dynamic access control</td><td>aws:RequestTag / aws:ResourceTag conditions</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+</div><!-- /page-wrap -->
+
+<footer>
+  <p>AWS SAA-C03 Study Guide &nbsp;·&nbsp; Chapter 1 — IAM &amp; Identity Management &nbsp;·&nbsp; Key Notes</p>
+  <p style="margin-top:6px"><a href="chapter1.html" style="color:#FF9900;text-decoration:none;font-weight:700">→ Take the Mock Test</a> &nbsp;·&nbsp; <a href="index.html" style="color:#8ba4bf;text-decoration:none">← Back to Index</a></p>
+</footer>
+
+</body>
+</html>

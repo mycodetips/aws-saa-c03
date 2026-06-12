@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 20 — EBS, EFS &amp; FSx | AWS SAA-C03 Mock Test</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+  #app{max-width:860px;margin:0 auto;padding:20px}
+  #hdr{background:#1e293b;border-radius:12px;padding:20px 24px;margin-bottom:24px;border-top:4px solid #10b981;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+  #hdr-left{display:flex;flex-direction:column;gap:4px}
+  #hdr-chapter{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#10b981}
+  #hdr-title{font-size:22px;font-weight:800;color:#f1f5f9}
+  #domain-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;margin-top:4px;width:fit-content}
+  #hdr-right{display:flex;align-items:center;gap:12px}
+  #timer{background:#0f172a;border:2px solid #10b981;color:#10b981;padding:10px 18px;border-radius:8px;font-size:22px;font-weight:800;font-family:monospace;min-width:90px;text-align:center}
+  #timer.warning{border-color:#f59e0b;color:#f59e0b}
+  #timer.danger{border-color:#ef4444;color:#ef4444;animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+  #progress-bar{background:#1e293b;border-radius:8px;padding:12px 16px;margin-bottom:20px;display:flex;align-items:center;gap:12px}
+  #q-counter{font-size:13px;font-weight:600;color:#94a3b8;white-space:nowrap}
+  #prog-track{flex:1;background:#334155;border-radius:4px;height:6px}
+  #prog-fill{background:#10b981;height:6px;border-radius:4px;transition:width .3s}
+  #score-live{font-size:13px;font-weight:700;color:#10b981;white-space:nowrap}
+  .q-card{background:#1e293b;border-radius:12px;padding:28px;margin-bottom:20px;border:1px solid #334155}
+  .q-num{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#10b981;margin-bottom:10px}
+  .q-text{font-size:16px;font-weight:600;color:#f1f5f9;line-height:1.6;margin-bottom:20px}
+  .options{display:flex;flex-direction:column;gap:10px}
+  .opt{background:#0f172a;border:2px solid #334155;border-radius:8px;padding:14px 16px;cursor:pointer;font-size:14px;color:#cbd5e1;transition:all .2s;text-align:left;width:100%}
+  .opt:hover:not(:disabled){border-color:#10b981;background:#0d2318;color:#f1f5f9}
+  .opt.selected{border-color:#10b981;background:#0d2318;color:#f1f5f9}
+  .opt.correct{border-color:#10b981;background:rgba(16,185,129,0.15);color:#6ee7b7}
+  .opt.wrong{border-color:#ef4444;background:rgba(239,68,68,0.1);color:#fca5a5}
+  .opt:disabled{cursor:default}
+  .explanation{background:#0f172a;border-left:3px solid #10b981;border-radius:0 8px 8px 0;padding:14px 16px;margin-top:14px;font-size:13px;color:#94a3b8;line-height:1.7;display:none}
+  .explanation.show{display:block}
+  .explanation strong{color:#e2e8f0}
+  #nav-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+  #back-btn{background:#10b981;color:#0f172a;border:none;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none}
+  #next-btn{background:#10b981;color:#0f172a;border:none;padding:12px 28px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;display:none}
+  #next-btn:hover{background:#059669}
+  #submit-btn{background:#10b981;color:#0f172a;border:none;padding:12px 28px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;display:none}
+  #submit-btn:hover{background:#059669}
+  .navigator{background:#1e293b;border-radius:12px;padding:16px;margin-bottom:20px;border:1px solid #334155}
+  .nav-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#64748b;margin-bottom:12px}
+  .nav-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .nav-tile{width:100%;aspect-ratio:1;border-radius:5px;border:none;font-size:12px;font-weight:700;cursor:pointer;background:#334155;color:#94a3b8;transition:all .15s}
+  .nav-tile.current{background:#10b981;color:#0f172a}
+  .nav-tile.answered-correct{background:rgba(16,185,129,0.25);color:#6ee7b7;border:1px solid #10b981}
+  .nav-tile.answered-wrong{background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid #ef4444}
+  #results{display:none;background:#1e293b;border-radius:12px;padding:32px;border:1px solid #334155}
+  #results-hdr{background:linear-gradient(135deg,#052e16,#1e293b);border-radius:10px;padding:28px;text-align:center;margin-bottom:24px;border:1px solid rgba(16,185,129,0.3)}
+  #results-score{font-size:52px;font-weight:900;color:#10b981}
+  #results-label{font-size:16px;color:#94a3b8;margin-top:4px}
+  #results-grade{font-size:28px;font-weight:800;margin-top:8px}
+  .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
+  .stat{background:#0f172a;border-radius:8px;padding:16px;text-align:center}
+  .stat-val{font-size:24px;font-weight:800;color:#10b981}
+  .stat-label{font-size:12px;color:#64748b;margin-top:4px}
+  .results-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .r-btn{padding:12px 24px;border-radius:8px;font-size:14px;font-weight:700;border:none;cursor:pointer}
+  .r-btn-primary{background:#10b981;color:#0f172a}
+  .r-btn-secondary{background:#334155;color:#e2e8f0}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hdr">
+    <div id="hdr-left">
+      <div id="hdr-chapter">Chapter 20 — Mock Test</div>
+      <div id="hdr-title">💾 EBS, EFS &amp; FSx</div>
+      <span id="domain-badge">Domain 3 — High-Performing Architectures (24%)</span>
+    </div>
+    <div id="hdr-right">
+      <a href="index.html" id="back-btn">← Index</a>
+      <div id="timer">48:00</div>
+    </div>
+  </div>
+
+  <div id="progress-bar">
+    <span id="q-counter">Question 1 of 48</span>
+    <div id="prog-track"><div id="prog-fill" style="width:2%"></div></div>
+    <span id="score-live">Score: 0 / 0</span>
+  </div>
+
+  <div class="navigator">
+    <div class="nav-title">Question Navigator</div>
+    <div class="nav-grid" id="nav-grid"></div>
+  </div>
+
+  <div id="quiz-area"></div>
+
+  <div id="nav-row">
+    <div></div>
+    <div style="display:flex;gap:10px">
+      <button id="next-btn" onclick="nextQ()">Next →</button>
+      <button id="submit-btn" onclick="submitQuiz()">Submit Test</button>
+    </div>
+  </div>
+
+  <div id="results">
+    <div id="results-hdr">
+      <div id="results-score"></div>
+      <div id="results-label">Questions Correct</div>
+      <div id="results-grade"></div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-val" id="stat-correct"></div><div class="stat-label">Correct</div></div>
+      <div class="stat"><div class="stat-val" id="stat-wrong" style="color:#ef4444"></div><div class="stat-label">Incorrect</div></div>
+      <div class="stat"><div class="stat-val" id="stat-time" style="color:#f59e0b"></div><div class="stat-label">Time Used</div></div>
+    </div>
+    <div class="results-actions">
+      <button class="r-btn r-btn-primary" onclick="reviewAnswers()">Review Answers</button>
+      <button class="r-btn r-btn-secondary" onclick="restartQuiz()">Retake Test</button>
+      <a href="index.html" class="r-btn r-btn-secondary">← Index</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {id:1,text:"A solutions architect must select an EBS volume type for a boot volume. Which volume types CANNOT be used as boot volumes?",options:["A. gp2 and gp3","B. io1 and io2","C. st1 and sc1","D. gp3 and io2"],correct:2,explanation:"HDD-based volumes — st1 (Throughput Optimized HDD) and sc1 (Cold HDD) — cannot be used as boot volumes. Only SSD-based volumes (gp2, gp3, io1, io2) support booting. HDD volumes are optimized for large sequential throughput, not the random I/O required during OS boot."},
+  {id:2,text:"A company migrates from gp2 to gp3 EBS volumes. What is the baseline IOPS a gp3 volume provides regardless of its size?",options:["A. 100 IOPS","B. 3 IOPS per GiB (minimum 100)","C. 3,000 IOPS","D. 16,000 IOPS"],correct:2,explanation:"gp3 provides a flat 3,000 IOPS baseline regardless of volume size. This is the key advantage over gp2, where IOPS = 3 × GiB. With gp3 you can independently provision up to 16,000 IOPS and 1,000 MiB/s throughput on top of the included baseline for an additional cost."},
+  {id:3,text:"A financial company requires the highest EBS durability for a mission-critical database. Which EBS volume type offers 99.999% durability?",options:["A. gp3","B. io1","C. io2","D. st1"],correct:2,explanation:"io2 volumes offer 99.999% durability (Annual Failure Rate 0.001%) — 100× better than io1 and other EBS types (99.8–99.9%). io2 also offers a 500:1 IOPS-to-GiB ratio (vs io1's 50:1). For mission-critical databases requiring maximum durability and IOPS density, io2 is the correct choice."},
+  {id:4,text:"A clustered database requires multiple EC2 instances to simultaneously read and write to the SAME EBS volume in the same AZ. Which EBS configuration supports this?",options:["A. gp3 with RAID 0 across instances","B. io1 or io2 with Multi-Attach enabled","C. st1 with Multi-Attach enabled","D. gp2 with snapshot-based replication"],correct:1,explanation:"EBS Multi-Attach is supported only on io1 and io2 volumes. It allows a single EBS volume to be simultaneously attached to up to 16 Nitro-based EC2 instances in the same AZ. The application must use a cluster-aware filesystem (GFS2, OCFS2) — standard filesystems like ext4/xfs are not safe for concurrent multi-instance writes."},
+  {id:5,text:"When EBS encryption is enabled on a volume, which statement is CORRECT about what gets encrypted?",options:["A. Only data at rest; in-transit data is unencrypted","B. Data at rest, data in transit between EC2 and EBS, and all snapshots","C. Only snapshots, not the live volume","D. Encryption applies only when the volume is detached"],correct:1,explanation:"EBS encryption is comprehensive: (1) data at rest on the volume, (2) data in transit between the EC2 instance and EBS, and (3) all snapshots and volumes created from those snapshots. EBS uses AES-256 with KMS keys. Encryption/decryption is hardware-accelerated with minimal performance impact."},
+  {id:6,text:"A Windows application needs a fully managed shared file system with SMB protocol, NTFS, Active Directory integration, and DFS Namespaces. Which AWS service is the BEST fit?",options:["A. Amazon EFS","B. Amazon FSx for Lustre","C. Amazon FSx for Windows File Server","D. S3 File Gateway"],correct:2,explanation:"FSx for Windows File Server is built on Windows Server and natively supports SMB (v2.0–3.1.1), NTFS, Active Directory authentication, Windows ACLs, DFS Namespaces, and DFS Replication. EFS uses NFS (Linux-only). FSx for Lustre is HPC-focused. S3 File Gateway provides SMB-to-S3 access but is not a full-featured Windows file system."},
+  {id:7,text:"An EFS file system with only 50 GB of stored data is throttling. Throughput requirements exceed what Bursting mode provides. Which EFS throughput mode immediately increases throughput independent of storage size?",options:["A. Switch to General Purpose performance mode","B. Switch to Max I/O performance mode","C. Switch to Provisioned Throughput mode","D. Add more data to earn more burst credits"],correct:2,explanation:"With Bursting Throughput, baseline scales at 50 MiB/s per TiB — 50 GB yields ~2.5 MiB/s. Provisioned Throughput lets you specify a fixed MiB/s amount independent of storage size. Elastic Throughput also auto-scales. Performance modes (General Purpose, Max I/O) control IOPS concurrency, not throughput limits — they are a separate axis of configuration from throughput modes."},
+  {id:8,text:"A content management app runs on 50 EC2 instances across three AZs. All instances need simultaneous read/write access to the same files. Which service is MOST appropriate?",options:["A. EBS gp3 with cross-AZ replication","B. Amazon EFS","C. Instance store with S3 synchronization","D. EBS io2 with Multi-Attach"],correct:1,explanation:"Amazon EFS is a fully managed NFS file system supporting thousands of concurrent EC2 connections across multiple AZs simultaneously. EBS volumes are AZ-locked. EBS Multi-Attach is single-AZ only and requires cluster-aware filesystems. Instance store is ephemeral. EFS is the correct choice for multi-AZ, multi-instance shared file access."},
+  {id:9,text:"An ML team stores training datasets in S3 and wants a high-performance POSIX-compliant filesystem that makes S3 data accessible at high throughput without manually copying data. Which service provides this?",options:["A. Amazon EFS with S3 sync scripts","B. Amazon FSx for Lustre linked to an S3 bucket","C. Amazon FSx for Windows File Server","D. S3 File Gateway"],correct:1,explanation:"FSx for Lustre can be linked directly to an S3 bucket, making S3 objects accessible as POSIX files. Data is lazily loaded on first access, and results can be exported back to S3 automatically. This is ideal for ML and HPC workloads that need sub-millisecond latency and hundreds of GB/s throughput over S3 datasets — a unique feature not available in EFS."},
+  {id:10,text:"After a first snapshot captured a full 500 GB EBS volume, only 10 GB changed before the second snapshot. How much NEW data does the second snapshot store?",options:["A. 500 GB — each snapshot is a full copy","B. 10 GB — only changed blocks since the last snapshot","C. 250 GB — EBS uses a 50% incremental algorithm","D. 510 GB — full volume plus changes"],correct:1,explanation:"EBS snapshots are incremental — only blocks changed since the last snapshot are stored. The second snapshot stores just the 10 GB of changed data. Each snapshot is still self-sufficient for a full restore since EBS tracks which blocks to use across the snapshot chain. Snapshots reside in AWS-managed S3 buckets (not visible in your S3 console)."},
+  {id:11,text:"An EC2 instance uses an NVMe instance store for a cache. In which circumstances will the instance store data be LOST?",options:["A. When the instance is rebooted","B. When the instance is stopped, terminated, or if the underlying hardware fails","C. Only when the instance is terminated (not when stopped)","D. Instance store is automatically backed up to S3"],correct:1,explanation:"Instance store data is lost when: (1) the instance is stopped, (2) the instance is terminated, or (3) the underlying physical host fails. Data PERSISTS through a reboot (same physical host). Stop/start moves the instance to a new host with a fresh empty instance store. AWS provides no automatic backup of instance store data."},
+  {id:12,text:"A genomics company runs jobs where thousands of EC2 nodes simultaneously access an EFS file system. Aggregate throughput is the priority over per-operation latency. Which EFS performance mode is BEST?",options:["A. General Purpose performance mode","B. Max I/O performance mode","C. Provisioned Throughput mode","D. Elastic Throughput mode"],correct:1,explanation:"Max I/O performance mode is designed for massively parallel workloads (thousands of EC2 instances) needing high aggregate throughput and IOPS, accepting higher per-operation latency. General Purpose offers lower per-op latency but is constrained for massive parallel access. Throughput modes (Provisioned, Elastic, Bursting) are a separate control axis from performance modes (General Purpose, Max I/O)."},
+  {id:13,text:"Teams over-provisioned gp2 volume size to get higher IOPS. What PRIMARY gp3 feature allows right-sizing volumes without sacrificing IOPS?",options:["A. gp3 auto-scales IOPS based on usage","B. gp3 provides 3,000 baseline IOPS independent of volume size — IOPS and storage sized separately","C. gp3 costs 50% less per GB than gp2","D. gp3 supports Multi-Attach"],correct:1,explanation:"gp3 decouples IOPS from storage size: every gp3 volume gets 3,000 baseline IOPS regardless of size (1 GiB–16 TiB). With gp2, IOPS = 3 × GiB — teams had to over-provision storage to get needed IOPS. Additional IOPS (up to 16,000) and throughput (up to 1,000 MiB/s) are independently provisioned. gp3 is also ~20% cheaper per GB than gp2."},
+  {id:14,text:"A company migrating from on-premises NetApp ONTAP needs NFS and SMB access simultaneously, data deduplication, compression, and instant space-efficient clones. Which AWS service is BEST?",options:["A. Amazon EFS","B. Amazon FSx for Windows File Server","C. Amazon FSx for NetApp ONTAP","D. Amazon FSx for Lustre"],correct:2,explanation:"FSx for NetApp ONTAP provides multi-protocol access (NFS, SMB, iSCSI simultaneously), native data deduplication, compression and compaction, FlexClone instant space-efficient clones, and SnapMirror replication. It is the ideal migration target for NetApp ONTAP customers. EFS supports NFS only; FSx for Windows supports SMB only; FSx for Lustre is for HPC workloads."},
+  {id:15,text:"An EFS file system contains millions of infrequently accessed files. A solutions architect wants files automatically moved to a lower-cost storage class after a configurable inactivity period. Which EFS feature does this?",options:["A. EFS Intelligent-Tiering","B. EFS Lifecycle Management moves files to EFS-IA after 7, 14, 30, 60, or 90 days of no access","C. EFS S3 Export archives old files","D. EBS DLM manages EFS file transitions"],correct:1,explanation:"EFS Lifecycle Management automatically moves files to EFS Infrequent Access (EFS-IA) after a configurable period: 7, 14, 30, 60, or 90 days of no access. EFS-IA costs up to 92% less than EFS Standard. Files transparently move back to Standard on access. DLM (Data Lifecycle Manager) manages EBS snapshots — not EFS files. There is no standalone 'EFS Intelligent-Tiering' service."},
+  {id:16,text:"A company needs an EBS volume delivering up to 256,000 IOPS and 4,000 MiB/s throughput for a mission-critical Oracle RAC database. Which volume type meets these requirements?",options:["A. io1 with maximum IOPS","B. io2 with maximum IOPS","C. io2 Block Express","D. gp3 with maximum IOPS and throughput"],correct:2,explanation:"io2 Block Express is the highest-performance EBS storage: up to 256,000 IOPS, 4,000 MiB/s throughput, 64 TiB max, 99.999% durability. io1 maxes at 64,000 IOPS / 1,000 MiB/s. io2 (non-Block Express) also maxes at 64,000 IOPS. gp3 maxes at 16,000 IOPS / 1,000 MiB/s. Block Express requires select Nitro instance types such as R5b."},
+  {id:17,text:"During DR, hundreds of EC2 instances launch from EBS snapshots but experience poor initial I/O because blocks lazy-load from S3. Which EBS feature eliminates this initialization latency?",options:["A. EBS Pre-Warming with the dd command","B. EBS Fast Snapshot Restore (FSR)","C. EBS Multi-Attach with io2","D. Elastic Volumes with provisioned IOPS"],correct:1,explanation:"EBS Fast Snapshot Restore (FSR) pre-initializes snapshot data so volumes deliver full provisioned performance immediately — no lazy loading. Without FSR, blocks load from S3 on first access causing latency spikes. FSR is configured per snapshot per AZ and has an additional cost. It is ideal for DR scenarios requiring immediate full-performance volumes."},
+  {id:18,text:"A company wants all EFS data stored in a SINGLE Availability Zone at the lowest possible cost, accepting data loss if that AZ is destroyed. Which EFS configuration achieves this?",options:["A. EFS Standard with lifecycle policy to EFS-IA","B. EFS One Zone storage class","C. EFS Provisioned Throughput with a single mount target","D. EFS Regional with a single mount target in one AZ"],correct:1,explanation:"EFS One Zone storage class stores data within a single AZ without cross-AZ replication. EFS One Zone-IA is the lowest-cost EFS option — up to ~47% cheaper than EFS Standard. If the AZ is destroyed, data is lost. EFS Standard (Regional) always replicates across multiple AZs regardless of mount target configuration."},
+  {id:19,text:"A company migrates an on-premises Linux-based ZFS workload requiring NFS access, sub-millisecond latency, point-in-time snapshots, and space-efficient data cloning. Which FSx is BEST?",options:["A. FSx for Lustre (Persistent)","B. FSx for NetApp ONTAP","C. FSx for OpenZFS","D. FSx for Windows File Server"],correct:2,explanation:"Amazon FSx for OpenZFS is purpose-built for Linux and macOS workloads migrating from on-premises ZFS. It provides NFS (v3/v4/v4.1/v4.2), sub-millisecond latency, up to 1 million IOPS, point-in-time snapshots, and space-efficient data cloning. Runs in a single AZ. FSx for Lustre is optimized for HPC/ML workloads, not general ZFS migration."},
+  {id:20,text:"A data engineering team wants to maximize throughput and IOPS by combining four EBS volumes. Redundancy is not required. Which RAID configuration is CORRECT?",options:["A. RAID 0 (striping across all 4 volumes)","B. RAID 1 (mirroring across 4 volumes)","C. RAID 5 (striping with parity)","D. RAID 10 (RAID 1 + RAID 0)"],correct:0,explanation:"RAID 0 (striping) aggregates IOPS and throughput — four volumes at 3,000 IOPS each yields ~12,000 combined IOPS. RAID 0 provides no redundancy (one volume failure = data loss). RAID 1 mirrors for redundancy without improving write performance. AWS recommends ONLY RAID 0 and RAID 1 on EBS; RAID 5 and RAID 6 are NOT recommended because parity writes consume excessive IOPS."},
+  {id:21,text:"A company needs automated daily EBS snapshots, 30-day retention, and cross-region DR copy — without custom scripts. What is the simplest purpose-built solution?",options:["A. Lambda functions triggered by EventBridge","B. Amazon Data Lifecycle Manager (DLM)","C. AWS Backup","D. Systems Manager Automation runbook"],correct:1,explanation:"Amazon Data Lifecycle Manager (DLM) is purpose-built for automating EBS snapshot lifecycle: scheduling, retention (count or age), and cross-region copy. It requires no custom code. AWS Backup also supports EBS but is a broader multi-service backup solution. DLM is the AWS-native EBS-specific tool and the most direct answer for EBS snapshot automation."},
+  {id:22,text:"Multiple containerized apps share a single EFS file system. Each app must see only its own subdirectory with an enforced POSIX user/group identity. Which EFS feature provides this isolation?",options:["A. EFS Mount Targets with per-application security groups","B. EFS Access Points with enforced POSIX identity and root directory per application","C. EFS VPC Endpoints with per-application IAM policies","D. Per-application KMS encryption keys"],correct:1,explanation:"EFS Access Points enforce (1) a specific POSIX user/group identity for all operations from that access point, and (2) a root directory the application sees as the filesystem root — it cannot traverse above it. This provides application-level isolation on a shared EFS without separate file systems. Access Points integrate natively with ECS, EKS, Fargate task definitions, and Lambda."},
+  {id:23,text:"A research team needs FSx for Lustre for a 72-hour HPC simulation. Data is in S3 and can be re-read if the filesystem fails. They want highest throughput/TiB at lowest cost with NO data replication. Which deployment type?",options:["A. Persistent-1 with 200 MiB/s/TiB","B. Persistent-2 with automatic backups","C. Scratch-1 for temporary storage","D. Scratch-2 for temporary storage with higher throughput"],correct:3,explanation:"Scratch-2 provides 500 MiB/s per TiB baseline throughput (vs Scratch-1's 200 MiB/s/TiB) with no data replication. Designed for short-duration HPC jobs where losing data is acceptable. Persistent deployments include in-AZ replication for long-running durable workloads (higher cost). Scratch-2 offers the best throughput-to-cost ratio for temporary HPC jobs with data recoverable from S3."},
+  {id:24,text:"A startup wants the absolute LOWEST cost EFS configuration for a dev environment where data is not critical, can be re-created, and high availability across AZs is NOT required.",options:["A. EFS Standard with lifecycle to EFS-IA after 7 days","B. EFS Standard-IA only","C. EFS One Zone-IA storage class","D. EFS One Zone with no lifecycle policy"],correct:2,explanation:"EFS One Zone-IA combines two cost savings: single-AZ storage (~47% cheaper than Standard — no multi-AZ replication) AND infrequent access pricing (up to 92% less than Standard). Trade-offs: data stored in one AZ only and a per-GB retrieval fee. For dev/test data that can be re-created, EFS One Zone-IA is the most cost-optimized EFS option."},
+  {id:25,text:"A company copies an EBS snapshot encrypted with a customer-managed KMS key from us-east-1 to eu-west-1. What is required for the cross-region copy?",options:["A. Encrypted snapshots cannot be copied across regions","B. The copy automatically uses the same KMS key in eu-west-1","C. The copy re-encrypts the snapshot with a KMS key specified in eu-west-1","D. The snapshot must be decrypted manually before copying"],correct:2,explanation:"Encrypted EBS snapshots CAN be copied across regions. During the copy you must specify a KMS key in the destination region — KMS keys are region-specific and cannot be used cross-region. AWS re-encrypts the snapshot with the destination key over HTTPS. You can use the destination AWS-managed key or a customer-managed key. No manual decryption is needed."},
+  {id:26,text:"A critical Windows app on FSx for Windows requires automatic failover to a standby in a different AZ with NO data loss. Which FSx for Windows deployment provides this?",options:["A. Single-AZ with automated daily backups","B. Single-AZ with EBS Multi-Attach","C. Multi-AZ deployment with active and standby file servers","D. Two Single-AZ deployments with DFS Replication"],correct:2,explanation:"FSx for Windows File Server Multi-AZ deployment creates an active file server in one AZ and a standby in another, with synchronous data replication between them. Failover is automatic on AZ failure (typically within 30 seconds) with zero data loss. Multi-AZ requires SSD storage and a VPC with subnets in at least two AZs."},
+  {id:27,text:"What is the PRIMARY trade-off of EFS Max I/O performance mode versus General Purpose performance mode?",options:["A. Max I/O has lower maximum throughput than General Purpose","B. Max I/O has higher per-operation latency but supports higher aggregate throughput for massively parallel workloads","C. Max I/O only supports NFS v3; General Purpose supports NFS v4","D. Max I/O requires Provisioned Throughput; General Purpose supports Bursting"],correct:1,explanation:"Max I/O is optimized for massively parallel workloads (thousands of EC2 instances) needing high aggregate throughput/IOPS, at the cost of higher per-operation latency. General Purpose provides the lowest per-op latency and is recommended for most single-application workloads. Performance modes and throughput modes are independent configuration axes."},
+  {id:28,text:"A DBA provisions an io2 EBS volume for a database requiring 25,000 IOPS. What is the MINIMUM volume size required on io2?",options:["A. 500 GiB (at io1's 50 IOPS/GiB ratio)","B. 50 GiB (at io2's 500 IOPS/GiB ratio)","C. 250 GiB (at 100 IOPS/GiB)","D. 25 GiB (at 1,000 IOPS/GiB)"],correct:1,explanation:"io2 supports up to 500 IOPS per GiB (io1 supports only 50 IOPS/GiB). For 25,000 IOPS: 25,000 ÷ 500 = 50 GiB minimum. This 500:1 ratio allows much smaller volumes to achieve high IOPS vs io1. io2 maximum IOPS is 64,000 on Nitro instances, or 256,000 with io2 Block Express."},
+  {id:29,text:"A dev team wants instant full copies of a 10 TB FSx for NetApp ONTAP volume for testing, without consuming 10 TB of additional storage per copy. Which ONTAP feature achieves this?",options:["A. SnapMirror cross-region replication","B. FlexClone instant space-efficient volume clones","C. EFS copy-on-write snapshots","D. AWS Backup cross-volume restore"],correct:1,explanation:"FlexClone creates instant, space-efficient volume clones on FSx for NetApp ONTAP. A clone initially consumes near-zero storage — it only stores delta (changed blocks) as modifications are made. This allows dozens of '10 TB' clones to be created instantly, each costing nearly nothing until data diverges. Ideal for dev/test, CI/CD pipelines, and data pipeline testing."},
+  {id:30,text:"A running EC2 instance has a gp2 root EBS volume. The team needs to upgrade it to gp3 and increase size from 100 GiB to 500 GiB without stopping the instance. What is the correct approach?",options:["A. Snapshot → new gp3 volume → stop instance → swap volumes","B. Use EBS Elastic Volumes to modify type and size without stopping the instance","C. Detach the gp2 volume while the instance runs, then create a new gp3 volume","D. EBS volume modifications require a maintenance window"],correct:1,explanation:"EBS Elastic Volumes allows dynamic modification of volume type, size, and IOPS/throughput while the volume is in use — no downtime, no detach, no instance stop needed. After modification completes, extend the filesystem inside the OS (resize2fs for ext4, xfs_growfs for XFS) to use the added space. Volume size can only be increased, not decreased."},
+  {id:31,text:"A company needs EFS data encrypted both at rest and in transit between EC2 and EFS. How is in-transit encryption enforced when mounting EFS?",options:["A. In-transit encryption is always on by default","B. Use the 'tls' mount option with the amazon-efs-utils package","C. Enable SSL in the EFS console — applies to all mounts automatically","D. Install an SSL certificate on EC2 and reference it in the mount command"],correct:1,explanation:"EFS in-transit encryption uses TLS and must be explicitly enabled via the 'tls' mount option when using amazon-efs-utils: 'sudo mount -t efs -o tls fs-xxxx:/ /mnt/efs'. It is NOT on by default. You can also enforce TLS-only access with an IAM condition key (aws:SecureTransport) in the EFS resource policy. At-rest encryption is a separate setting configured at file system creation."},
+  {id:32,text:"A developer stores logs on an EC2 instance store. In which scenario will the instance store data be PRESERVED?",options:["A. The instance is stopped and then started","B. The instance is rebooted (OS restart, not stop/start)","C. The underlying host hardware fails","D. The instance is terminated"],correct:1,explanation:"Instance store data PERSISTS through a reboot — the instance remains on the same physical host. Data is LOST on: instance stop (moves to a new host with a fresh instance store), termination (permanent), or hardware failure. The stop/start cycle is the most common pitfall — stopping moves the instance to a new physical host with an empty instance store."},
+  {id:33,text:"A company stores large sequential log files processed nightly via MapReduce. Volumes are accessed daily and read sequentially in bulk. Which EBS type is MOST appropriate?",options:["A. gp3 for balanced price and performance","B. io2 for high IOPS during MapReduce","C. st1 (Throughput Optimized HDD) for sequential throughput at lower cost","D. sc1 (Cold HDD) for the absolute lowest cost"],correct:2,explanation:"st1 is designed for frequently accessed, sequential, throughput-intensive workloads: MapReduce, big data, log processing, data warehouses. It delivers up to 500 MiB/s throughput at significantly lower cost than SSD. sc1 (Cold HDD) is for infrequently accessed data with lower throughput (250 MiB/s max). Since this data is accessed daily and requires high sequential throughput, st1 is more appropriate than sc1."},
+  {id:34,text:"A company runs weather simulation HPC workloads requiring sub-millisecond parallel I/O, hundreds of GB/s aggregate throughput, and processing of large datasets stored in S3. Which service is BEST?",options:["A. Amazon EFS with Elastic Throughput mode","B. Amazon FSx for NetApp ONTAP","C. Amazon FSx for Lustre","D. EBS io2 with RAID 0 across many volumes"],correct:2,explanation:"FSx for Lustre is purpose-built for HPC, ML, and scientific workloads. It delivers sub-millisecond latency, hundreds of GB/s aggregate throughput, and native S3 integration (datasets lazily loaded from S3, results exported back). Ideal for weather simulation, genomics, financial modeling, and ML training. EBS RAID 0 across instances is not a shared filesystem."},
+  {id:35,text:"A gp2 EBS volume is 100 GiB with a baseline of 300 IOPS. The application temporarily needs 3,000 IOPS. What mechanism enables this burst?",options:["A. gp2 delivers exactly 3 IOPS/GiB — no bursting","B. gp2 bursts to 3,000 IOPS using an I/O credit balance that depletes when exhausted","C. gp2 burst to 3,000 IOPS is unlimited for all volumes","D. gp2 auto-provisions additional IOPS when credit balance drops below 10%"],correct:1,explanation:"gp2 volumes under 1 TiB burst to 3,000 IOPS using I/O credits. Credits accumulate at the baseline rate (3 × GiB per second; 300 credits/sec for 100 GiB), up to 5.4 million credits (~30 min burst at 3,000 IOPS). Once exhausted, IOPS drops to the baseline. Volumes ≥ 1 TiB have ≥ 3,000 IOPS baseline and don't need burst credits. This complexity is a major reason gp3 is preferred."},
+  {id:36,text:"A company needs high-IOPS block storage for a relational database on a single EC2 instance AND shared file storage for a content delivery app on 50 Linux instances across 3 AZs. Which combination is CORRECT?",options:["A. EFS for the database, EBS for the content delivery app","B. EBS io2 for the database, EFS for the content delivery app","C. EBS io2 for both — attach separately to each instance","D. Instance Store for the database, EFS for the content delivery app"],correct:1,explanation:"EBS io2 is ideal for the relational database: up to 64,000 IOPS, consistent low block-level latency, single-instance storage, 99.999% durability. EFS is ideal for the shared content delivery app: NFS-based shared access for 50 EC2 instances across 3 AZs simultaneously. EFS for databases is inappropriate (NFS latency is higher than block storage). A single EBS cannot attach to 50 instances across 3 AZs."},
+  {id:37,text:"A company wants Windows users to access a unified share namespace spanning multiple FSx for Windows File Server systems, with Active Directory authentication. Which FSx feature provides this?",options:["A. FSx Multi-AZ with cross-region replication","B. FSx for Windows with DFS Namespaces and DFS Replication","C. FSx for NetApp ONTAP with SnapMirror","D. FSx for Lustre with S3 integration"],correct:1,explanation:"FSx for Windows File Server supports DFS (Distributed File System) Namespaces, creating a unified transparent namespace aggregating shares across multiple FSx file systems. Users see a single consistent directory structure. DFS Replication adds bidirectional data synchronization between servers for redundancy. This is the standard enterprise pattern for scalable Windows file sharing."},
+  {id:38,text:"A company wants to protect EBS snapshots from accidental deletion with a 30-day recovery window. Which AWS feature provides this?",options:["A. AWS Backup with point-in-time recovery for EBS","B. Amazon EBS Recycle Bin with a retention rule","C. EBS snapshot versioning","D. S3 Versioning for EBS snapshot objects"],correct:1,explanation:"Amazon EBS Recycle Bin retains accidentally deleted EBS snapshots (and AMIs) for a configurable period (1 day to 1 year) before permanent deletion. During the retention window the snapshot can be restored. Rules can apply to all snapshots or be tag-filtered. Without Recycle Bin, deleted EBS snapshots are permanently gone. AWS Backup offers broader multi-service protection but doesn't specifically catch accidental snapshot deletion in the same way."},
+  {id:39,text:"A solutions architect proposes Amazon EFS for a Windows Server application needing shared network file storage. Why is EFS NOT suitable for Windows Server?",options:["A. EFS does not support file locking required by Windows","B. EFS uses NFS protocol and is not supported on Windows Server","C. EFS cannot be accessed from instances inside a VPC","D. EFS does not support encryption at rest"],correct:1,explanation:"Amazon EFS uses NFS (Network File System v4.1/v4.2) — a protocol designed for Linux workloads. Windows Server does not natively support NFS as a production shared filesystem. For Windows, Amazon FSx for Windows File Server is correct — it uses SMB with NTFS, Active Directory, and Windows ACLs. EFS does support encryption at rest and file locking; the disqualifying factor is protocol incompatibility with Windows."},
+  {id:40,text:"A company uses FSx for NetApp ONTAP as primary storage and needs asynchronous replication to a DR FSx for NetApp ONTAP file system in another AWS region. Which NetApp feature enables this?",options:["A. FlexClone cross-region volume cloning","B. SnapMirror data replication","C. EFS Replication to a secondary EFS","D. AWS DMS for file replication"],correct:1,explanation:"SnapMirror is NetApp's replication technology available in FSx for NetApp ONTAP. It provides asynchronous or synchronous block-level incremental replication between FSx for ONTAP file systems — including cross-region and cross-account — with RPO of minutes to hours. It is the native DR solution for FSx for NetApp ONTAP environments."},
+  {id:41,text:"A company shares an encrypted EBS snapshot (encrypted with a customer-managed KMS key) with a partner AWS account. What is required for the partner to create volumes from it?",options:["A. CMK-encrypted snapshots cannot be shared with other accounts","B. Share the snapshot AND share the KMS CMK with the partner via the key policy","C. EBS snapshots cannot be shared — use a shared S3 bucket instead","D. The snapshot must be copied to the partner's region first"],correct:1,explanation:"For sharing a CMK-encrypted EBS snapshot: (1) modify snapshot permissions to include the target account, AND (2) modify the KMS CMK key policy to grant the target account kms:DescribeKey, kms:CreateGrant, and kms:ReEncrypt* permissions. Snapshots encrypted with the AWS-managed key (aws/ebs) CANNOT be shared — re-encrypt with a CMK first. The partner uses their own KMS key when creating a volume from the shared snapshot."},
+  {id:42,text:"An EFS file system with 1 TB of data needs a sustained 500 MiB/s throughput. Bursting mode provides only ~50 MiB/s baseline. Which solution SPECIFICALLY GUARANTEES 500 MiB/s?",options:["A. Switch to Max I/O performance mode","B. Increase EFS storage to 10 TB so Bursting baseline scales","C. Switch to Provisioned Throughput and provision 500 MiB/s","D. Switch to Elastic Throughput mode"],correct:2,explanation:"Provisioned Throughput lets you specify a fixed MiB/s amount independent of storage size, providing a defined SLA. With 1 TB, Bursting baseline is ~50 MiB/s. Adding 9 TB more storage (option B) wastes money. Elastic Throughput auto-scales and may satisfy the need, but Provisioned is the option that guarantees a specific defined throughput level. Max I/O is a performance mode controlling IOPS concurrency, not throughput."},
+  {id:43,text:"A genomics company runs short-burst HPC jobs (4–8 hours) and needs the highest throughput per TiB from FSx for Lustre at the lowest cost with NO durability requirements. Which deployment maximizes throughput/TiB cost-effectively?",options:["A. Persistent-1 at 200 MiB/s/TiB","B. Persistent-2 at up to 1,000 MiB/s/TiB","C. Scratch-1 at 200 MiB/s/TiB","D. Scratch-2 at 500 MiB/s/TiB"],correct:3,explanation:"Scratch-2 delivers 500 MiB/s per TiB baseline (2.5× Scratch-1's 200 MiB/s/TiB) with no data replication. For short-duration HPC jobs where data is recoverable from S3, Scratch-2 provides the best throughput-to-cost ratio. Persistent-2 offers up to 1,000 MiB/s/TiB but includes in-AZ replication — overkill and higher cost for ephemeral workloads."},
+  {id:44,text:"An EBS volume was created in us-east-1a. A new EC2 instance launched in us-east-1b needs the same data. What is the CORRECT procedure?",options:["A. Detach the volume and attach directly to the us-east-1b instance","B. Create a snapshot, create a new EBS volume from it in us-east-1b, then attach it","C. Use EBS Cross-AZ Attach to mount the volume across AZs","D. Enable EBS Multi-AZ on the volume"],correct:1,explanation:"EBS volumes are locked to the AZ they were created in — you CANNOT directly attach a us-east-1a volume to a us-east-1b instance. Correct procedure: (1) create a snapshot (snapshots are regional, not AZ-specific), (2) create a new EBS volume from the snapshot in us-east-1b, (3) attach it to the instance. There is no 'Cross-AZ Attach' or 'EBS Multi-AZ' feature. This is a fundamental EBS constraint."},
+  {id:45,text:"Which statement CORRECTLY distinguishes io2 Block Express from io1?",options:["A. io2 Block Express supports up to 256,000 IOPS and 99.999% durability; io1 maxes at 64,000 IOPS with 99.8–99.9% durability","B. io2 Block Express is an older generation with lower IOPS than io1","C. io1 and io2 Block Express have the same IOPS limits but different durability","D. io2 Block Express can be used as a boot volume but io1 cannot"],correct:0,explanation:"io2 Block Express is the next-generation highest-performance EBS type: up to 256,000 IOPS (4× io1), 4,000 MiB/s throughput (4× io1), 64 TiB max, 99.999% durability. io1 maxes at 64,000 IOPS, 1,000 MiB/s, 16 TiB, 99.8–99.9% durability. Block Express uses the EBS Block Express protocol on select Nitro instances. Both io1 and io2 Block Express can be used as boot volumes."},
+  {id:46,text:"An EFS file system has highly variable throughput — sometimes 1 GiB/s, often nearly idle. The team wants automatic throughput scaling without pre-provisioning capacity or paying for unused throughput. Which EFS throughput mode is MOST appropriate?",options:["A. Bursting Throughput — scales with storage size","B. Provisioned Throughput at 1 GiB/s for peak demand","C. Elastic Throughput — automatically scales up to 3 GiB/s read / 1 GiB/s write based on workload","D. Max I/O performance mode"],correct:2,explanation:"EFS Elastic Throughput automatically scales up and down based on workload demand — up to 3 GiB/s reads and 1 GiB/s writes per file system. You only pay for throughput consumed. Ideal for spiky or unpredictable workloads. Bursting scales with storage size (50 MiB/s per TiB). Provisioned at 1 GiB/s charges for full capacity even when idle. Max I/O is a performance mode, not a throughput control."},
+  {id:47,text:"A company uses FSx for Windows File Server and wants end users to recover previous versions of files directly from Windows Explorer without IT help, using native Windows functionality. Which FSx feature enables this?",options:["A. FSx automated daily backups in the AWS console","B. Shadow Copies (VSS) configured on FSx for Windows","C. AWS Backup with a self-service restore portal","D. EBS Recycle Bin for deleted FSx files"],correct:1,explanation:"FSx for Windows File Server supports Shadow Copies via Microsoft's Volume Shadow Copy Service (VSS). Users right-click a file in Windows Explorer → Properties → Previous Versions → restore. No IT involvement required. Administrators configure the schedule and retention in the FSx console. This is a native Windows feature fully supported by FSx for Windows File Server."},
+  {id:48,text:"A company has four storage needs: (1) Shared Linux filesystem for 200 EC2 instances across 3 AZs, (2) Oracle DB needing 50,000 IOPS on a single EC2, (3) Windows shared folder with AD auth for 100 users, (4) HPC cluster with sub-ms parallel I/O linked to S3 training data. Which service mapping is CORRECT?",options:["A. EFS / EBS io2 / FSx for Windows / FSx for Lustre","B. EFS / FSx for Lustre / FSx for Windows / FSx for NetApp ONTAP","C. FSx for OpenZFS / EBS io2 / EFS / FSx for Lustre","D. EFS / gp3 EBS / FSx for OpenZFS / FSx for Lustre"],correct:0,explanation:"(1) Shared Linux NFS across 3 AZs → Amazon EFS (multi-AZ, thousands of concurrent connections). (2) Oracle, 50,000 IOPS, single instance → EBS io2 (up to 64,000 IOPS, 500:1 ratio, 99.999% durability). (3) Windows shared folder + AD → FSx for Windows File Server (SMB + NTFS + Active Directory). (4) HPC + S3 data → FSx for Lustre (sub-millisecond parallel FS with native S3 integration). Classic four-way storage classification question on SAA-C03."}
+];
+
+let current=0,answers={},timerInterval,timeLeft,startTime=Date.now();
+
+function init(){
+  timeLeft=questions.length*60;
+  buildNav();
+  renderQ(0);
+  startTimer();
+}
+
+function buildNav(){
+  const g=document.getElementById('nav-grid');
+  g.innerHTML='';
+  questions.forEach((_,i)=>{
+    const b=document.createElement('button');
+    b.className='nav-tile';
+    b.textContent=i+1;
+    b.onclick=()=>goTo(i);
+    b.id='nt'+i;
+    g.appendChild(b);
+  });
+}
+
+function updateNav(){
+  questions.forEach((_,i)=>{
+    const t=document.getElementById('nt'+i);
+    t.className='nav-tile';
+    if(i===current)t.classList.add('current');
+    else if(answers[i]!==undefined){
+      if(answers[i]===questions[i].correct)t.classList.add('answered-correct');
+      else t.classList.add('answered-wrong');
+    }
+  });
+}
+
+function renderQ(i){
+  current=i;
+  const q=questions[i];
+  const answered=answers[i]!==undefined;
+  let html=`<div class="q-card"><div class="q-num">Question ${i+1} of ${questions.length}</div><div class="q-text">${q.text}</div><div class="options">`;
+  q.options.forEach((o,j)=>{
+    let cls='opt';
+    if(answered){
+      if(j===q.correct)cls+=' correct';
+      else if(j===answers[i])cls+=' wrong';
+      html+=`<button class="${cls}" disabled>${o}</button>`;
+    } else {
+      html+=`<button class="${cls}" onclick="selectAnswer(${i},${j})">${o}</button>`;
+    }
+  });
+  html+='</div>';
+  if(answered){
+    html+=`<div class="explanation show"><strong>Explanation:</strong> ${q.explanation}</div>`;
+  }
+  html+='</div>';
+  document.getElementById('quiz-area').innerHTML=html;
+  const isLast=i===questions.length-1;
+  document.getElementById('next-btn').style.display=(!isLast&&answered)?'inline-block':'none';
+  document.getElementById('submit-btn').style.display=(isLast&&answered)?'inline-block':'none';
+  updateProgress();
+  updateNav();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function selectAnswer(qi,ai){
+  if(answers[qi]!==undefined)return;
+  answers[qi]=ai;
+  renderQ(qi);
+}
+
+function goTo(i){current=i;renderQ(i);}
+function nextQ(){if(current<questions.length-1)renderQ(current+1);}
+
+function updateProgress(){
+  const done=Object.keys(answers).length;
+  document.getElementById('q-counter').textContent=`Question ${current+1} of ${questions.length}`;
+  document.getElementById('prog-fill').style.width=`${((current+1)/questions.length)*100}%`;
+  const correct=Object.keys(answers).filter(k=>answers[k]===questions[k].correct).length;
+  document.getElementById('score-live').textContent=`Score: ${correct} / ${done}`;
+}
+
+function startTimer(){
+  timerInterval=setInterval(()=>{
+    timeLeft--;
+    const m=Math.floor(timeLeft/60),s=timeLeft%60;
+    const el=document.getElementById('timer');
+    el.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    if(timeLeft<=300)el.className='warning';
+    if(timeLeft<=60)el.className='danger';
+    if(timeLeft<=0){clearInterval(timerInterval);submitQuiz();}
+  },1000);
+}
+
+function submitQuiz(){
+  clearInterval(timerInterval);
+  const total=questions.length;
+  const correct=Object.keys(answers).filter(k=>answers[k]===questions[k].correct).length;
+  const pct=Math.round((correct/total)*100);
+  const elapsed=Math.floor((Date.now()-startTime)/1000);
+  const em=Math.floor(elapsed/60),es=elapsed%60;
+  document.getElementById('quiz-area').style.display='none';
+  document.getElementById('nav-row').style.display='none';
+  document.querySelector('.navigator').style.display='none';
+  document.getElementById('progress-bar').style.display='none';
+  const res=document.getElementById('results');
+  res.style.display='block';
+  document.getElementById('results-score').textContent=`${correct}/${total}`;
+  document.getElementById('results-label').textContent=`${pct}% — Questions Correct`;
+  let grade,color;
+  if(pct>=80){grade='PASS ✓';color='#10b981';}
+  else if(pct>=65){grade='BORDERLINE';color='#f59e0b';}
+  else{grade='NEEDS REVIEW';color='#ef4444';}
+  const rg=document.getElementById('results-grade');
+  rg.textContent=grade;rg.style.color=color;
+  document.getElementById('stat-correct').textContent=correct;
+  document.getElementById('stat-wrong').textContent=total-correct;
+  document.getElementById('stat-time').textContent=`${String(em).padStart(2,'0')}:${String(es).padStart(2,'0')}`;
+}
+
+function reviewAnswers(){
+  document.getElementById('results').style.display='none';
+  document.getElementById('quiz-area').style.display='block';
+  document.getElementById('nav-row').style.display='flex';
+  document.querySelector('.navigator').style.display='block';
+  document.getElementById('progress-bar').style.display='flex';
+  renderQ(0);
+}
+
+function restartQuiz(){
+  answers={};current=0;startTime=Date.now();
+  document.getElementById('results').style.display='none';
+  document.getElementById('quiz-area').style.display='block';
+  document.getElementById('nav-row').style.display='flex';
+  document.querySelector('.navigator').style.display='block';
+  document.getElementById('progress-bar').style.display='flex';
+  document.getElementById('timer').className='';
+  timeLeft=questions.length*60;
+  buildNav();renderQ(0);startTimer();
+}
+
+init();
+</script>
+</body>
+</html>

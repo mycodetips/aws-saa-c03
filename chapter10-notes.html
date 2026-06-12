@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 10 Notes — Lambda &amp; Serverless | AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1b2a;color:#c9d8e8;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+.hdr{position:sticky;top:0;z-index:100;background:#0f1923;border-bottom:3px solid #10b981;padding:12px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hdr-left{display:flex;align-items:center;gap:14px}
+.back-btn{background:#0d1b2a;border:1px solid #2a3850;color:#8ba4bf;padding:7px 14px;border-radius:8px;font-size:0.8rem;font-weight:600;text-decoration:none;white-space:nowrap;transition:all .2s}
+.back-btn:hover{color:#fff;border-color:#8ba4bf}
+.hdr-info .cnum{font-size:0.68rem;color:#8ba4bf;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.hdr-info h1{font-size:1.2rem;font-weight:800;color:#fff;margin-top:1px}
+.domain-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.4);color:#10b981;font-size:0.7rem;font-weight:700;padding:2px 10px;border-radius:20px;margin-top:4px}
+.hdr-right{display:flex;gap:8px;flex-wrap:wrap}
+.pill{padding:5px 14px;border-radius:20px;font-size:0.75rem;font-weight:700;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#34d399;cursor:pointer;transition:all .2s;text-decoration:none}
+.pill:hover{background:rgba(16,185,129,0.25);border-color:#10b981}
+.main{max-width:1100px;margin:0 auto;padding:32px 20px 80px}
+h2{font-size:1.25rem;font-weight:800;color:#fff;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.section{margin-bottom:48px}
+.arch-box{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:28px;margin-bottom:20px;overflow-x:auto}
+.arch-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;margin-bottom:20px}
+.arch-svg-wrap{display:flex;justify-content:center}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.ccard{background:#0f1923;border:1px solid #1e3044;border-radius:12px;padding:20px;border-top:3px solid #10b981}
+.ccard.blue{border-top-color:#3b82f6}
+.ccard.amber{border-top-color:#f59e0b}
+.ccard.red{border-top-color:#ef4444}
+.ccard.purple{border-top-color:#a855f7}
+.cc-title{font-size:0.9rem;font-weight:800;color:#fff;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.cc-body{font-size:0.83rem;color:#9ab4cc;line-height:1.65}
+.cc-body ul{padding-left:16px;margin-top:6px}
+.cc-body li{margin-bottom:4px}
+.cc-body strong{color:#c9d8e8}
+.cc-body code{background:#0d1b2a;padding:1px 5px;border-radius:4px;font-size:0.82rem;color:#a5f3fc;font-family:monospace}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:0.68rem;font-weight:700;margin-left:6px;vertical-align:middle}
+.tag.green{background:rgba(16,185,129,0.2);color:#34d399;border:1px solid rgba(16,185,129,0.3)}
+.tag.amber{background:rgba(245,158,11,0.2);color:#fbbf24;border:1px solid rgba(245,158,11,0.3)}
+.tag.red{background:rgba(239,68,68,0.2);color:#f87171;border:1px solid rgba(239,68,68,0.3)}
+.tag.blue{background:rgba(59,130,246,0.2);color:#60a5fa;border:1px solid rgba(59,130,246,0.3)}
+.tbl-wrap{overflow-x:auto;border-radius:12px;border:1px solid #1e3044;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;font-size:0.83rem}
+thead tr{background:#0d1b2a}
+thead th{padding:12px 16px;text-align:left;font-size:0.72rem;text-transform:uppercase;letter-spacing:.08em;color:#8ba4bf;font-weight:700;border-bottom:1px solid #1e3044}
+tbody tr{border-bottom:1px solid #1a2d42}
+tbody tr:last-child{border-bottom:none}
+tbody tr:nth-child(even){background:rgba(16,185,129,0.02)}
+tbody td{padding:11px 16px;color:#9ab4cc;vertical-align:top;line-height:1.55}
+tbody td:first-child{color:#c9d8e8;font-weight:600}
+.tick{color:#10b981;font-weight:800}
+.cross{color:#ef4444;font-weight:800}
+.partial{color:#f59e0b;font-weight:700}
+.tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.tip{background:#0f1923;border:1px solid #1e3044;border-left:4px solid #10b981;border-radius:0 10px 10px 0;padding:14px 16px}
+.tip.blue{border-left-color:#3b82f6}
+.tip.amber{border-left-color:#f59e0b}
+.tip.red{border-left-color:#ef4444}
+.tip.purple{border-left-color:#a855f7}
+.tip-lbl{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#10b981;margin-bottom:5px}
+.tip.blue .tip-lbl{color:#60a5fa}
+.tip.amber .tip-lbl{color:#f59e0b}
+.tip.red .tip-lbl{color:#ef4444}
+.tip.purple .tip-lbl{color:#a855f7}
+.tip p{font-size:0.83rem;color:#9ab4cc;line-height:1.6}
+.tip strong{color:#c9d8e8}
+.mnem-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.mnem{background:#0f1923;border:1px solid rgba(16,185,129,0.3);border-radius:12px;padding:18px;text-align:center}
+.mnem-word{font-size:2rem;font-weight:900;color:#10b981;letter-spacing:.12em;margin-bottom:10px}
+.mnem-rows{display:flex;flex-direction:column;gap:5px}
+.mnem-row{font-size:0.78rem;color:#9ab4cc;display:flex;gap:8px;text-align:left}
+.mnem-letter{font-weight:900;color:#34d399;min-width:16px}
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.qr{background:#0f1923;border:1px solid #1e3044;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.qr-val{font-size:1.1rem;font-weight:900;color:#10b981;line-height:1.3}
+.qr-key{font-size:0.72rem;color:#8ba4bf;line-height:1.4}
+.trigger-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.tr-row{background:#0f1923;border:1px solid #1e3044;border-radius:9px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}
+.tr-kw{font-size:0.82rem;font-weight:700;color:#34d399;min-width:160px;flex-shrink:0}
+.tr-ans{font-size:0.8rem;color:#9ab4cc;line-height:1.5}
+.divider{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#10b981;margin:32px 0 16px;padding-bottom:8px;border-bottom:1px solid rgba(16,185,129,0.2)}
+.flow-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.flow-box{padding:7px 14px;border-radius:8px;font-size:0.78rem;font-weight:700;white-space:nowrap}
+.flow-arrow{color:#8ba4bf;font-size:0.9rem;font-weight:700}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <a href="index.html" class="back-btn">← Index</a>
+    <div class="hdr-info">
+      <div class="cnum">Chapter 10 — Key Notes</div>
+      <h1>Lambda &amp; Serverless</h1>
+      <span class="domain-badge">⚡ Domain 3 — High-Performing Architectures (24%)</span>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <a href="#lambda" class="pill">Lambda</a>
+    <a href="#apigw" class="pill">API Gateway</a>
+    <a href="#patterns" class="pill">Patterns</a>
+    <a href="#tips" class="pill">Exam Tips</a>
+    <a href="#quickref" class="pill">Quick Ref</a>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ── DIAGRAM 1: Lambda Invocation Types ── -->
+  <div class="section" id="lambda">
+    <div class="arch-box">
+      <div class="arch-title">Lambda — Invocation Types &amp; Event Sources</div>
+      <div class="arch-svg-wrap">
+        <svg viewBox="0 0 900 280" xmlns="http://www.w3.org/2000/svg" style="max-width:900px;width:100%">
+          <rect width="900" height="280" fill="#0d1b2a" rx="10"/>
+          <!-- Lambda Icon centre -->
+          <rect x="385" y="100" width="130" height="80" rx="10" fill="rgba(16,185,129,0.15)" stroke="#10b981" stroke-width="2"/>
+          <text x="450" y="132" text-anchor="middle" fill="#34d399" font-size="20" font-weight="900">λ</text>
+          <text x="450" y="152" text-anchor="middle" fill="#10b981" font-size="9" font-weight="700">LAMBDA</text>
+          <text x="450" y="167" text-anchor="middle" fill="#8ba4bf" font-size="8">Function</text>
+
+          <!-- SYNC block -->
+          <rect x="30" y="30" width="160" height="100" rx="8" fill="#0f1923" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="110" y="52" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="700">SYNCHRONOUS</text>
+          <text x="110" y="67" text-anchor="middle" fill="#8ba4bf" font-size="8">Caller waits for response</text>
+          <text x="110" y="85" text-anchor="middle" fill="#9ab4cc" font-size="8">• API Gateway</text>
+          <text x="110" y="99" text-anchor="middle" fill="#9ab4cc" font-size="8">• ALB</text>
+          <text x="110" y="113" text-anchor="middle" fill="#9ab4cc" font-size="8">• Cognito / CloudFront</text>
+          <line x1="190" y1="80" x2="383" y2="130" stroke="#3b82f6" stroke-width="1.5"/>
+          <polygon points="383,130 374,124 378,133" fill="#3b82f6"/>
+          <line x1="383" y1="150" x2="190" y2="100" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="260" y="100" text-anchor="middle" fill="#60a5fa" font-size="7">response</text>
+
+          <!-- ASYNC block -->
+          <rect x="30" y="150" width="160" height="100" rx="8" fill="#0f1923" stroke="#f59e0b" stroke-width="1.5"/>
+          <text x="110" y="172" text-anchor="middle" fill="#fbbf24" font-size="9" font-weight="700">ASYNCHRONOUS</text>
+          <text x="110" y="187" text-anchor="middle" fill="#8ba4bf" font-size="8">Fire &amp; forget (queued)</text>
+          <text x="110" y="205" text-anchor="middle" fill="#9ab4cc" font-size="8">• S3 Events</text>
+          <text x="110" y="219" text-anchor="middle" fill="#9ab4cc" font-size="8">• SNS</text>
+          <text x="110" y="233" text-anchor="middle" fill="#9ab4cc" font-size="8">• CloudWatch Events / EventBridge</text>
+          <line x1="190" y1="200" x2="383" y2="160" stroke="#f59e0b" stroke-width="1.5"/>
+          <polygon points="383,160 374,157 376,166" fill="#f59e0b"/>
+          <text x="260" y="185" text-anchor="middle" fill="#fbbf24" font-size="7">Retries: 2× on failure</text>
+
+          <!-- POLLING block -->
+          <rect x="710" y="90" width="170" height="100" rx="8" fill="#0f1923" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="795" y="112" text-anchor="middle" fill="#d8b4fe" font-size="9" font-weight="700">EVENT SOURCE MAPPING</text>
+          <text x="795" y="127" text-anchor="middle" fill="#8ba4bf" font-size="8">Lambda polls source</text>
+          <text x="795" y="145" text-anchor="middle" fill="#9ab4cc" font-size="8">• SQS (standard &amp; FIFO)</text>
+          <text x="795" y="159" text-anchor="middle" fill="#9ab4cc" font-size="8">• Kinesis Data Streams</text>
+          <text x="795" y="173" text-anchor="middle" fill="#9ab4cc" font-size="8">• DynamoDB Streams</text>
+          <line x1="710" y1="140" x2="517" y2="140" stroke="#a855f7" stroke-width="1.5"/>
+          <polygon points="517,140 525,136 525,144" fill="#a855f7"/>
+
+          <!-- Destinations box -->
+          <rect x="385" y="210" width="130" height="50" rx="8" fill="rgba(16,185,129,0.07)" stroke="#10b981" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="450" y="230" text-anchor="middle" fill="#34d399" font-size="8" font-weight="700">DESTINATIONS</text>
+          <text x="450" y="244" text-anchor="middle" fill="#8ba4bf" font-size="8">Success / Failure routing</text>
+          <text x="450" y="256" text-anchor="middle" fill="#8ba4bf" font-size="8">→ SQS / SNS / Lambda / EB</text>
+          <line x1="450" y1="180" x2="450" y2="210" stroke="#10b981" stroke-width="1" stroke-dasharray="3,3"/>
+
+          <!-- Concurrency label -->
+          <rect x="385" y="20" width="130" height="60" rx="8" fill="rgba(245,158,11,0.08)" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="450" y="40" text-anchor="middle" fill="#fbbf24" font-size="8" font-weight="700">CONCURRENCY</text>
+          <text x="450" y="55" text-anchor="middle" fill="#8ba4bf" font-size="8">Reserved: max cap</text>
+          <text x="450" y="68" text-anchor="middle" fill="#8ba4bf" font-size="8">Provisioned: warm pool</text>
+          <line x1="450" y1="80" x2="450" y2="100" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3,3"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- DIAGRAM 2: Serverless Patterns -->
+    <div class="arch-box">
+      <div class="arch-title">Common Serverless Architectures</div>
+      <div class="arch-svg-wrap">
+        <svg viewBox="0 0 900 200" xmlns="http://www.w3.org/2000/svg" style="max-width:900px;width:100%">
+          <rect width="900" height="200" fill="#0d1b2a" rx="10"/>
+
+          <!-- Pattern 1: REST API -->
+          <text x="130" y="22" text-anchor="middle" fill="#8ba4bf" font-size="8" font-weight="700">REST API PATTERN</text>
+          <rect x="20" y="30" width="70" height="34" rx="6" fill="#1e3044" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="55" y="51" text-anchor="middle" fill="#60a5fa" font-size="8" font-weight="700">API GW</text>
+          <line x1="90" y1="47" x2="110" y2="47" stroke="#8ba4bf" stroke-width="1.5"/>
+          <polygon points="110,47 104,44 104,50" fill="#8ba4bf"/>
+          <rect x="110" y="30" width="50" height="34" rx="6" fill="#1e3044" stroke="#10b981" stroke-width="1.5"/>
+          <text x="135" y="51" text-anchor="middle" fill="#34d399" font-size="10" font-weight="900">λ</text>
+          <line x1="160" y1="47" x2="180" y2="47" stroke="#8ba4bf" stroke-width="1.5"/>
+          <polygon points="180,47 174,44 174,50" fill="#8ba4bf"/>
+          <rect x="180" y="30" width="60" height="34" rx="6" fill="#1e3044" stroke="#10b981" stroke-width="1.5"/>
+          <text x="210" y="51" text-anchor="middle" fill="#34d399" font-size="8" font-weight="700">DynamoDB</text>
+
+          <!-- Pattern 2: Fan-out -->
+          <text x="420" y="22" text-anchor="middle" fill="#8ba4bf" font-size="8" font-weight="700">FAN-OUT PATTERN</text>
+          <rect x="310" y="30" width="50" height="34" rx="6" fill="#1e3044" stroke="#10b981" stroke-width="1.5"/>
+          <text x="335" y="51" text-anchor="middle" fill="#34d399" font-size="10" font-weight="900">λ</text>
+          <line x1="360" y1="47" x2="390" y2="47" stroke="#8ba4bf" stroke-width="1.5"/>
+          <polygon points="390,47 384,44 384,50" fill="#8ba4bf"/>
+          <rect x="390" y="30" width="50" height="34" rx="6" fill="#1e3044" stroke="#f59e0b" stroke-width="1.5"/>
+          <text x="415" y="51" text-anchor="middle" fill="#fbbf24" font-size="8" font-weight="700">SNS</text>
+          <!-- SNS → two subscribers -->
+          <line x1="440" y1="40" x2="470" y2="28" stroke="#f59e0b" stroke-width="1"/>
+          <polygon points="470,28 463,28 465,35" fill="#f59e0b"/>
+          <line x1="440" y1="54" x2="470" y2="66" stroke="#f59e0b" stroke-width="1"/>
+          <polygon points="470,66 463,60 466,67" fill="#f59e0b"/>
+          <rect x="470" y="18" width="50" height="24" rx="5" fill="#1e3044" stroke="#10b981" stroke-width="1"/>
+          <text x="495" y="34" text-anchor="middle" fill="#34d399" font-size="7" font-weight="700">Email λ</text>
+          <rect x="470" y="56" width="50" height="24" rx="5" fill="#1e3044" stroke="#10b981" stroke-width="1"/>
+          <text x="495" y="72" text-anchor="middle" fill="#34d399" font-size="7" font-weight="700">Inventory λ</text>
+
+          <!-- Pattern 3: Step Functions -->
+          <text x="730" y="22" text-anchor="middle" fill="#8ba4bf" font-size="8" font-weight="700">ORCHESTRATION PATTERN</text>
+          <rect x="620" y="30" width="70" height="34" rx="6" fill="#1e3044" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="655" y="46" text-anchor="middle" fill="#d8b4fe" font-size="7" font-weight="700">Step Functions</text>
+          <text x="655" y="57" text-anchor="middle" fill="#8ba4bf" font-size="7">State Machine</text>
+          <line x1="690" y1="47" x2="710" y2="47" stroke="#8ba4bf" stroke-width="1.5"/>
+          <polygon points="710,47 704,44 704,50" fill="#8ba4bf"/>
+          <!-- Steps -->
+          <rect x="710" y="30" width="44" height="24" rx="5" fill="#1e3044" stroke="#10b981" stroke-width="1"/>
+          <text x="732" y="46" text-anchor="middle" fill="#34d399" font-size="8" font-weight="900">λ1</text>
+          <line x1="754" y1="42" x2="766" y2="42" stroke="#8ba4bf" stroke-width="1"/>
+          <polygon points="766,42 760,39 760,45" fill="#8ba4bf"/>
+          <rect x="766" y="30" width="44" height="24" rx="5" fill="#1e3044" stroke="#10b981" stroke-width="1"/>
+          <text x="788" y="46" text-anchor="middle" fill="#34d399" font-size="8" font-weight="900">λ2</text>
+          <line x1="810" y1="42" x2="822" y2="42" stroke="#8ba4bf" stroke-width="1"/>
+          <polygon points="822,42 816,39 816,45" fill="#8ba4bf"/>
+          <rect x="822" y="30" width="44" height="24" rx="5" fill="#1e3044" stroke="#10b981" stroke-width="1"/>
+          <text x="844" y="46" text-anchor="middle" fill="#34d399" font-size="8" font-weight="900">λ3</text>
+
+          <!-- Bottom row: SQS Lambda pattern -->
+          <text x="130" y="112" text-anchor="middle" fill="#8ba4bf" font-size="8" font-weight="700">SQS TRIGGER PATTERN</text>
+          <rect x="20" y="120" width="60" height="34" rx="6" fill="#1e3044" stroke="#f59e0b" stroke-width="1.5"/>
+          <text x="50" y="141" text-anchor="middle" fill="#fbbf24" font-size="8" font-weight="700">SQS Queue</text>
+          <line x1="80" y1="137" x2="110" y2="137" stroke="#8ba4bf" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <text x="95" y="130" text-anchor="middle" fill="#8ba4bf" font-size="7">polls</text>
+          <polygon points="110,137 104,134 104,140" fill="#8ba4bf"/>
+          <rect x="110" y="120" width="50" height="34" rx="6" fill="#1e3044" stroke="#10b981" stroke-width="1.5"/>
+          <text x="135" y="141" text-anchor="middle" fill="#34d399" font-size="10" font-weight="900">λ</text>
+          <!-- DLQ -->
+          <line x1="50" y1="154" x2="50" y2="175" stroke="#ef4444" stroke-width="1" stroke-dasharray="3,2"/>
+          <polygon points="50,175 46,168 54,168" fill="#ef4444"/>
+          <rect x="20" y="175" width="60" height="22" rx="5" fill="rgba(239,68,68,0.1)" stroke="#ef4444" stroke-width="1"/>
+          <text x="50" y="190" text-anchor="middle" fill="#f87171" font-size="7" font-weight="700">DLQ (after N retries)</text>
+
+          <!-- EventBridge pattern -->
+          <text x="420" y="112" text-anchor="middle" fill="#8ba4bf" font-size="8" font-weight="700">EVENTBRIDGE PATTERN</text>
+          <rect x="310" y="120" width="80" height="34" rx="6" fill="#1e3044" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="350" y="136" text-anchor="middle" fill="#60a5fa" font-size="7" font-weight="700">EventBridge</text>
+          <text x="350" y="148" text-anchor="middle" fill="#8ba4bf" font-size="7">Bus / Rules</text>
+          <!-- Multiple targets -->
+          <line x1="390" y1="130" x2="415" y2="120" stroke="#3b82f6" stroke-width="1"/>
+          <polygon points="415,120 408,120 410,127" fill="#3b82f6"/>
+          <line x1="390" y1="137" x2="415" y2="137" stroke="#3b82f6" stroke-width="1"/>
+          <polygon points="415,137 409,134 409,140" fill="#3b82f6"/>
+          <line x1="390" y1="145" x2="415" y2="155" stroke="#3b82f6" stroke-width="1"/>
+          <polygon points="415,155 408,148 411,155" fill="#3b82f6"/>
+          <rect x="415" y="112" width="44" height="20" rx="4" fill="#1e3044" stroke="#10b981" stroke-width="1"/>
+          <text x="437" y="126" text-anchor="middle" fill="#34d399" font-size="7">λ</text>
+          <rect x="415" y="128" width="44" height="20" rx="4" fill="#1e3044" stroke="#f59e0b" stroke-width="1"/>
+          <text x="437" y="142" text-anchor="middle" fill="#fbbf24" font-size="7">SQS</text>
+          <rect x="415" y="144" width="44" height="20" rx="4" fill="#1e3044" stroke="#a855f7" stroke-width="1"/>
+          <text x="437" y="158" text-anchor="middle" fill="#d8b4fe" font-size="7">Step Fn</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Lambda Concept Cards -->
+    <div class="divider">⚡ Lambda Core Concepts</div>
+    <div class="cards-grid">
+
+      <div class="ccard">
+        <div class="cc-title">📐 Limits &amp; Sizing</div>
+        <div class="cc-body">
+          <ul>
+            <li><strong>Memory:</strong> 128 MB – 10,240 MB (10 GB)</li>
+            <li><strong>CPU:</strong> Scales with memory — no separate config</li>
+            <li><strong>Max timeout:</strong> 900 s (15 min); default 3 s</li>
+            <li><strong>Deployment package (zip):</strong> 50 MB direct, 250 MB unzipped</li>
+            <li><strong>Container image:</strong> up to 10 GB (via ECR)</li>
+            <li><strong>Layers:</strong> up to 5 per function; counted in 250 MB limit</li>
+            <li><strong>Env variables:</strong> 4 KB total</li>
+            <li><strong>Ephemeral /tmp storage:</strong> 512 MB – 10 GB</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard amber">
+        <div class="cc-title">🧊 Cold Starts &amp; Concurrency</div>
+        <div class="cc-body">
+          <strong>Cold Start</strong> — new execution environment bootstraps: download code → start runtime → run init().<br>
+          Mitigation:
+          <ul>
+            <li><strong>Provisioned Concurrency</strong> — pre-warm N envs; zero cold starts; billed even idle</li>
+            <li><strong>Smaller packages</strong> — reduce download + init time</li>
+            <li>Move SDK clients / DB connections outside handler (reuse across invocations)</li>
+          </ul>
+          <strong>Reserved Concurrency</strong> — hard cap; set to 0 to throttle entirely. Prevents function from starving account (default: 1,000/region).
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title">🔀 Invocation Types</div>
+        <div class="cc-body">
+          <ul>
+            <li><strong>Synchronous</strong> — caller waits; errors returned to caller; no retries by Lambda. Sources: API GW, ALB, Cognito, CloudFront, SDK direct.</li>
+            <li><strong>Asynchronous</strong> — caller gets immediate 202; Lambda retries up to 2× on failure (wait 1 min, then 2 min). Sources: S3, SNS, EventBridge, SES, CloudWatch.</li>
+            <li><strong>Event Source Mapping</strong> — Lambda polls; sources: SQS, Kinesis, DynamoDB Streams, MSK, MQ.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title">📬 Lambda Destinations</div>
+        <div class="cc-body">
+          Route async invocation results to targets based on outcome:
+          <ul>
+            <li><strong>On Success</strong> → SQS / SNS / Lambda / EventBridge</li>
+            <li><strong>On Failure</strong> → SQS / SNS / Lambda / EventBridge</li>
+          </ul>
+          <strong>vs Dead Letter Queue (DLQ):</strong>
+          <ul>
+            <li>DLQ: only captures failures (original event only)</li>
+            <li>Destinations: captures both success &amp; failure with <strong>full event + response payload</strong></li>
+          </ul>
+          Prefer Destinations over DLQ for new applications.
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title">🏷️ Versions &amp; Aliases</div>
+        <div class="cc-body">
+          <strong>Versions</strong> — immutable snapshot of code + config. ARN: <code>arn:…:function:name:3</code>
+          <ul>
+            <li><code>$LATEST</code> = mutable unpublished version</li>
+            <li>Publish to create v1, v2, v3…</li>
+          </ul>
+          <strong>Aliases</strong> — mutable pointer (e.g., <code>PROD</code>, <code>DEV</code>) to a version.
+          <ul>
+            <li>Traffic splitting: 90% → v2, 10% → v3 (canary deploy)</li>
+            <li>Update alias to shift traffic gradually (no code change)</li>
+            <li>API GW stage → Lambda alias = environment isolation</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard purple">
+        <div class="cc-title">🧱 Layers &amp; Container Images</div>
+        <div class="cc-body">
+          <strong>Layers:</strong>
+          <ul>
+            <li>Reusable ZIP archives (libraries, custom runtimes, config)</li>
+            <li>Up to 5 layers per function</li>
+            <li>Shared across functions — update in one place</li>
+            <li>Reduces deployment package size per function</li>
+          </ul>
+          <strong>Container Images:</strong>
+          <ul>
+            <li>Up to 10 GB from Amazon ECR</li>
+            <li>Must implement Lambda Runtime Interface</li>
+            <li>Use for: large ML models, complex deps (PyTorch, OpenCV)</li>
+            <li>Longer cold starts than zip packages</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard blue">
+        <div class="cc-title">🌐 Lambda in VPC</div>
+        <div class="cc-body">
+          Attach Lambda to a VPC to access private resources (RDS, ElastiCache, internal ALB):
+          <ul>
+            <li>Specify: VPC ID, subnets, security group</li>
+            <li>Lambda creates <strong>ENIs</strong> in specified subnets</li>
+            <li><strong>No internet access</strong> by default in VPC — add NAT Gateway in public subnet for outbound internet</li>
+            <li>Use VPC Endpoints for AWS services (S3, DynamoDB) without NAT</li>
+          </ul>
+          VPC-attached Lambda has no extra charge (ENI creation overhead removed in 2019).
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title">📦 SQS + Lambda Integration</div>
+        <div class="cc-body">
+          Lambda polls SQS via Event Source Mapping:
+          <ul>
+            <li><strong>Batch size:</strong> 1–10,000 messages per invocation</li>
+            <li><strong>Visibility timeout:</strong> must be ≥ <strong>6× Lambda timeout</strong></li>
+            <li>On success: Lambda auto-deletes messages</li>
+            <li>On failure: messages return to queue after visibility timeout</li>
+            <li>Configure <strong>DLQ on SQS</strong> (not on Lambda) for bad-message isolation</li>
+            <li>FIFO queues: up to 3,000 concurrent invocations (scales with msg groups)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title">🌊 Kinesis + Lambda Integration</div>
+        <div class="cc-body">
+          Lambda uses Event Source Mapping to poll Kinesis shards:
+          <ul>
+            <li><strong>1 invocation per shard</strong> by default (preserves order)</li>
+            <li>Parallelization Factor (1–10): multiple batches per shard concurrently</li>
+            <li>Failures: Lambda retries until success or data expires (7 days)</li>
+            <li>BisectBatchOnFunctionError: split batch in half to isolate bad records</li>
+            <li>DestinationConfig on failure to route errored records to SQS/SNS</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- API Gateway Section -->
+    <div class="divider" id="apigw">🔵 API Gateway Core Concepts</div>
+    <div class="cards-grid">
+
+      <div class="ccard blue">
+        <div class="cc-title">🔌 REST vs HTTP vs WebSocket API</div>
+        <div class="cc-body">
+          <strong>REST API</strong>: feature-complete, supports usage plans, API keys, request/response mapping, WAF, caching, resource policies. Higher cost.
+          <ul><li>Use for: partners, tiered access, complex transformation</li></ul>
+          <strong>HTTP API</strong>: ~70% cheaper, lower latency, simpler. Supports Lambda + HTTP backends only. No usage plans, no WAF, no request validation.
+          <ul><li>Use for: simple Lambda proxy, OIDC/JWT auth</li></ul>
+          <strong>WebSocket API</strong>: persistent bidirectional connections. Routes by <code>$connect</code>, <code>$disconnect</code>, <code>$default</code> + custom routes.
+          <ul><li>Use for: chat, live dashboards, multiplayer games</li></ul>
+        </div>
+      </div>
+
+      <div class="ccard blue">
+        <div class="cc-title">🌍 Endpoint Types</div>
+        <div class="cc-body">
+          <ul>
+            <li><strong>Edge-Optimized</strong> — requests routed through CloudFront PoPs; best for geographically distributed clients</li>
+            <li><strong>Regional</strong> — endpoint in one region; no CloudFront overhead; best for same-region clients; combine with your own CloudFront for custom caching</li>
+            <li><strong>Private</strong> — accessible only from inside a VPC via Interface VPC Endpoint (PrivateLink)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard blue">
+        <div class="cc-title">🔐 Authorization Options</div>
+        <div class="cc-body">
+          <ul>
+            <li><strong>IAM Authorization</strong> — Sig V4 signed requests; for internal AWS consumers (SDK, CLI)</li>
+            <li><strong>Cognito User Pool Authorizer</strong> — validates Cognito JWT tokens automatically; no custom code</li>
+            <li><strong>Lambda Authorizer (Custom)</strong> — Lambda function validates any token (OAuth, SAML, custom); returns IAM policy; result cacheable up to 3,600 s</li>
+          </ul>
+          Use Lambda Authorizer when using a <strong>third-party identity provider</strong> not natively supported by Cognito.
+        </div>
+      </div>
+
+      <div class="ccard blue">
+        <div class="cc-title">📊 Usage Plans &amp; Throttling</div>
+        <div class="cc-body">
+          <strong>Usage Plans:</strong>
+          <ul>
+            <li>Define: rate (req/sec), burst, quota (req/day or month)</li>
+            <li>Associated with API Keys distributed to clients</li>
+            <li>Track per-key usage; enforce limits</li>
+          </ul>
+          <strong>Throttling hierarchy:</strong>
+          <ol style="padding-left:16px;margin-top:6px">
+            <li>Account-level default: 10,000 req/sec</li>
+            <li>Stage-level throttle override</li>
+            <li>Usage plan throttle per API key</li>
+          </ol>
+          Returns <code>429 Too Many Requests</code> when throttled.
+        </div>
+      </div>
+
+      <div class="ccard blue">
+        <div class="cc-title">🔄 Integration Types</div>
+        <div class="cc-body">
+          <ul>
+            <li><strong>Lambda Proxy</strong> — entire request forwarded as-is; Lambda returns full response object (statusCode, headers, body); simplest</li>
+            <li><strong>Lambda Non-Proxy (Custom)</strong> — request/response transformation via mapping templates (Velocity)</li>
+            <li><strong>HTTP Proxy</strong> — pass-through to any HTTP backend</li>
+            <li><strong>AWS Service</strong> — direct integration with SQS, SNS, DynamoDB, etc. (no Lambda needed)</li>
+            <li><strong>Mock</strong> — returns static response; useful for CORS OPTIONS and testing</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard blue">
+        <div class="cc-title">🚀 Stages &amp; Deployments</div>
+        <div class="cc-body">
+          Changes to API GW are not live until <strong>deployed to a Stage</strong> (e.g., dev, staging, prod).
+          <ul>
+            <li>Stages can have stage variables (like env vars for APIs)</li>
+            <li>Use stage variable to point to Lambda alias → environment isolation</li>
+            <li><strong>Canary deployment</strong> — split traffic between current stage and new canary deployment</li>
+            <li>Stage-level caching: TTL 0 – 3,600 s (default 300 s); per method override</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Step Functions + Patterns -->
+    <div class="divider" id="patterns">🟣 Step Functions &amp; Serverless Patterns</div>
+    <div class="cards-grid">
+
+      <div class="ccard purple">
+        <div class="cc-title">🔧 Step Functions</div>
+        <div class="cc-body">
+          Visual workflow orchestrator using JSON state machines (Amazon States Language):
+          <ul>
+            <li><strong>Task</strong> — invoke Lambda, ECS, SageMaker, DynamoDB, etc.</li>
+            <li><strong>Choice</strong> — branching logic</li>
+            <li><strong>Parallel</strong> — concurrent branches</li>
+            <li><strong>Map</strong> — iterate over array items</li>
+            <li><strong>Wait</strong> — pause execution</li>
+          </ul>
+          <strong>Standard</strong>: max 1 year, exactly-once, auditable, $0.025/1K transitions.<br>
+          <strong>Express</strong>: max 5 min, at-least-once, high-throughput, $1/1M executions.
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title">📢 SNS Fan-Out Pattern</div>
+        <div class="cc-body">
+          Publish one message → multiple subscribers receive simultaneously:
+          <ul>
+            <li>Producer → <strong>SNS Topic</strong> → N subscribers</li>
+            <li>Subscribers: SQS queues, Lambda, HTTP/S, email, SMS</li>
+            <li>Each subscriber processes independently and in parallel</li>
+            <li>Add SQS queue per subscriber for persistence + retry</li>
+          </ul>
+          Use case: order created → notify warehouse + email customer + update analytics simultaneously.
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title">🚌 Amazon EventBridge</div>
+        <div class="cc-body">
+          Serverless event bus for event-driven architectures:
+          <ul>
+            <li><strong>Default bus</strong> — AWS service events</li>
+            <li><strong>Custom bus</strong> — application events</li>
+            <li><strong>Partner bus</strong> — SaaS events (Datadog, Zendesk, etc.)</li>
+          </ul>
+          Rules match event patterns and route to targets (Lambda, SQS, SNS, Step Functions, API GW, Kinesis).
+          <br>Also supports <strong>Cron/Rate schedules</strong> as event sources.
+        </div>
+      </div>
+
+      <div class="ccard amber">
+        <div class="cc-title">🛠️ AWS SAM</div>
+        <div class="cc-body">
+          Serverless Application Model — IaC framework on top of CloudFormation:
+          <ul>
+            <li><code>AWS::Serverless::Function</code> → Lambda</li>
+            <li><code>AWS::Serverless::Api</code> → API Gateway</li>
+            <li><code>AWS::Serverless::SimpleTable</code> → DynamoDB</li>
+          </ul>
+          <strong>SAM CLI:</strong>
+          <ul>
+            <li><code>sam build</code> — compile/package</li>
+            <li><code>sam local invoke</code> — test locally</li>
+            <li><code>sam local start-api</code> — local API Gateway emulation</li>
+            <li><code>sam deploy</code> — deploy via CloudFormation</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- COMPARISON TABLES -->
+  <div class="section" id="compare">
+    <h2>⚖️ Comparison Tables</h2>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Lambda Invocation Comparison</p>
+    <div class="tbl-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Feature</th><th>Synchronous</th><th>Asynchronous</th><th>Event Source Mapping</th></tr></thead>
+        <tbody>
+          <tr><td>Caller waits?</td><td><span class="tick">✓</span> Yes</td><td><span class="cross">✗</span> No (202)</td><td><span class="cross">✗</span> Lambda polls</td></tr>
+          <tr><td>Auto retry on failure</td><td><span class="cross">✗</span> Caller handles</td><td><span class="tick">✓</span> 2 retries</td><td><span class="tick">✓</span> Until expiry</td></tr>
+          <tr><td>Error handling</td><td>Caller responsibility</td><td>DLQ / Destinations</td><td>Bisect batch / DLQ</td></tr>
+          <tr><td>Sources</td><td>API GW, ALB, SDK</td><td>S3, SNS, EventBridge, SES</td><td>SQS, Kinesis, DynamoDB Streams</td></tr>
+          <tr><td>Ordering</td><td>N/A</td><td>No ordering guarantee</td><td>Per-shard/partition ordering</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">API Gateway Types</p>
+    <div class="tbl-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Feature</th><th>REST API</th><th>HTTP API</th><th>WebSocket API</th></tr></thead>
+        <tbody>
+          <tr><td>Use case</td><td>Full-featured APIs</td><td>Simple Lambda/HTTP proxy</td><td>Real-time bidirectional</td></tr>
+          <tr><td>Relative cost</td><td>High ($3.50/1M)</td><td>Low ($1.00/1M)</td><td>Medium</td></tr>
+          <tr><td>Usage Plans / API Keys</td><td><span class="tick">✓</span></td><td><span class="cross">✗</span></td><td><span class="cross">✗</span></td></tr>
+          <tr><td>WAF support</td><td><span class="tick">✓</span></td><td><span class="cross">✗</span></td><td><span class="cross">✗</span></td></tr>
+          <tr><td>Request validation</td><td><span class="tick">✓</span></td><td><span class="cross">✗</span></td><td><span class="cross">✗</span></td></tr>
+          <tr><td>JWT/OIDC auth</td><td><span class="partial">◑</span> Lambda Auth</td><td><span class="tick">✓</span> Native</td><td><span class="cross">✗</span></td></tr>
+          <tr><td>Response transformation</td><td><span class="tick">✓</span></td><td><span class="cross">✗</span></td><td><span class="cross">✗</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Step Functions: Standard vs Express</p>
+    <div class="tbl-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Feature</th><th>Standard Workflow</th><th>Express Workflow</th></tr></thead>
+        <tbody>
+          <tr><td>Max duration</td><td>1 year</td><td>5 minutes</td></tr>
+          <tr><td>Execution semantics</td><td>Exactly-once</td><td>At-least-once</td></tr>
+          <tr><td>Execution history</td><td><span class="tick">✓</span> Full (in console)</td><td><span class="cross">✗</span> CloudWatch Logs only</td></tr>
+          <tr><td>Pricing</td><td>$0.025 per 1,000 transitions</td><td>$1 per 1M executions + duration</td></tr>
+          <tr><td>Max throughput</td><td>2,000 open executions</td><td>100,000/sec</td></tr>
+          <tr><td>Best for</td><td>Order workflows, long-running tasks</td><td>IoT, streaming, high-volume ETL</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Lambda Destinations vs DLQ</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Feature</th><th>Lambda Destinations</th><th>Dead Letter Queue (DLQ)</th></tr></thead>
+        <tbody>
+          <tr><td>Captures successes?</td><td><span class="tick">✓</span> Yes</td><td><span class="cross">✗</span> No</td></tr>
+          <tr><td>Captures failures?</td><td><span class="tick">✓</span> Yes</td><td><span class="tick">✓</span> Yes</td></tr>
+          <tr><td>Payload</td><td>Full event + function response + metadata</td><td>Original event only</td></tr>
+          <tr><td>Targets</td><td>SQS, SNS, Lambda, EventBridge</td><td>SQS, SNS</td></tr>
+          <tr><td>Recommendation</td><td><span class="tick">✓</span> Preferred for new apps</td><td>Legacy / simple use cases</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- EXAM TIPS -->
+  <div class="section" id="tips">
+    <h2>🎓 Exam Tips</h2>
+    <div class="tips-grid">
+      <div class="tip">
+        <div class="tip-lbl">Timeout Limit</div>
+        <p><strong>Lambda max timeout is 15 minutes (900s).</strong> For anything longer — batch jobs, heavy ETL, long workflows — use Step Functions, ECS/Fargate tasks, or Glue. Lambda is not a replacement for long-running compute.</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">Cold Start Fix</div>
+        <p><strong>Latency-sensitive function → Provisioned Concurrency.</strong> Reserved Concurrency limits max executions but does NOT warm instances. Provisioned Concurrency pre-warms them. These are two different features solving two different problems.</p>
+      </div>
+      <div class="tip blue">
+        <div class="tip-lbl">SQS Visibility Timeout</div>
+        <p><strong>Always set SQS visibility timeout ≥ 6× Lambda timeout.</strong> If Lambda takes 30s, visibility timeout should be ≥ 180s. Otherwise the message becomes visible again before Lambda finishes, causing duplicate processing.</p>
+      </div>
+      <div class="tip red">
+        <div class="tip-lbl">IAM Credentials</div>
+        <p><strong>NEVER store IAM credentials in environment variables.</strong> Attach an <strong>IAM Execution Role</strong> to the Lambda function instead. The SDK automatically uses the role via the instance metadata service — no credentials needed in code.</p>
+      </div>
+      <div class="tip">
+        <div class="tip-lbl">VPC + Internet Access</div>
+        <p><strong>Lambda inside a VPC loses default internet access.</strong> To call external APIs or AWS services (if no endpoint), add a NAT Gateway in a public subnet. Use <strong>VPC Endpoints</strong> for S3/DynamoDB to avoid NAT costs.</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">HTTP API vs REST API</div>
+        <p><strong>Question mentions usage plans, API keys, WAF, or request validation → REST API.</strong> Question mentions "cheaper" or "simple Lambda proxy" or "OIDC/JWT" → HTTP API. HTTP API is ~70% cheaper but lacks enterprise features.</p>
+      </div>
+      <div class="tip blue">
+        <div class="tip-lbl">Step Functions Choice</div>
+        <p><strong>Standard Workflow</strong> for long-running (up to 1 year), exactly-once orchestration (order processing, multi-step approval). <strong>Express Workflow</strong> for high-throughput, short-lived (≤5 min), at-least-once processing (IoT events, streaming ETL).</p>
+      </div>
+      <div class="tip purple">
+        <div class="tip-lbl">Destinations vs DLQ</div>
+        <p><strong>Lambda Destinations are preferred over DLQ</strong> — they capture both successes and failures, carry full event + response metadata, and support more target types. DLQ is legacy and only captures failures with the original event.</p>
+      </div>
+      <div class="tip">
+        <div class="tip-lbl">S3 Idempotency</div>
+        <p><strong>S3 → Lambda delivers at-least-once.</strong> The same S3 event may arrive more than once. Lambda functions triggered by S3 must be idempotent — check if the work was already done before processing, or use conditional writes in DynamoDB.</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">Kinesis Ordering</div>
+        <p><strong>1 Lambda invocation per Kinesis shard by default</strong> to preserve per-shard ordering. Increase throughput with Parallelization Factor (up to 10 concurrent batches per shard) while still maintaining sub-shard ordering.</p>
+      </div>
+      <div class="tip blue">
+        <div class="tip-lbl">Lambda Alias Canary</div>
+        <p><strong>Lambda Aliases support weighted traffic splitting</strong> between two versions (e.g., 90% to v2, 10% to v3). Combined with API GW stage variables pointing to an alias, this enables serverless canary deployments without infrastructure changes.</p>
+      </div>
+      <div class="tip red">
+        <div class="tip-lbl">Account Concurrency Limit</div>
+        <p><strong>Default Lambda concurrency is 1,000 per region.</strong> Spikes beyond this cause throttling (429). Request increase via Service Quotas. Use Reserved Concurrency to protect critical functions from being starved by noisy neighbors.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MNEMONICS -->
+  <div class="section" id="mnemonics">
+    <h2>🧠 Mnemonics</h2>
+    <div class="mnem-grid">
+      <div class="mnem">
+        <div class="mnem-word">PAID</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">P</span><span>Provisioned Concurrency — warm, no cold starts</span></div>
+          <div class="mnem-row"><span class="mnem-letter">A</span><span>Async — S3/SNS/EventBridge, retry 2×</span></div>
+          <div class="mnem-row"><span class="mnem-letter">I</span><span>Idempotent — S3 at-least-once delivery</span></div>
+          <div class="mnem-row"><span class="mnem-letter">D</span><span>Destinations — success + failure routing</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">ROLE</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">R</span><span>Reserved Concurrency — caps max executions</span></div>
+          <div class="mnem-row"><span class="mnem-letter">O</span><span>One shard = one invocation (Kinesis order)</span></div>
+          <div class="mnem-row"><span class="mnem-letter">L</span><span>Layers — shared libs, up to 5 per function</span></div>
+          <div class="mnem-row"><span class="mnem-letter">E</span><span>Execution Role — IAM, never env var creds</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">VAST</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">V</span><span>Versions — immutable snapshots</span></div>
+          <div class="mnem-row"><span class="mnem-letter">A</span><span>Aliases — mutable pointers + canary split</span></div>
+          <div class="mnem-row"><span class="mnem-letter">S</span><span>SAM — serverless IaC on CloudFormation</span></div>
+          <div class="mnem-row"><span class="mnem-letter">T</span><span>Timeout max = 15 min (900 s)</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">RESH</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">R</span><span>REST API = rich features (WAF, keys)</span></div>
+          <div class="mnem-row"><span class="mnem-letter">E</span><span>Express Step Fn = short, high-throughput</span></div>
+          <div class="mnem-row"><span class="mnem-letter">S</span><span>SQS timeout ≥ 6× Lambda timeout</span></div>
+          <div class="mnem-row"><span class="mnem-letter">H</span><span>HTTP API = cheap, simple, OIDC native</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK REF -->
+  <div class="section" id="quickref">
+    <h2>⚡ Quick Reference Values</h2>
+    <div class="qr-grid">
+      <div class="qr"><div class="qr-val">15 min</div><div class="qr-key">Lambda max timeout (900 s)</div></div>
+      <div class="qr"><div class="qr-val">128 MB – 10 GB</div><div class="qr-key">Lambda memory range</div></div>
+      <div class="qr"><div class="qr-val">250 MB</div><div class="qr-key">Max unzipped deployment package</div></div>
+      <div class="qr"><div class="qr-val">50 MB</div><div class="qr-key">Max zipped direct-upload package</div></div>
+      <div class="qr"><div class="qr-val">10 GB</div><div class="qr-key">Max Lambda container image (ECR)</div></div>
+      <div class="qr"><div class="qr-val">5</div><div class="qr-key">Max Lambda Layers per function</div></div>
+      <div class="qr"><div class="qr-val">512 MB – 10 GB</div><div class="qr-key">Ephemeral /tmp storage range</div></div>
+      <div class="qr"><div class="qr-val">4 KB</div><div class="qr-key">Max environment variables total size</div></div>
+      <div class="qr"><div class="qr-val">1,000</div><div class="qr-key">Default concurrent executions / region</div></div>
+      <div class="qr"><div class="qr-val">2×</div><div class="qr-key">Async retry attempts (1 min + 2 min waits)</div></div>
+      <div class="qr"><div class="qr-val">≥ 6×</div><div class="qr-key">SQS visibility timeout vs Lambda timeout</div></div>
+      <div class="qr"><div class="qr-val">1</div><div class="qr-key">Default Kinesis invocations per shard</div></div>
+      <div class="qr"><div class="qr-val">1–10</div><div class="qr-key">Parallelization Factor (Kinesis)</div></div>
+      <div class="qr"><div class="qr-val">3,600 s</div><div class="qr-key">Max Lambda Authorizer cache TTL</div></div>
+      <div class="qr"><div class="qr-val">1 year</div><div class="qr-key">Step Functions Standard max duration</div></div>
+      <div class="qr"><div class="qr-val">5 min</div><div class="qr-key">Step Functions Express max duration</div></div>
+    </div>
+  </div>
+
+  <!-- TRIGGER WORDS -->
+  <div class="section" id="triggers">
+    <h2>🎯 Exam Trigger Words → Answer</h2>
+    <div class="trigger-grid">
+      <div class="tr-row"><span class="tr-kw">Cold start latency</span><span class="tr-ans">Provisioned Concurrency (pre-warms envs)</span></div>
+      <div class="tr-row"><span class="tr-kw">Max concurrent cap</span><span class="tr-ans">Reserved Concurrency (also guarantees capacity)</span></div>
+      <div class="tr-row"><span class="tr-kw">Lambda &gt; 15 minutes</span><span class="tr-ans">Use Step Functions or ECS/Fargate instead</span></div>
+      <div class="tr-row"><span class="tr-kw">S3 event same file twice</span><span class="tr-ans">At-least-once delivery — make Lambda idempotent</span></div>
+      <div class="tr-row"><span class="tr-kw">Bad SQS message blocks queue</span><span class="tr-ans">DLQ on SQS queue + set maxReceiveCount</span></div>
+      <div class="tr-row"><span class="tr-kw">SQS message reappears</span><span class="tr-ans">Visibility timeout too short — set ≥ 6× Lambda timeout</span></div>
+      <div class="tr-row"><span class="tr-kw">Lambda access RDS private</span><span class="tr-ans">Configure Lambda VPC + subnets + SG + NAT for internet</span></div>
+      <div class="tr-row"><span class="tr-kw">Shared libraries across functions</span><span class="tr-ans">Lambda Layers (up to 5, counts toward 250 MB)</span></div>
+      <div class="tr-row"><span class="tr-kw">Success + failure routing async</span><span class="tr-ans">Lambda Destinations (preferred over DLQ)</span></div>
+      <div class="tr-row"><span class="tr-kw">Canary Lambda deploy</span><span class="tr-ans">Lambda Alias with weighted traffic split (v1/v2)</span></div>
+      <div class="tr-row"><span class="tr-kw">Kinesis preserve order</span><span class="tr-ans">1 invocation per shard (default ESM behavior)</span></div>
+      <div class="tr-row"><span class="tr-kw">Fan-out to multiple consumers</span><span class="tr-ans">Lambda → SNS Topic → multiple SQS/Lambda subscribers</span></div>
+      <div class="tr-row"><span class="tr-kw">Multi-step orchestration</span><span class="tr-ans">AWS Step Functions (Standard or Express)</span></div>
+      <div class="tr-row"><span class="tr-kw">Partner or tiered API</span><span class="tr-ans">API GW REST API + Usage Plans + API Keys</span></div>
+      <div class="tr-row"><span class="tr-kw">Simple Lambda proxy cheap</span><span class="tr-ans">API GW HTTP API (~70% cheaper than REST)</span></div>
+      <div class="tr-row"><span class="tr-kw">Third-party OAuth/JWT auth</span><span class="tr-ans">Lambda Authorizer (custom token validation)</span></div>
+      <div class="tr-row"><span class="tr-kw">Real-time chat / live feed</span><span class="tr-ans">API GW WebSocket API ($connect/$disconnect/routes)</span></div>
+      <div class="tr-row"><span class="tr-kw">IAM credentials in Lambda</span><span class="tr-ans">NEVER — use IAM Execution Role instead</span></div>
+      <div class="tr-row"><span class="tr-kw">Serverless IaC / local test</span><span class="tr-ans">AWS SAM (sam build / sam local invoke / sam deploy)</span></div>
+      <div class="tr-row"><span class="tr-kw">High-volume IoT orchestration</span><span class="tr-ans">Step Functions Express Workflow (≤5 min, high throughput)</span></div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:40px">
+    <a href="chapter10.html" style="display:inline-flex;align-items:center;gap:8px;background:#10b981;color:#fff;padding:12px 28px;border-radius:10px;font-weight:700;font-size:0.95rem;text-decoration:none">⚡ Take Mock Test — Chapter 10</a>
+    &nbsp;&nbsp;
+    <a href="index.html" style="display:inline-flex;align-items:center;gap:8px;background:#0f1923;color:#8ba4bf;border:1px solid #2a3850;padding:12px 28px;border-radius:10px;font-weight:700;font-size:0.95rem;text-decoration:none">← Back to Index</a>
+  </div>
+
+</div>
+</body>
+</html>

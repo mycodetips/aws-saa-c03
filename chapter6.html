@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 06 — Amazon DynamoDB | AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1b2a;color:#c9d8e8;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+a{color:inherit;text-decoration:none}
+
+/* HEADER */
+.hdr{background:#0f1923;border-bottom:3px solid #10b981;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.hdr-left{display:flex;align-items:center;gap:16px}
+.hdr-info .cnum{font-size:0.7rem;color:#8ba4bf;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.hdr-info h1{font-size:1.3rem;font-weight:800;color:#fff;margin-top:2px}
+.hdr-info .domain{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.4);color:#10b981;font-size:0.72rem;font-weight:700;padding:2px 10px;border-radius:20px;margin-top:5px}
+.back-btn{background:#0d1b2a;border:1px solid #2a3850;color:#8ba4bf;padding:8px 14px;border-radius:8px;font-size:0.82rem;font-weight:600;white-space:nowrap;transition:all .2s}
+.back-btn:hover{color:#fff;border-color:#8ba4bf}
+.hdr-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.timer-box{background:#0d1b2a;border:1px solid #2a3850;border-radius:8px;padding:7px 16px;display:flex;flex-direction:column;align-items:center}
+.timer-lbl{font-size:0.6rem;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf}
+#timer{font-size:1.1rem;font-weight:800;color:#10b981;font-variant-numeric:tabular-nums}
+#timer.warn{color:#f59e0b}
+#timer.crit{color:#ef4444}
+.prog-box{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.prog-lbl{font-size:0.7rem;color:#8ba4bf}
+.prog-bar{width:140px;height:6px;background:#1e3044;border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;background:#10b981;border-radius:3px;transition:width .4s}
+
+/* MAIN */
+.main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+
+/* QUESTION MAP */
+.qmap-wrap{background:#0f1923;border:1px solid #1e3044;border-radius:12px;padding:18px 20px;margin-bottom:28px}
+.qmap-title{font-size:0.7rem;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;font-weight:700;margin-bottom:12px}
+#qmap{display:flex;flex-wrap:wrap;gap:6px}
+.qmap-btn{width:34px;height:34px;border-radius:7px;border:1.5px solid #2a3850;background:#0d1b2a;color:#8ba4bf;font-size:0.78rem;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center}
+.qmap-btn.answered{background:rgba(16,185,129,0.15);border-color:#10b981;color:#10b981}
+.qmap-btn.flagged{background:rgba(245,158,11,0.15);border-color:#f59e0b;color:#f59e0b}
+.qmap-btn.active{background:#10b981;border-color:#10b981;color:#fff}
+.qmap-legend{display:flex;gap:16px;margin-top:12px;flex-wrap:wrap}
+.ql-item{display:flex;align-items:center;gap:6px;font-size:0.72rem;color:#8ba4bf}
+.ql-dot{width:10px;height:10px;border-radius:3px}
+.ql-dot.ans{background:rgba(16,185,129,0.5);border:1px solid #10b981}
+.ql-dot.flag{background:rgba(245,158,11,0.5);border:1px solid #f59e0b}
+.ql-dot.rem{background:#0d1b2a;border:1px solid #2a3850}
+
+/* QUESTION CARD */
+.qcard{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:28px 30px;margin-bottom:20px;border-top:3px solid #10b981;display:none}
+.qcard.active{display:block}
+.qhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.qnum{font-size:0.72rem;font-weight:700;color:#10b981;text-transform:uppercase;letter-spacing:.1em}
+.qhead-right{display:flex;align-items:center;gap:10px}
+.qbadge{font-size:0.68rem;padding:3px 10px;border-radius:12px;font-weight:600}
+.scenario{background:rgba(59,130,246,0.15);color:#3b82f6;border:1px solid rgba(59,130,246,0.3)}
+.knowledge{background:rgba(16,185,129,0.15);color:#10b981;border:1px solid rgba(16,185,129,0.3)}
+.flag-btn{background:none;border:1.5px solid #2a3850;color:#8ba4bf;padding:4px 10px;border-radius:7px;font-size:0.75rem;cursor:pointer;transition:all .2s}
+.flag-btn.flagged{border-color:#f59e0b;color:#f59e0b;background:rgba(245,158,11,0.1)}
+.qtext{font-size:1rem;font-weight:600;color:#e2eaf3;line-height:1.7;margin-bottom:22px}
+.opts{list-style:none;display:flex;flex-direction:column;gap:9px}
+.opt{padding:13px 16px;border-radius:10px;border:2px solid #1e3044;background:#0d1b2a;display:flex;align-items:flex-start;gap:12px;cursor:pointer;transition:all .2s}
+.opt:hover{border-color:#3b82f6;background:rgba(59,130,246,0.05)}
+.opt.selected{border-color:#3b82f6;background:rgba(59,130,246,0.1)}
+.opt.correct{border-color:#22c55e;background:rgba(34,197,94,0.08);cursor:default}
+.opt.wrong{border-color:#ef4444;background:rgba(239,68,68,0.06);cursor:default;opacity:.7}
+.opt.revealed:not(.correct):not(.wrong){cursor:default}
+.ol{font-weight:800;font-size:0.82rem;min-width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:50%;flex-shrink:0;margin-top:1px;background:#1e3044;color:#8ba4bf;transition:all .2s}
+.opt.selected .ol{background:#3b82f6;color:#fff}
+.opt.correct .ol{background:#22c55e;color:#fff}
+.opt.wrong .ol{background:#ef4444;color:#fff}
+.ot{flex:1;font-size:0.92rem;line-height:1.55;color:#9ab4cc;transition:color .2s}
+.opt.correct .ot{color:#86efac;font-weight:500}
+.opt.wrong .ot{color:#fca5a5}
+.ctag{background:#22c55e;color:#fff;padding:2px 8px;border-radius:10px;font-size:0.68rem;font-weight:700;white-space:nowrap;margin-left:auto;flex-shrink:0}
+.exp{margin-top:18px;padding:14px 18px;background:rgba(59,130,246,0.07);border-left:4px solid #3b82f6;border-radius:0 8px 8px 0;display:none}
+.exp.show{display:block}
+.explbl{font-size:0.7rem;font-weight:700;color:#60a5fa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.exp p{font-size:0.88rem;color:#93c5fd;line-height:1.65}
+
+/* SUBMIT BTN */
+.submit-btn{width:100%;padding:14px;background:#10b981;color:#fff;border:none;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;margin-top:8px;transition:background .2s}
+.submit-btn:hover{background:#059669}
+.submit-btn:disabled{background:#1e3044;color:#4b6280;cursor:not-allowed}
+
+/* NAV */
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:22px;gap:12px;flex-wrap:wrap}
+.nav-btn{background:#0d1b2a;border:1.5px solid #2a3850;color:#8ba4bf;padding:10px 22px;border-radius:9px;font-size:0.88rem;font-weight:600;cursor:pointer;transition:all .2s}
+.nav-btn:hover:not(:disabled){border-color:#10b981;color:#10b981}
+.nav-btn:disabled{opacity:.35;cursor:not-allowed}
+.nav-info{font-size:0.82rem;color:#8ba4bf}
+
+/* RESULTS */
+#results{display:none;background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:36px;text-align:center}
+.res-score{font-size:3.5rem;font-weight:900;margin:12px 0 4px}
+.res-score.pass{color:#10b981}
+.res-score.fail{color:#ef4444}
+.res-label{font-size:1rem;color:#8ba4bf;margin-bottom:24px}
+.res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin:24px 0}
+.res-stat{background:#0d1b2a;border:1px solid #1e3044;border-radius:10px;padding:16px;text-align:center}
+.res-stat .rv{font-size:1.6rem;font-weight:800;color:#fff}
+.res-stat .rl{font-size:0.72rem;color:#8ba4bf;text-transform:uppercase;letter-spacing:.08em;margin-top:4px}
+.res-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+.rbtn{padding:11px 24px;border-radius:9px;font-size:0.9rem;font-weight:700;cursor:pointer;border:none;transition:all .2s}
+.rbtn.primary{background:#10b981;color:#fff}
+.rbtn.primary:hover{background:#059669}
+.rbtn.secondary{background:#0d1b2a;color:#8ba4bf;border:1.5px solid #2a3850}
+.rbtn.secondary:hover{border-color:#8ba4bf;color:#fff}
+.filter-btns{display:flex;gap:8px;justify-content:center;margin:16px 0;flex-wrap:wrap}
+.fbtn{padding:7px 16px;border-radius:7px;font-size:0.8rem;font-weight:600;cursor:pointer;border:1.5px solid #2a3850;background:#0d1b2a;color:#8ba4bf;transition:all .2s}
+.fbtn.active{background:#10b981;border-color:#10b981;color:#fff}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <a href="index.html" class="back-btn">← Index</a>
+    <div class="hdr-info">
+      <div class="cnum">Chapter 06 of 20</div>
+      <h1>Amazon DynamoDB</h1>
+      <span class="domain">⚡ Domain 3 — High-Performing Architectures (24%)</span>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="timer-box">
+      <span class="timer-lbl">Time Remaining</span>
+      <span id="timer">30:00</span>
+    </div>
+    <div class="prog-box">
+      <span class="prog-lbl">Progress: <span id="prog-text">0 / 28</span></span>
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="qmap-wrap">
+    <div class="qmap-title">Question Navigator</div>
+    <div id="qmap"></div>
+    <div class="qmap-legend">
+      <div class="ql-item"><div class="ql-dot ans"></div>Answered</div>
+      <div class="ql-item"><div class="ql-dot flag"></div>Flagged</div>
+      <div class="ql-item"><div class="ql-dot rem"></div>Remaining</div>
+    </div>
+  </div>
+
+  <div id="quiz-area"></div>
+  <div id="results"></div>
+
+</div>
+
+<script>
+const questions = [
+  {
+    type:'knowledge',
+    q:'Which of the following correctly describes the primary key options available in Amazon DynamoDB?',
+    opts:[
+      'A single Partition Key (hash key) only — DynamoDB does not support composite keys.',
+      'A Partition Key alone, or a composite key consisting of a Partition Key plus a Sort Key.',
+      'A Sort Key alone can be used as the primary key to uniquely identify items.',
+      'DynamoDB uses auto-incremented numeric IDs as the primary key like relational databases.'
+    ],
+    ans:1,
+    exp:'DynamoDB supports two primary key types: (1) Simple primary key — Partition Key only, each value must be unique. (2) Composite primary key — Partition Key + Sort Key, where the combination must be unique. The Partition Key determines which partition stores the item. The Sort Key allows multiple items with the same Partition Key to be stored and queried in sorted order.'
+  },
+  {
+    type:'knowledge',
+    q:'What is the maximum item size in Amazon DynamoDB?',
+    opts:[
+      '1 MB per item',
+      '64 KB per item',
+      '400 KB per item',
+      '16 MB per item'
+    ],
+    ans:2,
+    exp:'Each item (row) in DynamoDB can be at most 400 KB in size, including attribute names and values. For larger objects, store them in Amazon S3 and save only the S3 object reference in DynamoDB. This limit applies to all attribute data combined for a single item.'
+  },
+  {
+    type:'scenario',
+    q:'A company has a DynamoDB table with RCU and WCU provisioned. At peak hours, reads spike suddenly and exceed provisioned capacity, causing ProvisionedThroughputExceededException errors. The team wants AWS to automatically handle these spikes without over-provisioning. What should they do?',
+    opts:[
+      'Switch the table to On-Demand capacity mode.',
+      'Enable DynamoDB Auto Scaling on the provisioned table.',
+      'Add a Global Secondary Index to distribute read load.',
+      'Enable DynamoDB Accelerator (DAX) in front of the table.'
+    ],
+    ans:1,
+    exp:'DynamoDB Auto Scaling uses AWS Application Auto Scaling to automatically adjust provisioned RCUs and WCUs based on actual traffic. You define minimum/maximum capacity and a target utilization percentage. It reacts to sustained traffic changes but may be too slow for sudden instantaneous spikes — for unpredictable traffic, On-Demand mode is better. DAX reduces reads from DynamoDB but does not prevent throughput exceptions on the table itself.'
+  },
+  {
+    type:'knowledge',
+    q:'Which DynamoDB read consistency type consumes TWICE the Read Capacity Units (RCUs) compared to the default?',
+    opts:[
+      'Eventually Consistent Reads',
+      'Transactional Reads',
+      'Strongly Consistent Reads',
+      'Batch Reads'
+    ],
+    ans:2,
+    exp:'Strongly Consistent Reads consume 1 RCU per 4 KB of data read. Eventually Consistent Reads (the default) consume 0.5 RCU per 4 KB — exactly half the cost. Transactional Reads (used with TransactGetItems) consume 2 RCUs per 4 KB. Understanding RCU pricing is important for the SAA exam.'
+  },
+  {
+    type:'scenario',
+    q:'A read-heavy application queries DynamoDB millions of times per second for the same items (e.g., product catalog). The DynamoDB table itself is provisioned for normal traffic. Latency must be in microseconds. What is the BEST solution?',
+    opts:[
+      'Enable DynamoDB Streams to replicate data to ElastiCache.',
+      'Add more Read Capacity Units to the DynamoDB table.',
+      'Deploy DynamoDB Accelerator (DAX) in front of the DynamoDB table.',
+      'Use Global Secondary Indexes to speed up queries.'
+    ],
+    ans:2,
+    exp:'DynamoDB Accelerator (DAX) is a fully managed, in-memory cache specifically designed for DynamoDB. It delivers microsecond read latency (versus single-digit milliseconds for DynamoDB) and is transparent to the application — it uses the same DynamoDB API. DAX is ideal for extremely read-heavy workloads with repeated access to the same items. It does not help with write-heavy workloads or strongly consistent reads (DAX caches eventual consistency).'
+  },
+  {
+    type:'knowledge',
+    q:'A DynamoDB table has a Partition Key of "UserID" and a Sort Key of "Timestamp". Which query is valid?',
+    opts:[
+      'Query by Sort Key (Timestamp) alone without specifying a Partition Key.',
+      'Query by Partition Key (UserID) alone, which returns all items for that user.',
+      'Scan is the only way to retrieve items in DynamoDB.',
+      'Query requires specifying all attribute values including non-key attributes.'
+    ],
+    ans:1,
+    exp:'In a DynamoDB Query, you MUST specify the Partition Key. The Sort Key is optional — you can add Sort Key conditions (=, <, >, between, begins_with) to narrow results. You cannot Query by Sort Key alone without a Partition Key — that would require a Scan or a GSI. Queries are much more efficient than Scans because they target a specific partition.'
+  },
+  {
+    type:'scenario',
+    q:'A developer needs to query a DynamoDB table by an attribute (Email) that is NOT the table\'s primary key. The Email attribute has high cardinality. Queries by Email will be frequent. What is the MOST efficient approach?',
+    opts:[
+      'Use a Scan with a FilterExpression on the Email attribute.',
+      'Create a Global Secondary Index (GSI) with Email as the partition key.',
+      'Create a Local Secondary Index (LSI) with Email as the sort key.',
+      'Store items in sorted order by Email using a sort key and query with begins_with.'
+    ],
+    ans:1,
+    exp:'A Global Secondary Index (GSI) allows you to query a DynamoDB table using an alternate key (non-primary key). A GSI has its own partition key and optional sort key, completely different from the base table. GSIs have their own provisioned (or on-demand) RCU/WCU and support eventual consistency only. An LSI cannot be created after the table is created and must share the same partition key as the base table.'
+  },
+  {
+    type:'knowledge',
+    q:'What is a key difference between a Global Secondary Index (GSI) and a Local Secondary Index (LSI) in DynamoDB?',
+    opts:[
+      'LSIs can be created after table creation; GSIs cannot.',
+      'GSIs must share the same partition key as the base table; LSIs can have a different partition key.',
+      'LSIs support a different partition key from the base table; GSIs must use the same partition key.',
+      'GSIs can be created at any time after table creation; LSIs must be defined at table creation time and share the table\'s partition key.'
+    ],
+    ans:3,
+    exp:'LSIs (Local Secondary Indexes) must be created when the table is first created, share the same Partition Key as the base table, but allow a different Sort Key. LSIs are "local" to a partition. GSIs (Global Secondary Indexes) can be created or deleted at any time, can have a completely different Partition Key and Sort Key, and span all partitions ("global"). LSIs only support strong or eventual consistency; GSIs support only eventual consistency.'
+  },
+  {
+    type:'scenario',
+    q:'A DynamoDB table stores time-series IoT sensor data. Each item has a SensorID (Partition Key), Timestamp (Sort Key), and Temperature value. Items older than 90 days are no longer needed. What is the MOST cost-effective way to automatically delete old items?',
+    opts:[
+      'Write a Lambda function that runs daily and deletes items older than 90 days.',
+      'Use DynamoDB TTL (Time to Live) attribute set to the expiry epoch timestamp.',
+      'Create a Lifecycle Policy on the DynamoDB table similar to S3.',
+      'Enable DynamoDB Streams and trigger a Lambda to delete old items.'
+    ],
+    ans:1,
+    exp:'DynamoDB TTL lets you define a per-item timestamp attribute. When the TTL timestamp (Unix epoch in seconds) is in the past, DynamoDB automatically deletes the item within 48 hours at no extra cost (no WCU consumed). This is the most cost-effective approach. TTL deletions are visible in DynamoDB Streams and do not count against provisioned capacity.'
+  },
+  {
+    type:'knowledge',
+    q:'An application needs to perform an atomic operation that writes to two DynamoDB tables simultaneously — either both writes succeed or neither does. Which DynamoDB feature supports this?',
+    opts:[
+      'DynamoDB Batch Write — groups multiple write requests into a single API call.',
+      'DynamoDB Conditional Writes — writes only when a specified condition is met.',
+      'DynamoDB Transactions (TransactWriteItems) — provides all-or-nothing ACID across multiple tables.',
+      'DynamoDB Streams — captures change data for downstream processing.'
+    ],
+    ans:2,
+    exp:'DynamoDB Transactions provide ACID (Atomicity, Consistency, Isolation, Durability) properties across multiple items and tables within a single AWS account and region. TransactWriteItems can include up to 100 items across multiple tables. Transactions consume 2× the normal WCUs (or RCUs for TransactGetItems). This is ideal for financial transactions, order processing, and any scenario requiring all-or-nothing multi-item writes.'
+  },
+  {
+    type:'scenario',
+    q:'A DynamoDB table is experiencing "hot partition" problems where one partition key value receives significantly more traffic than others. Performance is degraded. Which technique helps MOST?',
+    opts:[
+      'Enable DynamoDB Auto Scaling to increase total capacity.',
+      'Add a random suffix or prefix (write sharding) to the partition key to distribute writes across multiple partitions.',
+      'Create a GSI with the same partition key to handle overflow reads.',
+      'Switch from Provisioned to On-Demand capacity mode.'
+    ],
+    ans:1,
+    exp:'Write sharding adds a random suffix (e.g., 1–10) to the partition key, distributing hot items across multiple partitions. For example, "UserID_3" or "UserID_7" instead of "UserID". Queries must then scatter-gather across all sharded partitions and aggregate results. On-Demand mode helps with capacity limits but does not fix the hot-partition distribution problem. Auto Scaling also cannot distribute load across partitions — it can only increase total table capacity.'
+  },
+  {
+    type:'knowledge',
+    q:'What happens to DynamoDB Streams records if they are not processed within the retention window?',
+    opts:[
+      'They are permanently stored in an S3 bucket.',
+      'They are replicated to all Global Table regions.',
+      'They expire after 24 hours and are no longer available.',
+      'They trigger a CloudWatch alarm after 12 hours.'
+    ],
+    ans:2,
+    exp:'DynamoDB Streams records have a retention period of exactly 24 hours. If a consumer does not process the records within this window, they are deleted. DynamoDB Streams capture item-level changes (INSERT, MODIFY, REMOVE) and can deliver: keys only, new image, old image, or both images. Streams are commonly used with Lambda for event-driven architectures, cross-region replication, and materialized views.'
+  },
+  {
+    type:'scenario',
+    q:'A company wants to build a multi-region active-active DynamoDB setup where users in both us-east-1 and eu-west-1 can read and write data, with automatic replication between regions. Which DynamoDB feature should they use?',
+    opts:[
+      'DynamoDB Read Replicas — create read replicas in secondary regions.',
+      'DynamoDB Global Tables — fully managed multi-region, multi-active replication.',
+      'DynamoDB Cross-Region Backup — schedule regular backups and restore in secondary regions.',
+      'DynamoDB Streams with Lambda — trigger cross-region replication on every write.'
+    ],
+    ans:1,
+    exp:'DynamoDB Global Tables provide a fully managed, multi-region, multi-active database. You can read and write in any replica region. Replication is asynchronous and typically sub-second. In case of a regional failure, the application can fail over to another region with no data loss for recent writes (eventual consistency). Global Tables require DynamoDB Streams to be enabled and use On-Demand or Provisioned capacity in each region independently.'
+  },
+  {
+    type:'knowledge',
+    q:'Which DynamoDB capacity mode is MOST cost-effective for tables with predictable, steady-state read/write traffic?',
+    opts:[
+      'On-Demand mode — no capacity planning required, pay per request.',
+      'Provisioned mode — set fixed RCU/WCU, much cheaper per unit at steady state.',
+      'DAX caching mode — eliminates reads from the base table.',
+      'Reserved capacity — purchase capacity units in advance for up to 3 years.'
+    ],
+    ans:1,
+    exp:'Provisioned capacity is significantly cheaper per RCU/WCU than On-Demand when traffic is predictable. On-Demand charges per request and is ~6–7× more expensive per unit than Provisioned at steady state. Reserved capacity provides additional 1-year or 3-year discounts on top of provisioned pricing. On-Demand is best for unpredictable or new workloads; Provisioned (with or without Auto Scaling) is best for stable traffic.'
+  },
+  {
+    type:'scenario',
+    q:'A Lambda function is triggered by DynamoDB Streams to process new item insertions. The function needs to see only the new attribute values of each changed item, not the old values. Which StreamViewType should be configured?',
+    opts:[
+      'KEYS_ONLY — streams only the key attributes of the modified item.',
+      'NEW_IMAGE — streams the entire item as it appeared after the modification.',
+      'OLD_IMAGE — streams the entire item as it appeared before the modification.',
+      'NEW_AND_OLD_IMAGES — streams both the new and old item images.'
+    ],
+    ans:1,
+    exp:'DynamoDB Streams StreamViewType options: KEYS_ONLY (just partition/sort keys), NEW_IMAGE (entire new item after change), OLD_IMAGE (entire old item before change), NEW_AND_OLD_IMAGES (both). For auditing changes or undo operations, use NEW_AND_OLD_IMAGES. For simple event-driven actions on new data, NEW_IMAGE is sufficient and uses less stream capacity. The default is KEYS_ONLY.'
+  },
+  {
+    type:'knowledge',
+    q:'How does DynamoDB calculate Read Capacity Units (RCUs) for STRONGLY CONSISTENT reads?',
+    opts:[
+      '1 RCU = 1 strongly consistent read of up to 8 KB per second.',
+      '1 RCU = 1 strongly consistent read of up to 4 KB per second.',
+      '1 RCU = 2 strongly consistent reads of up to 4 KB per second.',
+      '1 RCU = 1 strongly consistent read of up to 1 KB per second.'
+    ],
+    ans:1,
+    exp:'RCU calculations: (1) Strongly Consistent Read: 1 RCU per 4 KB. (2) Eventually Consistent Read: 0.5 RCU per 4 KB (half the cost). (3) Transactional Read: 2 RCUs per 4 KB. Example: reading a 10 KB item with strong consistency = ceil(10/4) = 3 RCUs. WCU: 1 WCU = 1 write of up to 1 KB per second. Transactional write: 2 WCUs per 1 KB.'
+  },
+  {
+    type:'scenario',
+    q:'A DynamoDB table needs Point-in-Time Recovery enabled. An accidental bulk delete occurred at 14:32 UTC. The team wants to restore the table to 14:30 UTC (2 minutes before the delete). What happens when they restore?',
+    opts:[
+      'The existing table is restored in-place, overwriting current data.',
+      'DynamoDB restores to a new table; the original table remains unaffected.',
+      'PITR can only restore to the last automated backup, not a specific time.',
+      'The restore operation overwrites only the deleted items without creating a new table.'
+    ],
+    ans:1,
+    exp:'DynamoDB PITR always restores to a NEW table — it never overwrites the existing table. You can restore to any second within the last 35 days (while PITR is enabled). PITR is backed by continuous backups and does not affect table performance. After restore, you can optionally copy data back to the original table or redirect the application to the new table. PITR must be explicitly enabled on each table.'
+  },
+  {
+    type:'knowledge',
+    q:'What is the difference between DynamoDB On-Demand Backup and Point-in-Time Recovery (PITR)?',
+    opts:[
+      'On-Demand Backup is continuous; PITR creates manual snapshots.',
+      'On-Demand Backup creates full table snapshots manually retained until deleted; PITR provides continuous backup with second-granularity restore for the past 35 days.',
+      'PITR can only restore to the beginning of the current day; On-Demand Backup can restore to any point.',
+      'There is no difference — both create the same type of backup.'
+    ],
+    ans:1,
+    exp:'On-Demand Backups: manually triggered full table snapshots, retained indefinitely until explicitly deleted, no performance impact, useful for long-term retention or compliance. PITR: continuous automatic backups, enables restore to any second in the last 35 days, must be explicitly enabled per table, adds a small cost. Both restore to a NEW table. PITR is better for accident recovery; On-Demand is better for regulatory retention.'
+  },
+  {
+    type:'scenario',
+    q:'A DynamoDB table has a composite primary key: ProductID (Partition Key) and ReviewDate (Sort Key). A developer wants to retrieve all reviews for ProductID "P123" sorted from newest to oldest. What should the developer do?',
+    opts:[
+      'Run a Scan on the table and sort results client-side.',
+      'Query with ProductID = "P123" and ScanIndexForward = false to reverse the sort order.',
+      'Create a GSI with ReviewDate as the partition key and query by date range.',
+      'Use the BatchGetItem API to fetch all reviews for ProductID "P123".'
+    ],
+    ans:1,
+    exp:'DynamoDB Query always returns results in ascending sort key order by default. Setting ScanIndexForward = false reverses the order to descending. This is efficient — DynamoDB reads items from the correct partition in the requested order. A Scan would read the entire table (expensive). BatchGetItem retrieves specific items by primary key and does not support range queries or sorting.'
+  },
+  {
+    type:'knowledge',
+    q:'Which DynamoDB feature allows you to use SQL-compatible syntax to query and manage DynamoDB data?',
+    opts:[
+      'DynamoDB Transactions API',
+      'DynamoDB Export to S3 with Athena',
+      'PartiQL — a SQL-compatible query language for DynamoDB',
+      'DynamoDB Streams with Kinesis Data Analytics'
+    ],
+    ans:2,
+    exp:'PartiQL is a SQL-compatible query language supported by DynamoDB. It allows SELECT, INSERT, UPDATE, DELETE statements using familiar SQL syntax. PartiQL is available in the AWS Console, CLI, SDK, and NoSQL Workbench. It supports batch operations and transactions. PartiQL statements still consume the same RCUs/WCUs as equivalent DynamoDB API operations. It does not support JOINs — DynamoDB is still NoSQL.'
+  },
+  {
+    type:'scenario',
+    q:'A company stores session data in a DynamoDB table. Sessions are accessed frequently for the first 30 minutes and then rarely afterward. They want to move infrequently accessed sessions to a cheaper storage tier to reduce costs. What DynamoDB feature supports tiered storage?',
+    opts:[
+      'DynamoDB TTL — expire items after 30 minutes.',
+      'DynamoDB Standard-IA table class — designed for infrequent access with lower storage cost but higher read/write cost.',
+      'DynamoDB Lifecycle Policies — similar to S3 lifecycle rules.',
+      'DynamoDB Export to S3 Glacier for cold storage.'
+    ],
+    ans:1,
+    exp:'DynamoDB offers two table classes: (1) DynamoDB Standard — default, optimized for frequent access. (2) DynamoDB Standard-IA (Infrequent Access) — lower storage cost (~60% less) but higher per-read/write cost. Standard-IA is best for tables where storage cost dominates over read/write cost, such as archived logs, old sessions, or audit data. You can switch table classes at any time. There are no lifecycle rules within DynamoDB like S3.'
+  },
+  {
+    type:'knowledge',
+    q:'A DynamoDB operation using TransactWriteItems fails because one of the conditions in a ConditionCheck failed. What happens to ALL the other write operations in the transaction?',
+    opts:[
+      'All other writes that had no condition failure are committed.',
+      'The transaction is rolled back — ALL operations are cancelled.',
+      'The failed item is skipped and all other items are written.',
+      'DynamoDB retries the transaction with exponential backoff automatically.'
+    ],
+    ans:1,
+    exp:'DynamoDB Transactions are ACID-compliant. If ANY operation within a TransactWriteItems or TransactGetItems call fails (condition check failure, capacity exceeded, or validation error), the ENTIRE transaction is rolled back — none of the writes are applied. This all-or-nothing guarantee is the key value of transactions. The application receives a TransactionCanceledException with the reason for each cancelled item.'
+  },
+  {
+    type:'scenario',
+    q:'An application writes 10 items per second to a DynamoDB table. Each item is 3.5 KB in size. How many Write Capacity Units (WCUs) are needed?',
+    opts:[
+      '10 WCUs',
+      '35 WCUs',
+      '40 WCUs',
+      '70 WCUs'
+    ],
+    ans:2,
+    exp:'WCU calculation: 1 WCU = 1 write of up to 1 KB per second. Each 3.5 KB item requires ceil(3.5 / 1) = 4 WCUs. For 10 items per second: 10 × 4 = 40 WCUs. Remember: WCU rounds UP to the nearest 1 KB. If items were transactional writes, you would need 2× = 80 WCUs. For RCUs: 1 RCU = strongly consistent read of up to 4 KB, or 0.5 RCU for eventually consistent read of up to 4 KB.'
+  },
+  {
+    type:'scenario',
+    q:'A company uses DynamoDB and wants to export the entire table data to Amazon S3 for use with Amazon Athena to run analytics without impacting table performance. What is the BEST approach?',
+    opts:[
+      'Enable DynamoDB Streams and write a Lambda function to continuously push data to S3.',
+      'Use the DynamoDB Export to S3 feature — exports full or incremental table data to S3 in DynamoDB JSON or Amazon Ion format.',
+      'Perform a full table Scan via an EC2 instance and write results to S3.',
+      'Use AWS Glue to read DynamoDB and write to S3 using a scheduled ETL job.'
+    ],
+    ans:1,
+    exp:'DynamoDB Export to S3 is a built-in feature that exports table data to S3 without consuming read capacity (does not impact table performance). It requires PITR to be enabled and exports data in DynamoDB JSON or Amazon Ion format. The exported data can be queried directly with Athena. It supports full exports or incremental exports (changes since a previous export using PITR). This is the most straightforward and performance-neutral approach.'
+  },
+  {
+    type:'knowledge',
+    q:'Which of the following statements about DynamoDB Global Tables is CORRECT?',
+    opts:[
+      'Global Tables require the use of Provisioned capacity mode — On-Demand is not supported.',
+      'Global Tables support multi-region, multi-active read/write with sub-second replication.',
+      'Global Tables use synchronous replication, so writes in one region block until replicated.',
+      'Global Tables can only be created in two regions — one primary and one secondary.'
+    ],
+    ans:1,
+    exp:'DynamoDB Global Tables support both Provisioned and On-Demand capacity modes. Replication is asynchronous (not synchronous), typically under 1 second. You can create Global Tables in up to all AWS regions that support DynamoDB (not just 2). All regions are active — you can write and read in any region. Last-writer-wins conflict resolution is used when concurrent writes occur to the same item in different regions.'
+  },
+  {
+    type:'scenario',
+    q:'A DynamoDB table scan is consuming too many RCUs and throttling other operations. The table has 50 GB of data. The scan is for an analytics job that runs nightly. What techniques can REDUCE the performance impact?',
+    opts:[
+      'Use DynamoDB Parallel Scan with Limit and ReturnConsumedCapacity.',
+      'Use Parallel Scan divided across multiple segments combined with Limit parameter to rate-limit reads.',
+      'Switch to strongly consistent reads to reduce RCU consumption.',
+      'Create a GSI for the scan filter attribute to speed up the operation.'
+    ],
+    ans:1,
+    exp:'For large table scans, use: (1) Parallel Scan — divides the table into segments processed concurrently for faster completion. (2) Limit parameter — restricts the number of items read per request, allowing the application to pace the scan. (3) Combined: parallel scan with a low Limit and client-side sleep between requests to rate-limit consumption. Strongly consistent reads consume MORE RCUs (not less). A GSI cannot speed up a full scan but can narrow query results.'
+  },
+  {
+    type:'knowledge',
+    q:'How does DynamoDB handle security for data at rest and in transit?',
+    opts:[
+      'DynamoDB encrypts data at rest by default using AWS managed keys; SSL/TLS is used for in-transit encryption.',
+      'DynamoDB only encrypts data if you explicitly enable encryption using a customer-managed KMS key.',
+      'DynamoDB does not support encryption at rest — you must encrypt data in the application layer.',
+      'Data is encrypted at rest only for Global Tables; single-region tables are not encrypted.'
+    ],
+    ans:0,
+    exp:'DynamoDB encrypts all data at rest by default using AES-256 encryption. By default, it uses AWS owned keys (no cost). You can switch to AWS managed keys (KMS with CloudTrail audit) or customer-managed KMS keys for more control. All data in transit uses SSL/TLS. VPC endpoints (Gateway endpoint for DynamoDB) can be used to keep traffic within the AWS network without going over the public internet.'
+  },
+  {
+    type:'scenario',
+    q:'An event-driven application requires that every new item inserted into DynamoDB triggers an AWS Lambda function to send a welcome email. The Lambda must only receive NEW item insertions, not updates or deletes. Which is the CORRECT setup?',
+    opts:[
+      'Enable DynamoDB Streams with KEYS_ONLY view; configure Lambda as the stream trigger; filter for INSERT events.',
+      'Enable DynamoDB Streams with NEW_IMAGE view; configure Lambda as the stream trigger; add an event filtering rule for eventName = INSERT.',
+      'Use EventBridge Pipes connected to DynamoDB; filter for create events in EventBridge.',
+      'Set up a CloudWatch alarm on DynamoDB writes and trigger Lambda when write count increases.'
+    ],
+    ans:1,
+    exp:'For event-driven Lambda triggers on DynamoDB: (1) Enable DynamoDB Streams with NEW_IMAGE (to see the full new item in Lambda — needed to get email from the new item). (2) Configure Lambda as the event source for the stream. (3) Add an Event Filter with the pattern {"eventName": ["INSERT"]} so Lambda is only invoked for new insertions, not MODIFY or REMOVE events. KEYS_ONLY would not include the email attribute needed to send the welcome email.'
+  },
+  {
+    type:'scenario',
+    q:'A team needs to enforce that no two users can register with the same email address in a DynamoDB table. The table\'s primary key is UserID (UUID). Email is a regular attribute. How can they enforce this uniqueness constraint?',
+    opts:[
+      'Use a DynamoDB conditional write with a condition expression checking attribute_not_exists(Email).',
+      'Create a GSI on Email and check for existing items before inserting.',
+      'Create a separate DynamoDB table with Email as the partition key and use a Transaction to conditionally insert into both tables.',
+      'Enable DynamoDB Streams to detect duplicate emails after insertion and delete the duplicate.'
+    ],
+    ans:2,
+    exp:'Since Email is not the primary key, DynamoDB cannot enforce uniqueness on it natively. The correct pattern is: (1) Create a separate "email_index" table with Email as the Partition Key. (2) Use DynamoDB Transactions (TransactWriteItems): one ConditionCheck or Put with attribute_not_exists(Email) on the email_index table + one Put to the main users table. If the email already exists, the ConditionCheck fails, the transaction is cancelled, and the user is not inserted. This is a common DynamoDB design pattern.'
+  }
+];
+
+let current = 0;
+let answers = new Array(questions.length).fill(-1);
+let flagged = new Array(questions.length).fill(false);
+let revealed = new Array(questions.length).fill(false);
+let timeLeft = 30 * 60;
+let timerInterval;
+let submitted = false;
+
+function buildUI(){
+  const qa = document.getElementById('quiz-area');
+  qa.innerHTML = '';
+  questions.forEach((q, i) => {
+    const d = document.createElement('div');
+    d.className = 'qcard' + (i === 0 ? ' active' : '');
+    d.id = 'q' + i;
+    d.innerHTML = `
+      <div class="qhead">
+        <span class="qnum">Question ${i+1} of ${questions.length}</span>
+        <div class="qhead-right">
+          <span class="qbadge ${q.type}">${q.type.charAt(0).toUpperCase()+q.type.slice(1)}</span>
+          <button class="flag-btn" onclick="toggleFlag(${i})" id="flag-${i}">🚩 Flag</button>
+        </div>
+      </div>
+      <p class="qtext">${q.q}</p>
+      <ul class="opts" id="opts-${i}">
+        ${q.opts.map((o,j)=>`<li class="opt" id="opt-${i}-${j}" onclick="selectOpt(${i},${j})">
+          <span class="ol">${String.fromCharCode(65+j)}</span>
+          <span class="ot">${o}</span>
+        </li>`).join('')}
+      </ul>
+      <div class="exp" id="exp-${i}">
+        <div class="explbl">Explanation</div>
+        <p>${q.exp}</p>
+      </div>
+    `;
+    qa.appendChild(d);
+  });
+
+  // Submit + Nav
+  const nav = document.createElement('div');
+  nav.innerHTML = `
+    <button class="submit-btn" id="submit-btn" onclick="submitQuiz()">Submit Quiz</button>
+    <div class="nav">
+      <button class="nav-btn" id="prev-btn" onclick="goTo(current-1)" disabled>← Previous</button>
+      <span class="nav-info" id="nav-info">Question 1 of ${questions.length}</span>
+      <button class="nav-btn" id="next-btn" onclick="goTo(current+1)">Next →</button>
+    </div>
+  `;
+  qa.appendChild(nav);
+}
+
+function buildMap(){
+  const m = document.getElementById('qmap');
+  m.innerHTML = '';
+  questions.forEach((_,i) => {
+    const b = document.createElement('button');
+    b.className = 'qmap-btn' + (i===0?' active':'');
+    b.id = 'qmb-'+i;
+    b.textContent = i+1;
+    b.onclick = () => goTo(i);
+    m.appendChild(b);
+  });
+}
+
+function goTo(n){
+  if(n < 0 || n >= questions.length) return;
+  document.getElementById('q'+current).classList.remove('active');
+  document.getElementById('qmb-'+current).classList.remove('active');
+  current = n;
+  document.getElementById('q'+current).classList.add('active');
+  document.getElementById('qmb-'+current).classList.add('active');
+  document.getElementById('prev-btn').disabled = current === 0;
+  document.getElementById('next-btn').disabled = current === questions.length - 1;
+  document.getElementById('nav-info').textContent = `Question ${current+1} of ${questions.length}`;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function selectOpt(qi, oi){
+  if(submitted || revealed[qi]) return;
+  answers[qi] = oi;
+  revealed[qi] = true;
+  const opts = document.getElementById('opts-'+qi);
+  opts.querySelectorAll('.opt').forEach((el, j) => {
+    el.onclick = null;
+    el.classList.remove('selected');
+    if(j === questions[qi].ans){
+      el.classList.add('correct');
+      if(j !== oi) el.innerHTML += '<span class="ctag">✓ Correct</span>';
+    } else if(j === oi){
+      el.classList.add('wrong');
+    } else {
+      el.classList.add('revealed');
+    }
+  });
+  document.getElementById('exp-'+qi).classList.add('show');
+  updateMap(qi);
+  updateProgress();
+}
+
+function toggleFlag(qi){
+  flagged[qi] = !flagged[qi];
+  const btn = document.getElementById('flag-'+qi);
+  btn.classList.toggle('flagged', flagged[qi]);
+  btn.textContent = flagged[qi] ? '🚩 Flagged' : '🚩 Flag';
+  updateMap(qi);
+}
+
+function updateMap(qi){
+  const b = document.getElementById('qmb-'+qi);
+  b.classList.remove('answered','flagged');
+  if(flagged[qi]) b.classList.add('flagged');
+  else if(answers[qi] !== -1) b.classList.add('answered');
+}
+
+function updateProgress(){
+  const done = answers.filter(a=>a!==-1).length;
+  document.getElementById('prog-text').textContent = `${done} / ${questions.length}`;
+  document.getElementById('prog-fill').style.width = `${(done/questions.length)*100}%`;
+}
+
+function submitQuiz(){
+  if(submitted) return;
+  const done = answers.filter(a=>a!==-1).length;
+  if(done < questions.length){
+    const rem = questions.length - done;
+    if(!confirm(`You have ${rem} unanswered question(s). Submit anyway?`)) return;
+  }
+  submitted = true;
+  clearInterval(timerInterval);
+
+  // Reveal all
+  questions.forEach((q,i) => {
+    if(answers[i] === -1) return;
+    if(!revealed[i]){
+      revealed[i] = true;
+      const opts = document.getElementById('opts-'+i);
+      opts.querySelectorAll('.opt').forEach((el,j) => {
+        el.onclick = null;
+        if(j===q.ans) el.classList.add('correct');
+        else if(j===answers[i]) el.classList.add('wrong');
+        else el.classList.add('revealed');
+      });
+      document.getElementById('exp-'+i).classList.add('show');
+    }
+    updateMap(i);
+  });
+
+  showResults();
+}
+
+function showResults(){
+  document.getElementById('quiz-area').style.display = 'none';
+  const correct = answers.filter((a,i)=>a===questions[i].ans).length;
+  const pct = Math.round((correct/questions.length)*100);
+  const pass = pct >= 72;
+  const res = document.getElementById('results');
+  res.style.display = 'block';
+  res.innerHTML = `
+    <div style="font-size:0.85rem;color:#8ba4bf;margin-bottom:8px">Quiz Complete</div>
+    <div class="res-score ${pass?'pass':'fail'}">${pct}%</div>
+    <div class="res-label">${pass?'✅ PASSED — Great work!':'❌ Keep Studying — Target ≥ 72%'}</div>
+    <div class="res-grid">
+      <div class="res-stat"><div class="rv" style="color:#10b981">${correct}</div><div class="rl">Correct</div></div>
+      <div class="res-stat"><div class="rv" style="color:#ef4444">${questions.length-correct}</div><div class="rl">Incorrect</div></div>
+      <div class="res-stat"><div class="rv">${questions.length}</div><div class="rl">Total</div></div>
+      <div class="res-stat"><div class="rv" id="res-total">${questions.length}</div><div class="rl">Questions</div></div>
+    </div>
+    <div class="filter-btns">
+      <button class="fbtn active" onclick="filterReview('all',this)">All (${questions.length})</button>
+      <button class="fbtn" onclick="filterReview('correct',this)">✅ Correct (${correct})</button>
+      <button class="fbtn" onclick="filterReview('wrong',this)">❌ Wrong (${questions.length-correct})</button>
+    </div>
+    <div class="res-btns">
+      <button class="rbtn primary" onclick="reviewAnswers()">Review Answers</button>
+      <button class="rbtn secondary" onclick="retakeQuiz()">Retake Quiz</button>
+    </div>
+  `;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function reviewAnswers(){
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('quiz-area').style.display = 'block';
+  document.getElementById('submit-btn').style.display = 'none';
+  goTo(0);
+}
+
+function filterReview(type, btn){
+  document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  questions.forEach((_,i)=>{
+    const card = document.getElementById('q'+i);
+    if(!card) return;
+    const correct = answers[i] === questions[i].ans;
+    card.style.display = (type==='all' || (type==='correct'&&correct) || (type==='wrong'&&!correct)) ? 'block' : 'none';
+  });
+}
+
+function retakeQuiz(){
+  answers.fill(-1); flagged.fill(false); revealed.fill(false);
+  submitted = false; current = 0;
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('quiz-area').style.display = 'block';
+  document.getElementById('submit-btn').style.display = 'block';
+  buildUI(); buildMap(); updateProgress();
+  startTimer();
+  goTo(0);
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  timeLeft = 30 * 60;
+  timerInterval = setInterval(()=>{
+    timeLeft--;
+    const m = Math.floor(timeLeft/60);
+    const s = timeLeft%60;
+    const t = document.getElementById('timer');
+    t.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    t.className = timeLeft <= 300 ? (timeLeft<=60?'crit':'warn') : '';
+    if(timeLeft <= 0){ clearInterval(timerInterval); submitQuiz(); }
+  }, 1000);
+}
+
+buildUI();
+buildMap();
+updateProgress();
+startTimer();
+</script>
+</body>
+</html>

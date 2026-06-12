@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 07 — ELB Key Notes | AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d1b2a;color:#c9d8e8;line-height:1.6;font-size:15px}
+a{color:inherit;text-decoration:none}
+.hdr{position:sticky;top:0;z-index:100;background:#0d1b2a;border-bottom:3px solid #3b82f6;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.hdr-left{display:flex;flex-direction:column;gap:4px}
+.hdr-sup{font-size:0.7rem;letter-spacing:.12em;color:#8ba4bf;text-transform:uppercase;font-weight:600}
+.hdr-title{font-size:1.55rem;font-weight:800;color:#fff}
+.hdr-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.4);color:#3b82f6;font-size:0.75rem;font-weight:700;padding:3px 12px;border-radius:20px;width:fit-content;margin-top:4px}
+.btn-back{background:#0f1923;border:1px solid #2a3850;color:#8ba4bf;padding:7px 14px;border-radius:8px;font-size:0.82rem;font-weight:600;white-space:nowrap;transition:all .2s}
+.btn-back:hover{color:#fff;border-color:#8ba4bf}
+.btn-test{background:#3b82f6;color:#fff;padding:9px 20px;border-radius:8px;font-size:0.85rem;font-weight:700;white-space:nowrap;border:none;cursor:pointer;transition:background .2s}
+.btn-test:hover{background:#2563eb}
+.page{max-width:1100px;margin:0 auto;padding:32px 24px 60px}
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:36px}
+.pill{background:#0f1923;border:1px solid #1e3044;border-radius:24px;padding:8px 18px;font-size:0.82rem;display:flex;align-items:center;gap:8px}
+.pill b{color:#3b82f6}
+.sec{font-size:0.7rem;letter-spacing:.15em;text-transform:uppercase;color:#8ba4bf;font-weight:700;margin:40px 0 18px;position:relative}
+.sec::after{content:'';position:absolute;bottom:-6px;left:0;width:100%;height:1px;background:linear-gradient(90deg,#1e3044,transparent)}
+/* ARCH BOX */
+.arch-box{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:24px;margin-bottom:8px}
+.arch-title{font-size:0.8rem;letter-spacing:.1em;text-transform:uppercase;color:#3b82f6;font-weight:700;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.arch-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.arch-node{flex:1;min-width:140px;background:#0d1b2a;border:1px solid #1e3044;border-radius:10px;padding:14px}
+.arch-node.blue{border-color:#3b82f6;background:rgba(59,130,246,0.07)}
+.arch-node.green{border-color:#10b981;background:rgba(16,185,129,0.07)}
+.arch-node.purple{border-color:#8b5cf6;background:rgba(139,92,246,0.07)}
+.arch-node.orange{border-color:#f59e0b;background:rgba(245,158,11,0.07)}
+.arch-node.cyan{border-color:#06b6d4;background:rgba(6,182,212,0.07)}
+.node-label{font-size:0.68rem;text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:6px}
+.arch-node.blue .node-label{color:#3b82f6}
+.arch-node.green .node-label{color:#10b981}
+.arch-node.purple .node-label{color:#8b5cf6}
+.arch-node.orange .node-label{color:#f59e0b}
+.arch-node.cyan .node-label{color:#06b6d4}
+.node-desc{font-size:0.78rem;color:#8ba4bf}
+.arch-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.arch-tag{padding:5px 12px;border-radius:6px;font-size:0.75rem;font-weight:600}
+.at-blue{background:rgba(59,130,246,0.15);color:#3b82f6;border:1px solid rgba(59,130,246,0.3)}
+.at-green{background:rgba(16,185,129,0.15);color:#10b981;border:1px solid rgba(16,185,129,0.3)}
+.at-purple{background:rgba(139,92,246,0.15);color:#8b5cf6;border:1px solid rgba(139,92,246,0.3)}
+.at-orange{background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)}
+.at-red{background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)}
+.at-cyan{background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)}
+/* CARDS */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-bottom:8px}
+.card{background:#0f1923;border:1px solid #1e3044;border-radius:12px;padding:20px;border-top:3px solid #3b82f6}
+.card.green{border-top-color:#10b981}
+.card.purple{border-top-color:#8b5cf6}
+.card.orange{border-top-color:#f59e0b}
+.card.red{border-top-color:#ef4444}
+.card.yellow{border-top-color:#eab308}
+.card.cyan{border-top-color:#06b6d4}
+.card-head{font-size:0.72rem;letter-spacing:.1em;text-transform:uppercase;color:#3b82f6;font-weight:700;margin-bottom:10px}
+.card.green .card-head{color:#10b981}
+.card.purple .card-head{color:#8b5cf6}
+.card.orange .card-head{color:#f59e0b}
+.card.red .card-head{color:#ef4444}
+.card.yellow .card-head{color:#eab308}
+.card.cyan .card-head{color:#06b6d4}
+.card-body{font-size:0.82rem;color:#9ab4cc}
+.card-body li{margin-bottom:6px;padding-left:14px;position:relative}
+.card-body li::before{content:'•';position:absolute;left:0;color:#3b82f6}
+.card.green .card-body li::before{color:#10b981}
+.card.purple .card-body li::before{color:#8b5cf6}
+.card.orange .card-body li::before{color:#f59e0b}
+.card.red .card-body li::before{color:#ef4444}
+.card.yellow .card-body li::before{color:#eab308}
+.card.cyan .card-body li::before{color:#06b6d4}
+.card-body strong{color:#c9d8e8}
+.card-body code{background:#0d1b2a;padding:1px 6px;border-radius:4px;font-size:0.78rem;color:#3b82f6;font-family:monospace}
+/* TABLE */
+.tbl-wrap{overflow-x:auto;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:0.82rem}
+th{background:#0f1923;color:#8ba4bf;font-weight:700;text-align:left;padding:10px 14px;border-bottom:2px solid #1e3044;white-space:nowrap}
+td{padding:9px 14px;border-bottom:1px solid #1a2d42;color:#9ab4cc;vertical-align:top}
+tr:hover td{background:rgba(255,255,255,0.02)}
+td strong{color:#c9d8e8}
+td code{background:#0d1b2a;padding:1px 5px;border-radius:3px;font-family:monospace;font-size:0.78rem;color:#3b82f6}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:0.72rem;font-weight:700}
+.bg{background:rgba(16,185,129,0.15);color:#10b981}
+.bb{background:rgba(59,130,246,0.15);color:#3b82f6}
+.bp{background:rgba(139,92,246,0.15);color:#8b5cf6}
+.bo{background:rgba(245,158,11,0.15);color:#f59e0b}
+.br{background:rgba(239,68,68,0.15);color:#ef4444}
+.bc{background:rgba(6,182,212,0.15);color:#06b6d4}
+/* TIPS */
+.tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:8px}
+.tip{background:#0f1923;border:1px solid #1a2d42;border-left:3px solid #3b82f6;border-radius:8px;padding:12px 16px;font-size:0.81rem;color:#9ab4cc}
+.tip strong{color:#3b82f6;display:block;margin-bottom:4px;font-size:0.75rem;text-transform:uppercase;letter-spacing:.06em}
+/* MNEMONICS */
+.mnemo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-bottom:8px}
+.mnemo{background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.2);border-radius:10px;padding:16px}
+.mnemo-word{font-size:1.4rem;font-weight:900;color:#3b82f6;letter-spacing:.06em;margin-bottom:6px}
+.mnemo-exp{font-size:0.79rem;color:#8ba4bf}
+.mnemo-exp span{color:#c9d8e8;font-weight:600}
+/* QUICK REF */
+.qref{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:8px}
+.qr{background:#0f1923;border:1px solid #1e3044;border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.qr-label{font-size:0.7rem;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;font-weight:600}
+.qr-val{font-size:0.88rem;color:#fff;font-weight:700}
+.qr-val span{color:#3b82f6}
+/* ROUTING FLOW */
+.flow{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:24px;margin-bottom:8px}
+.flow-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.flow-box{background:#0d1b2a;border:1px solid #2a3850;border-radius:8px;padding:8px 14px;font-size:0.8rem;font-weight:600;color:#c9d8e8;white-space:nowrap}
+.flow-box.blue{border-color:#3b82f6;color:#3b82f6;background:rgba(59,130,246,0.08)}
+.flow-box.green{border-color:#10b981;color:#10b981;background:rgba(16,185,129,0.08)}
+.flow-box.orange{border-color:#f59e0b;color:#f59e0b;background:rgba(245,158,11,0.08)}
+.flow-arrow{color:#8ba4bf;font-size:1rem}
+.flow-label{font-size:0.7rem;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;font-weight:700;margin-bottom:10px}
+/* TRIGGER TABLE */
+.trigger-tbl table{font-size:0.8rem}
+.trigger-tbl th:first-child{width:38%}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div style="display:flex;align-items:center;gap:16px">
+    <a href="index.html" class="btn-back">← Index</a>
+    <div class="hdr-left">
+      <span class="hdr-sup">Chapter 07 — Key Notes &amp; Study Reference</span>
+      <span class="hdr-title">Elastic Load Balancing (ELB)</span>
+      <span class="hdr-badge">⚖️ Domain 2 — Resilient Architectures (26%)</span>
+    </div>
+  </div>
+  <a href="chapter7.html" class="btn-test">Take Mock Test →</a>
+</div>
+
+<div class="page">
+
+  <!-- PILLS -->
+  <div class="pills">
+    <div class="pill"><b>4 types</b> ALB · NLB · GWLB · CLB (legacy)</div>
+    <div class="pill"><b>Managed</b> AWS handles upgrades, HA, capacity</div>
+    <div class="pill"><b>Multi-AZ</b> automatically distributes across AZs</div>
+    <div class="pill"><b>Health checks</b> removes unhealthy targets automatically</div>
+    <div class="pill"><b>ACM</b> free SSL/TLS certificates, auto-renewal</div>
+  </div>
+
+  <!-- ELB TYPES OVERVIEW -->
+  <div class="sec">ELB Types at a Glance</div>
+  <div class="arch-box">
+    <div class="arch-title">⚖️ ELB TYPE COMPARISON</div>
+    <div class="arch-row">
+      <div class="arch-node blue">
+        <div class="node-label">ALB — Layer 7</div>
+        <div class="node-desc">HTTP / HTTPS / WebSocket<br>Path + host + header routing<br>Lambda, ECS, EC2, IP targets<br>WAF + Cognito/OIDC auth</div>
+      </div>
+      <div class="arch-node green">
+        <div class="node-label">NLB — Layer 4</div>
+        <div class="node-desc">TCP / UDP / TLS<br>Millions RPS, ~100ms latency<br>Static IP per AZ (Elastic IP)<br>No security group</div>
+      </div>
+      <div class="arch-node purple">
+        <div class="node-label">GWLB — Layer 3</div>
+        <div class="node-desc">GENEVE protocol (port 6081)<br>Third-party appliances<br>Firewall, IDS/IPS, DPI<br>Transparent bump-in-wire</div>
+      </div>
+      <div class="arch-node orange">
+        <div class="node-label">CLB — Legacy</div>
+        <div class="node-desc">Layer 4 + basic Layer 7<br>No SNI (1 cert/listener)<br>No content routing<br>Use ALB or NLB instead</div>
+      </div>
+    </div>
+    <div class="arch-tags">
+      <span class="arch-tag at-blue">ALB: best for HTTP microservices, containers, serverless</span>
+      <span class="arch-tag at-green">NLB: best for TCP/UDP, static IPs, extreme throughput</span>
+      <span class="arch-tag at-purple">GWLB: best for network security appliances in traffic path</span>
+      <span class="arch-tag at-orange">CLB: avoid for new deployments — legacy only</span>
+    </div>
+  </div>
+
+  <!-- ALB ROUTING FLOW -->
+  <div class="sec">ALB Listener Rules — Routing Flow</div>
+  <div class="flow">
+    <div class="flow-label">Request evaluation order (lowest priority number first)</div>
+    <div class="flow-row">
+      <div class="flow-box blue">Client Request</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">ALB Listener (port 80/443)</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box blue">Rule 1 (priority 1)<br><small>IF path = /api/*</small></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box green">Target Group A<br><small>API servers</small></div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box" style="visibility:hidden">Client Request</div>
+      <div class="flow-arrow" style="visibility:hidden">→</div>
+      <div class="flow-box" style="visibility:hidden">ALB Listener</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box blue">Rule 2 (priority 2)<br><small>IF host = api.example.com</small></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box green">Target Group B<br><small>API v2 servers</small></div>
+    </div>
+    <div class="flow-row">
+      <div class="flow-box" style="visibility:hidden">placeholder</div>
+      <div class="flow-arrow" style="visibility:hidden">→</div>
+      <div class="flow-box" style="visibility:hidden">placeholder</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box orange">Default Rule<br><small>catch-all (evaluated last)</small></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box green">Target Group C<br><small>Web servers</small></div>
+    </div>
+    <div class="arch-tags" style="margin-top:14px">
+      <span class="arch-tag at-blue">Rule conditions: path, host header, HTTP method, query string, HTTP header, source IP</span>
+      <span class="arch-tag at-green">Rule actions: Forward, Redirect, Fixed Response, Authenticate (OIDC/Cognito)</span>
+      <span class="arch-tag at-orange">Default rule has no conditions — always matches, evaluated last</span>
+      <span class="arch-tag at-purple">Weighted forward: split traffic across multiple target groups (canary, A/B)</span>
+    </div>
+  </div>
+
+  <!-- CORE CONCEPTS -->
+  <div class="sec">Core Concepts</div>
+  <div class="cards">
+
+    <div class="card">
+      <div class="card-head">Target Groups</div>
+      <ul class="card-body">
+        <li>Logical grouping of targets registered with a load balancer</li>
+        <li><strong>Target types:</strong> EC2 instances, ECS tasks, Lambda, IP addresses</li>
+        <li>Each target group has its own <strong>health check</strong> settings</li>
+        <li><strong>Algorithms:</strong> round-robin (default), least outstanding requests</li>
+        <li>One target can be in <strong>multiple target groups</strong></li>
+        <li><strong>Deregistration delay:</strong> 0–3600s (default 300s) — drains in-flight requests</li>
+        <li><strong>Slow start:</strong> 30–900s warm-up period for new targets</li>
+      </ul>
+    </div>
+
+    <div class="card green">
+      <div class="card-head">Health Checks</div>
+      <ul class="card-body">
+        <li>ELB periodically sends requests to the <strong>health check path/port</strong></li>
+        <li>Protocols: HTTP, HTTPS, TCP (NLB), gRPC (ALB)</li>
+        <li><strong>Key settings:</strong> interval (default 30s), timeout (5s), healthy threshold (3), unhealthy threshold (3)</li>
+        <li>Unhealthy targets are <strong>removed from rotation</strong> — re-added when healthy</li>
+        <li>ELB does <strong>NOT terminate</strong> unhealthy instances — Auto Scaling does</li>
+        <li>HTTP 2xx or 3xx response = healthy; anything else = unhealthy</li>
+      </ul>
+    </div>
+
+    <div class="card purple">
+      <div class="card-head">Sticky Sessions</div>
+      <ul class="card-body">
+        <li>Binds a client to a <strong>specific target</strong> using a cookie</li>
+        <li>ALB cookie: <code>AWSALB</code>; CLB cookie: <code>AWSELB</code></li>
+        <li>Duration: <strong>1 second – 7 days</strong></li>
+        <li>Also supports <strong>application-based cookies</strong> (custom name)</li>
+        <li>Can cause <strong>uneven load distribution</strong></li>
+        <li>Better long-term: store sessions in <strong>ElastiCache or DynamoDB</strong></li>
+        <li>Not supported on weighted target groups</li>
+      </ul>
+    </div>
+
+    <div class="card orange">
+      <div class="card-head">Cross-Zone Load Balancing</div>
+      <ul class="card-body">
+        <li>Distributes requests evenly across <strong>ALL targets in ALL AZs</strong></li>
+        <li><strong>ALB:</strong> always enabled, no inter-AZ data transfer charge</li>
+        <li><strong>NLB &amp; GWLB:</strong> disabled by default, inter-AZ charge applies when enabled</li>
+        <li><strong>CLB:</strong> disabled by default, no extra charge when enabled</li>
+        <li>Without cross-zone: each AZ node only distributes to its own AZ targets</li>
+        <li>Essential when AZs have unequal numbers of targets</li>
+      </ul>
+    </div>
+
+    <div class="card red">
+      <div class="card-head">SSL/TLS &amp; SNI</div>
+      <ul class="card-body">
+        <li>ALB terminates SSL — decrypts traffic, forwards HTTP to targets</li>
+        <li>NLB: <strong>TLS listener</strong> (terminates at NLB) or <strong>TCP passthrough</strong> (end-to-end encryption)</li>
+        <li><strong>ACM (AWS Certificate Manager)</strong>: free certs, auto-renewed, integrates natively</li>
+        <li><strong>SNI:</strong> multiple SSL certs per listener (up to 25 default) — TLS extension allowing per-domain cert selection</li>
+        <li>ALB + NLB support SNI; <strong>CLB does NOT</strong> (one cert per listener)</li>
+        <li>SSL policy: choose TLS version and cipher suites for compliance</li>
+      </ul>
+    </div>
+
+    <div class="card yellow">
+      <div class="card-head">Security Groups</div>
+      <ul class="card-body">
+        <li><strong>ALB:</strong> has a security group — configure inbound from internet (0.0.0.0/0)</li>
+        <li><strong>NLB:</strong> <span style="color:#ef4444;font-weight:700">NO security group</span> — traffic control via target SGs or NACLs</li>
+        <li>Best practice: EC2 SG allows inbound from <strong>ALB security group</strong> (not CIDR)</li>
+        <li>For NLB: EC2 SG must allow traffic from <strong>client IPs or NLB node subnet CIDR</strong></li>
+        <li>This is a common exam trap — remember NLB has no SG</li>
+      </ul>
+    </div>
+
+    <div class="card cyan">
+      <div class="card-head">Client IP &amp; Headers</div>
+      <ul class="card-body">
+        <li>ALB adds <code>X-Forwarded-For</code>: original client IP</li>
+        <li>ALB adds <code>X-Forwarded-Port</code>: original client port</li>
+        <li>ALB adds <code>X-Forwarded-Proto</code>: http or https</li>
+        <li>NLB (instance target): <strong>preserves client IP</strong> natively at Layer 4</li>
+        <li>NLB (IP target): must enable <strong>Client IP Preservation</strong> on target group</li>
+        <li><strong>Proxy Protocol v2</strong>: NLB/CLB option — prepends connection metadata to target</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-head">ALB Advanced Features</div>
+      <ul class="card-body">
+        <li><strong>Redirect:</strong> HTTP→HTTPS (301/302), path/host redirect without app changes</li>
+        <li><strong>Fixed Response:</strong> return custom HTTP response (e.g., 403 Forbidden) directly from ALB</li>
+        <li><strong>Lambda targets:</strong> invoke Lambda for specific paths — payload ≤ 1 MB</li>
+        <li><strong>Authentication:</strong> authenticate-cognito or authenticate-oidc listener action</li>
+        <li><strong>Weighted Target Groups:</strong> 0–999 weight per group for canary/A-B deployments</li>
+        <li><strong>WAF integration:</strong> attach AWS WAF for SQL injection, XSS, rate limiting</li>
+        <li><strong>Request Tracing:</strong> <code>X-Amzn-Trace-Id</code> header for X-Ray distributed tracing</li>
+      </ul>
+    </div>
+
+    <div class="card green">
+      <div class="card-head">NLB Key Features</div>
+      <ul class="card-body">
+        <li>Millions of requests per second — ultra-high throughput</li>
+        <li><strong>Static Elastic IP</strong> per AZ — essential for firewall allowlisting</li>
+        <li>Preserves source IP address to targets (instance target type)</li>
+        <li>Supports <strong>TCP, UDP, TLS, TCP_UDP</strong> listeners</li>
+        <li>NLB target types: EC2, IP address, ALB (NLB → ALB chaining)</li>
+        <li><strong>PrivateLink:</strong> expose NLB-backed service to consumers privately via VPC Endpoint</li>
+        <li>No security group; idle timeout: 350s TCP / 120s UDP (not configurable)</li>
+      </ul>
+    </div>
+
+    <div class="card purple">
+      <div class="card-head">GWLB &amp; Network Appliances</div>
+      <ul class="card-body">
+        <li>Operates at <strong>Layer 3</strong> — transparent to traffic flows</li>
+        <li>Uses <strong>GENEVE protocol</strong> (port 6081) to encapsulate traffic</li>
+        <li>Traffic flows: Internet → <strong>GWLB Endpoint</strong> → GWLB → Appliance → GWLB → destination</li>
+        <li>Use for: <strong>firewalls, IDS/IPS, deep packet inspection</strong></li>
+        <li>Scale appliances horizontally with GWLB target group</li>
+        <li>GWLB Endpoint in consumer VPC, GWLB + appliances in separate security VPC</li>
+      </ul>
+    </div>
+
+    <div class="card orange">
+      <div class="card-head">ECS &amp; ELB Integration</div>
+      <ul class="card-body">
+        <li>ALB preferred for ECS — supports dynamic port mapping</li>
+        <li>ECS registers containers with target group at <strong>dynamic host port</strong></li>
+        <li>EC2 instance SG: allow inbound from ALB SG on <strong>ephemeral port range</strong> (1024–65535)</li>
+        <li>Fargate tasks: each task gets its own ENI — register by IP in target group</li>
+        <li>ECS Service auto-registers/deregisters tasks with ALB on start/stop</li>
+        <li>One ALB can serve multiple ECS services via multiple target groups</li>
+      </ul>
+    </div>
+
+    <div class="card red">
+      <div class="card-head">Access Logs &amp; Monitoring</div>
+      <ul class="card-body">
+        <li><strong>Access Logs:</strong> stored in S3, captured every 5 or 60 minutes (disabled by default)</li>
+        <li>Contains: timestamp, client IP, request, latency, response code, target</li>
+        <li><strong>Request Tracing:</strong> <code>X-Amzn-Trace-Id</code> — correlates with X-Ray traces</li>
+        <li><strong>CloudWatch Metrics:</strong> RequestCount, TargetResponseTime, HealthyHostCount, HTTP 5XX count</li>
+        <li><strong>ALB error codes:</strong> 502 Bad Gateway (target error), 503 Service Unavailable (no healthy target), 504 Gateway Timeout (idle timeout exceeded)</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- ALB vs NLB vs GWLB FULL COMPARISON -->
+  <div class="sec">Full ELB Type Comparison</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>Feature</th>
+        <th>ALB</th>
+        <th>NLB</th>
+        <th>GWLB</th>
+        <th>CLB</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><strong>OSI Layer</strong></td><td>7 (HTTP)</td><td>4 (TCP/UDP)</td><td>3 (Network)</td><td>4 + basic 7</td></tr>
+        <tr><td><strong>Protocol</strong></td><td>HTTP, HTTPS, WebSocket</td><td>TCP, UDP, TLS</td><td>GENEVE (6081)</td><td>HTTP, HTTPS, TCP, SSL</td></tr>
+        <tr><td><strong>Static IP</strong></td><td><span class="badge br">No</span></td><td><span class="badge bg">Yes (EIP/AZ)</span></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td></tr>
+        <tr><td><strong>Security Group</strong></td><td><span class="badge bg">Yes</span></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td><td><span class="badge bg">Yes</span></td></tr>
+        <tr><td><strong>Content routing</strong></td><td><span class="badge bg">Yes (path/host/header)</span></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td></tr>
+        <tr><td><strong>Lambda target</strong></td><td><span class="badge bg">Yes</span></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td></tr>
+        <tr><td><strong>SNI (multi-cert)</strong></td><td><span class="badge bg">Yes</span></td><td><span class="badge bg">Yes</span></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td></tr>
+        <tr><td><strong>WAF</strong></td><td><span class="badge bg">Yes</span></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td></tr>
+        <tr><td><strong>Client IP preserve</strong></td><td>X-Forwarded-For header</td><td>Native (instance target)</td><td>Native</td><td>X-Forwarded-For / Proxy</td></tr>
+        <tr><td><strong>Cross-zone LB</strong></td><td>Always on (free)</td><td>Off by default (charged)</td><td>Off by default (charged)</td><td>Off by default (free)</td></tr>
+        <tr><td><strong>Use case</strong></td><td>Web apps, microservices, serverless</td><td>Gaming, IoT, financial, static IP</td><td>Firewall, IDS/IPS appliances</td><td>Legacy migration only</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- LISTENER RULES ACTIONS -->
+  <div class="sec">ALB Listener Rule Actions &amp; Conditions</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Category</th><th>Options</th><th>Example</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Conditions</strong></td><td>Path pattern, Host header, HTTP method, HTTP header, Query string, Source IP</td><td><code>path-pattern: /api/*</code></td></tr>
+        <tr><td><strong>Forward</strong></td><td>Route to target group(s) with optional weights</td><td>90% → v1 TG, 10% → v2 TG</td></tr>
+        <tr><td><strong>Redirect</strong></td><td>HTTP→HTTPS, change path/host/query string, 301 or 302</td><td>Port 80 → Port 443 (301)</td></tr>
+        <tr><td><strong>Fixed Response</strong></td><td>Custom HTTP response code + body</td><td>Return 403 for /admin/*</td></tr>
+        <tr><td><strong>Authenticate</strong></td><td>authenticate-cognito or authenticate-oidc</td><td>Require Cognito login before forwarding</td></tr>
+        <tr><td><strong>Priority</strong></td><td>1–50000; lowest evaluated first; default rule last</td><td>Rule priority 1 beats priority 100</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- CROSS-ZONE LOAD BALANCING DETAIL -->
+  <div class="sec">Cross-Zone Load Balancing — Charges &amp; Defaults</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>ELB Type</th><th>Default State</th><th>Inter-AZ Data Transfer Charge</th><th>Can be Disabled?</th></tr></thead>
+      <tbody>
+        <tr><td><strong>ALB</strong></td><td><span class="badge bg">Always Enabled</span></td><td><span class="badge bg">No charge</span></td><td><span class="badge br">No</span></td></tr>
+        <tr><td><strong>NLB</strong></td><td><span class="badge br">Disabled</span></td><td><span class="badge bo">Yes — charged when enabled</span></td><td><span class="badge bg">Yes</span></td></tr>
+        <tr><td><strong>GWLB</strong></td><td><span class="badge br">Disabled</span></td><td><span class="badge bo">Yes — charged when enabled</span></td><td><span class="badge bg">Yes</span></td></tr>
+        <tr><td><strong>CLB</strong></td><td><span class="badge br">Disabled</span></td><td><span class="badge bg">No charge</span></td><td><span class="badge bg">Yes</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- EXAM TIPS -->
+  <div class="sec">Exam Tips</div>
+  <div class="tips">
+    <div class="tip"><strong>ALB = Layer 7 only</strong> ALB only handles HTTP, HTTPS, WebSocket. For TCP/UDP traffic, use NLB. For mixed protocol requirements, NLB alone supports all.</div>
+    <div class="tip"><strong>NLB has no SG</strong> NLB does not have a security group. Targets must allow traffic from client IPs (instance target preserves source IP) or NLB subnet CIDRs.</div>
+    <div class="tip"><strong>Static IP = NLB</strong> ALB IPs change — always use the DNS name. NLB supports one Elastic IP per AZ. For ALB + static IP: NLB in front of ALB.</div>
+    <div class="tip"><strong>SNI = multi-cert per listener</strong> SNI allows up to 25 SSL certs per listener (ALB/NLB). CLB supports only ONE cert per listener — no SNI support.</div>
+    <div class="tip"><strong>Cross-zone: ALB free, NLB charged</strong> Cross-zone load balancing is always on and free for ALB. For NLB/GWLB it's off by default and incurs inter-AZ data transfer fees when enabled.</div>
+    <div class="tip"><strong>ELB health checks ≠ Auto Scaling</strong> ELB removes unhealthy targets from rotation. Only Auto Scaling terminates unhealthy EC2 instances — ELB alone does not terminate instances.</div>
+    <div class="tip"><strong>Deregistration Delay = Connection Draining</strong> Same feature, different names — Deregistration Delay (ALB/NLB) = Connection Draining (CLB). Allows in-flight requests to complete. Default 300s, range 0–3600s.</div>
+    <div class="tip"><strong>GWLB = firewall appliances</strong> Whenever the exam mentions third-party firewall, IDS/IPS, or deep packet inspection deployed in AWS, the answer involves Gateway Load Balancer.</div>
+    <div class="tip"><strong>ALB + Lambda</strong> ALB can invoke Lambda as a target — the request body must be ≤ 1 MB. NLB does not support Lambda targets.</div>
+    <div class="tip"><strong>X-Forwarded-For = ALB client IP</strong> ALB terminates connections so targets see the ALB IP. Read X-Forwarded-For header for real client IP. NLB preserves client IP natively (no header needed for instance targets).</div>
+    <div class="tip"><strong>Slow Start = warm-up</strong> Slow Start gradually increases a new target's traffic share over 30–900 seconds. Prevents cold-start overload for JVM, cache-dependent apps.</div>
+    <div class="tip"><strong>PrivateLink = NLB backed</strong> VPC Endpoint Service (PrivateLink) requires an NLB as the backend. ALB cannot back a PrivateLink endpoint service directly.</div>
+  </div>
+
+  <!-- MNEMONICS -->
+  <div class="sec">Mnemonics</div>
+  <div class="mnemo-grid">
+    <div class="mnemo">
+      <div class="mnemo-word">LANG</div>
+      <div class="mnemo-exp">
+        <span>L</span>ayer 7 = ALB (HTTP)<br>
+        <span>A</span>LB only has WAF &amp; Lambda targets<br>
+        <span>N</span>LB = Layer 4, No SG, static iP<br>
+        <span>G</span>WLB = Gateway appliances (GENEVE)
+      </div>
+    </div>
+    <div class="mnemo">
+      <div class="mnemo-word">SNAC</div>
+      <div class="mnemo-exp">
+        <span>S</span>NI = multiple certs per listener<br>
+        <span>N</span>LB has No security group<br>
+        <span>A</span>LB cross-zone is Always on (free)<br>
+        <span>C</span>LB = Classic (legacy, avoid)
+      </div>
+    </div>
+    <div class="mnemo">
+      <div class="mnemo-word">DRIP</div>
+      <div class="mnemo-exp">
+        <span>D</span>eregistration delay = Connection Draining<br>
+        <span>R</span>edirect HTTP→HTTPS natively on ALB<br>
+        <span>I</span>P preserved by NLB (not ALB)<br>
+        <span>P</span>rivateLink requires NLB backend
+      </div>
+    </div>
+    <div class="mnemo">
+      <div class="mnemo-word">WASH</div>
+      <div class="mnemo-exp">
+        <span>W</span>AF attaches to ALB (not NLB)<br>
+        <span>A</span>CM = free SSL, auto-renewed<br>
+        <span>S</span>tatic IP = NLB only (EIP per AZ)<br>
+        <span>H</span>eader routing (host/path) = ALB only
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK REFERENCE -->
+  <div class="sec">Quick Reference Values</div>
+  <div class="qref">
+    <div class="qr"><span class="qr-label">Deregistration delay range</span><span class="qr-val"><span>0</span> – <span>3600</span> seconds</span></div>
+    <div class="qr"><span class="qr-label">Deregistration delay default</span><span class="qr-val"><span>300</span> seconds</span></div>
+    <div class="qr"><span class="qr-label">Sticky session duration</span><span class="qr-val"><span>1s</span> – <span>7 days</span></span></div>
+    <div class="qr"><span class="qr-label">Slow start range</span><span class="qr-val"><span>30</span> – <span>900</span> seconds</span></div>
+    <div class="qr"><span class="qr-label">SNI certs per listener (default)</span><span class="qr-val"><span>25</span> certs</span></div>
+    <div class="qr"><span class="qr-label">ALB idle timeout default</span><span class="qr-val"><span>60</span> seconds</span></div>
+    <div class="qr"><span class="qr-label">ALB idle timeout max</span><span class="qr-val"><span>4000</span> seconds</span></div>
+    <div class="qr"><span class="qr-label">NLB TCP idle timeout</span><span class="qr-val"><span>350</span> s (fixed)</span></div>
+    <div class="qr"><span class="qr-label">NLB UDP idle timeout</span><span class="qr-val"><span>120</span> s (fixed)</span></div>
+    <div class="qr"><span class="qr-label">GWLB protocol port</span><span class="qr-val">GENEVE <span>6081</span></span></div>
+    <div class="qr"><span class="qr-label">Lambda target payload max</span><span class="qr-val"><span>1</span> MB</span></div>
+    <div class="qr"><span class="qr-label">ALB listener rule priority</span><span class="qr-val"><span>1</span> – <span>50000</span></span></div>
+    <div class="qr"><span class="qr-label">Weighted TG weight range</span><span class="qr-val"><span>0</span> – <span>999</span></span></div>
+    <div class="qr"><span class="qr-label">Health check healthy threshold</span><span class="qr-val"><span>3</span> consecutive (default)</span></div>
+    <div class="qr"><span class="qr-label">Access logs frequency</span><span class="qr-val">every <span>5</span> or <span>60</span> min</span></div>
+    <div class="qr"><span class="qr-label">NLB static IPs</span><span class="qr-val"><span>1</span> EIP per AZ</span></div>
+  </div>
+
+  <!-- TRIGGER WORDS -->
+  <div class="sec">Exam Trigger Words</div>
+  <div class="trigger-tbl tbl-wrap">
+    <table>
+      <thead><tr><th>Trigger phrase</th><th>Answer / service</th></tr></thead>
+      <tbody>
+        <tr><td>"HTTP path-based or host-based routing"</td><td><strong>ALB with listener rules</strong></td></tr>
+        <tr><td>"Static IP / Elastic IP for load balancer"</td><td><strong>NLB (one EIP per AZ)</strong></td></tr>
+        <tr><td>"Static IP + HTTP content routing"</td><td><strong>NLB → ALB (NLB in front of ALB)</strong></td></tr>
+        <tr><td>"Third-party firewall / IDS / IPS in AWS"</td><td><strong>Gateway Load Balancer (GWLB)</strong></td></tr>
+        <tr><td>"User session lost when routed to different server"</td><td><strong>ALB Sticky Sessions</strong></td></tr>
+        <tr><td>"A/B testing or canary deployment via ELB"</td><td><strong>ALB Weighted Target Groups</strong></td></tr>
+        <tr><td>"In-flight requests completing on deregister"</td><td><strong>Deregistration Delay / Connection Draining</strong></td></tr>
+        <tr><td>"Multiple SSL certs on one listener"</td><td><strong>SNI on ALB or NLB</strong></td></tr>
+        <tr><td>"Auto-renew SSL cert at no cost"</td><td><strong>AWS Certificate Manager (ACM)</strong></td></tr>
+        <tr><td>"Authenticate users before hitting backend"</td><td><strong>ALB authenticate-oidc / authenticate-cognito action</strong></td></tr>
+        <tr><td>"SQL injection / XSS protection at LB layer"</td><td><strong>AWS WAF on ALB</strong></td></tr>
+        <tr><td>"Private service exposure to other VPCs"</td><td><strong>AWS PrivateLink (NLB-backed)</strong></td></tr>
+        <tr><td>"Lambda backend for specific URL path"</td><td><strong>ALB Lambda target group</strong></td></tr>
+        <tr><td>"Real client IP behind ALB"</td><td><strong>X-Forwarded-For header</strong></td></tr>
+        <tr><td>"Distributed tracing through load balancer"</td><td><strong>ALB Request Tracing (X-Amzn-Trace-Id) + X-Ray</strong></td></tr>
+        <tr><td>"New target needs warm-up before full traffic"</td><td><strong>ALB Slow Start mode (30–900s)</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>

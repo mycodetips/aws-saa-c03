@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mock Test: Amazon VPC & Networking — AWS SAA-C03</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #f0f4f8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+  header { background: #0f1923; color: #fff; padding: 14px 32px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; position: sticky; top: 0; z-index: 100; border-bottom: 3px solid #ef4444; }
+  .back-btn { background: #FF9900; color: #000; padding: 8px 16px; border-radius: 7px; text-decoration: none; font-weight: 700; font-size: 0.82rem; white-space: nowrap; }
+  .back-btn:hover { background: #e68a00; }
+  .hinfo { flex: 1; min-width: 200px; }
+  .hinfo .cnum { font-size: 0.7rem; color: #8ba4bf; letter-spacing: 1px; text-transform: uppercase; }
+  .hinfo h1 { font-size: 1.1rem; font-weight: 800; margin-top: 2px; }
+  .hinfo .domain { display: inline-block; margin-top: 4px; background: rgba(239,68,68,0.15); color: #f87171; padding: 2px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 600; border: 1px solid rgba(239,68,68,0.4); }
+  .timer-box { background: #1a2840; border: 2px solid #ef4444; border-radius: 10px; padding: 8px 18px; text-align: center; min-width: 90px; }
+  .timer-label { font-size: 0.65rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 0.5px; }
+  .timer-val { font-size: 1.4rem; font-weight: 800; color: #FF9900; font-variant-numeric: tabular-nums; }
+  .timer-val.warn { color: #ef4444; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  .q-counter-hdr { background: #1a2840; border-radius: 10px; padding: 8px 18px; text-align: center; }
+  .q-counter-hdr .qch-num { font-size: 1.2rem; font-weight: 800; color: #FF9900; }
+  .q-counter-hdr .qch-lbl { font-size: 0.65rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .progress-wrap { background: #0f1923; padding: 0 32px 12px; }
+  .progress-bar-bg { background: #1a2840; border-radius: 10px; height: 6px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #FF9900); border-radius: 10px; transition: width 0.3s ease; }
+  .progress-info { display: flex; justify-content: space-between; margin-top: 5px; font-size: 0.72rem; color: #4a6880; }
+
+  .qmap-wrap { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 10px 32px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .qmap-label { font-size: 0.72rem; color: #6b7280; font-weight: 600; margin-right: 4px; white-space: nowrap; }
+  #qmap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .qmap-btn { width: 30px; height: 30px; border-radius: 6px; border: 2px solid #e5e7eb; background: #f9fafb; color: #6b7280; font-size: 0.72rem; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .qmap-btn:hover { border-color: #ef4444; color: #ef4444; }
+  .qmap-btn.current { border-color: #ef4444; background: #ef4444; color: #fff; }
+  .qmap-btn.answered { border-color: #3b82f6; background: #eff6ff; color: #1d4ed8; }
+  .qmap-btn.flagged { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
+  .qmap-btn.answered.flagged { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
+
+  #quiz-screen main { max-width: 820px; margin: 28px auto; padding: 0 20px 80px; }
+  .qcard { background: #fff; border-radius: 14px; padding: 28px 30px; box-shadow: 0 2px 14px rgba(0,0,0,0.07); border-left: 4px solid #ef4444; }
+  .qcard-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .qnum-badge { font-size: 0.72rem; font-weight: 800; color: #ef4444; text-transform: uppercase; letter-spacing: 1px; }
+  .qtype-badge { font-size: 0.68rem; padding: 3px 10px; border-radius: 12px; font-weight: 700; }
+  .scenario { background: #e0f2fe; color: #0369a1; }
+  .knowledge { background: #dcfce7; color: #166534; }
+  .flag-btn { background: none; border: 2px solid #e5e7eb; border-radius: 8px; padding: 4px 10px; font-size: 0.72rem; cursor: pointer; color: #6b7280; font-weight: 600; transition: all 0.15s; display: flex; align-items: center; gap: 5px; }
+  .flag-btn.flagged { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
+  .qtext { font-size: 1.02rem; font-weight: 600; color: #1a2840; line-height: 1.68; margin-bottom: 22px; }
+  .opts { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .opt-label { display: flex; align-items: flex-start; gap: 12px; padding: 12px 15px; border-radius: 10px; border: 2px solid #e5e7eb; background: #fafafa; cursor: pointer; transition: all 0.15s; }
+  .opt-label:hover { border-color: #ef4444; background: #fff5f5; }
+  .opt-label.selected { border-color: #3b82f6; background: #eff6ff; }
+  .opt-label input[type="radio"] { display: none; }
+  .opt-letter { min-width: 26px; height: 26px; border-radius: 50%; border: 2px solid #d1d5db; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; color: #6b7280; background: #fff; flex-shrink: 0; margin-top: 1px; transition: all 0.15s; }
+  .opt-label.selected .opt-letter { border-color: #3b82f6; background: #3b82f6; color: #fff; }
+  .opt-text { font-size: 0.93rem; line-height: 1.55; color: #374151; }
+  .opt-label.correct-ans { border-color: #22c55e !important; background: #f0fdf4 !important; }
+  .opt-label.correct-ans .opt-letter { border-color: #22c55e !important; background: #22c55e !important; color: #fff !important; }
+  .opt-label.correct-ans .opt-text { color: #15803d !important; font-weight: 500; }
+  .opt-label.wrong-sel { border-color: #ef4444 !important; background: #fef2f2 !important; }
+  .opt-label.wrong-sel .opt-letter { border-color: #ef4444 !important; background: #ef4444 !important; color: #fff !important; }
+  .opt-label.wrong-sel .opt-text { color: #b91c1c !important; }
+  .exp-box { margin-top: 18px; padding: 13px 16px; background: #eff6ff; border-left: 4px solid #3b82f6; border-radius: 0 8px 8px 0; display: none; }
+  .exp-box.show { display: block; }
+  .explbl { font-size: 0.7rem; font-weight: 700; color: #1d4ed8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+  .exp-box p { font-size: 0.88rem; color: #1e40af; line-height: 1.6; }
+
+  .qnav { display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-top: 22px; flex-wrap: wrap; }
+  .nav-btn { padding: 11px 22px; border-radius: 10px; font-weight: 700; font-size: 0.88rem; cursor: pointer; border: none; transition: all 0.18s; }
+  .nav-prev { background: #1a2840; color: #fff; }
+  .nav-prev:hover { background: #243655; }
+  .nav-prev:disabled { opacity: 0.3; cursor: not-allowed; }
+  .nav-next { background: #3b82f6; color: #fff; }
+  .nav-next:hover { background: #2563eb; }
+  .nav-submit { background: #22c55e; color: #fff; padding: 11px 28px; }
+  .nav-submit:hover { background: #16a34a; }
+
+  #results-screen { display: none; }
+  #results-screen main { max-width: 860px; margin: 0 auto; padding: 30px 20px 80px; }
+  .score-card { background: linear-gradient(135deg, #0f1923 0%, #1a2840 100%); border-radius: 16px; padding: 36px; text-align: center; border: 2px solid #FF9900; margin-bottom: 30px; }
+  .score-title { font-size: 0.9rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 14px; }
+  .score-num { font-size: 4rem; font-weight: 900; color: #FF9900; line-height: 1; }
+  .score-denom { font-size: 1.8rem; color: #4a6880; }
+  .score-pct { font-size: 1.3rem; color: #8ba4bf; margin-top: 6px; }
+  .score-badge { display: inline-block; margin-top: 14px; padding: 6px 20px; border-radius: 20px; font-size: 0.95rem; font-weight: 800; letter-spacing: 1px; }
+  .score-badge.pass { background: #22c55e; color: #fff; }
+  .score-badge.fail { background: #ef4444; color: #fff; }
+  .stats-row { display: flex; gap: 16px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+  .rstat { background: #0f1923; padding: 12px 20px; border-radius: 10px; border: 1px solid #2a3850; text-align: center; min-width: 100px; }
+  .rstat-num { font-size: 1.5rem; font-weight: 800; }
+  .rstat-lbl { font-size: 0.68rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+  .rstat-num.green { color: #22c55e; }
+  .rstat-num.red { color: #ef4444; }
+  .rstat-num.amber { color: #f59e0b; }
+  .review-header { font-size: 1rem; font-weight: 800; color: #1a2840; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 2px solid #e5e7eb; }
+  .review-filter { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .rfbtn { padding: 6px 14px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: 2px solid; transition: all 0.15s; background: #fff; }
+  .rfbtn.all { border-color: #6b7280; color: #6b7280; }
+  .rfbtn.all.active { background: #6b7280; color: #fff; }
+  .rfbtn.correct { border-color: #22c55e; color: #22c55e; }
+  .rfbtn.correct.active { background: #22c55e; color: #fff; }
+  .rfbtn.wrong { border-color: #ef4444; color: #ef4444; }
+  .rfbtn.wrong.active { background: #ef4444; color: #fff; }
+  .rcard { background: #fff; border-radius: 12px; padding: 22px 24px; margin-bottom: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+  .rcard.correct { border-left: 4px solid #22c55e; }
+  .rcard.wrong { border-left: 4px solid #ef4444; }
+  .rcard .rq-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .rcard .rq-num { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+  .rcard.correct .rq-num { color: #22c55e; }
+  .rcard.wrong .rq-num { color: #ef4444; }
+  .rcard .rq-text { font-size: 0.92rem; font-weight: 600; color: #1a2840; line-height: 1.6; margin-bottom: 12px; }
+  .answer-rows { display: flex; flex-direction: column; gap: 6px; }
+  .ans-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border-radius: 8px; font-size: 0.87rem; }
+  .ans-row.correct-ans { background: #f0fdf4; border: 1px solid #22c55e; color: #15803d; }
+  .ans-row.wrong-sel { background: #fef2f2; border: 1px solid #ef4444; color: #b91c1c; }
+  .ans-row.neutral { background: #f9fafb; border: 1px solid #e5e7eb; color: #6b7280; }
+  .ans-letter { font-weight: 800; min-width: 20px; flex-shrink: 0; }
+  .rexp { margin-top: 12px; padding: 10px 14px; background: #eff6ff; border-left: 3px solid #3b82f6; border-radius: 0 6px 6px 0; font-size: 0.84rem; color: #1e40af; line-height: 1.6; }
+  .retake-btn { display: block; margin: 28px auto 0; background: #FF9900; color: #000; border: none; padding: 13px 32px; border-radius: 12px; font-size: 0.95rem; font-weight: 800; cursor: pointer; }
+  .retake-btn:hover { background: #e68a00; }
+  @media(max-width:600px){ header{padding:12px 16px;} .progress-wrap,.qmap-wrap{padding-left:16px;padding-right:16px;} #quiz-screen main{padding:0 12px 60px;} .qcard{padding:18px;} }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="index.html" class="back-btn">← Index</a>
+  <div class="hinfo">
+    <div class="cnum">Chapter 04 — Mock Test</div>
+    <h1>Amazon VPC &amp; Networking</h1>
+    <span class="domain">Domain 1 — Secure Architectures (30%)</span>
+  </div>
+  <div class="q-counter-hdr">
+    <div class="qch-num" id="hdr-counter">1 / 28</div>
+    <div class="qch-lbl">Question</div>
+  </div>
+  <div class="timer-box">
+    <div class="timer-label">Time Left</div>
+    <div class="timer-val" id="timer">35:00</div>
+  </div>
+</header>
+
+<div id="quiz-screen">
+  <div class="progress-wrap">
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill" style="width:3.6%"></div></div>
+    <div class="progress-info"><span id="progress-answered">0 answered</span><span id="progress-flagged">0 flagged</span></div>
+  </div>
+  <div class="qmap-wrap">
+    <span class="qmap-label">Jump to:</span>
+    <div id="qmap"></div>
+  </div>
+  <main>
+    <div class="qcard">
+      <div class="qcard-top">
+        <span class="qnum-badge" id="q-num-badge">Question 1 of 28</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="qtype-badge scenario" id="q-type-badge">Scenario</span>
+          <button class="flag-btn" id="flag-btn" onclick="toggleFlag()">🚩 Flag</button>
+        </div>
+      </div>
+      <p class="qtext" id="q-text"></p>
+      <ul class="opts" id="q-opts"></ul>
+      <div class="exp-box" id="exp-box"><div class="explbl">Explanation</div><p id="exp-text"></p></div>
+    </div>
+    <div class="qnav">
+      <button class="nav-btn nav-prev" id="btn-prev" onclick="navigate(-1)" disabled>← Previous</button>
+      <button class="nav-btn nav-submit" onclick="submitTest()">Submit Test</button>
+      <button class="nav-btn nav-next" id="btn-next" onclick="navigate(1)">Next →</button>
+    </div>
+  </main>
+</div>
+
+<div id="results-screen">
+  <main>
+    <div class="score-card">
+      <div class="score-title">Mock Test Complete — Amazon VPC &amp; Networking</div>
+      <div><span class="score-num" id="res-score">0</span><span class="score-denom"> / <span id="res-total">28</span></span></div>
+      <div class="score-pct" id="res-pct">0%</div>
+      <div class="score-badge" id="res-badge">–</div>
+      <div class="stats-row">
+        <div class="rstat"><div class="rstat-num green" id="res-correct">0</div><div class="rstat-lbl">Correct</div></div>
+        <div class="rstat"><div class="rstat-num red" id="res-wrong">0</div><div class="rstat-lbl">Incorrect</div></div>
+        <div class="rstat"><div class="rstat-num amber" id="res-flagged">0</div><div class="rstat-lbl">Flagged</div></div>
+        <div class="rstat"><div class="rstat-num" id="res-time" style="color:#4da6ff">–</div><div class="rstat-lbl">Time Taken</div></div>
+      </div>
+    </div>
+    <div class="review-header">Question Review</div>
+    <div class="review-filter">
+      <button class="rfbtn all active" onclick="filterReview('all',this)">All (28)</button>
+      <button class="rfbtn correct" onclick="filterReview('correct',this)">✓ Correct</button>
+      <button class="rfbtn wrong" onclick="filterReview('wrong',this)">✗ Incorrect</button>
+    </div>
+    <div id="review-list"></div>
+    <button class="retake-btn" onclick="retakeTest()">↺ Retake Test</button>
+  </main>
+</div>
+
+<script>
+const questions = [
+  {
+    type: "knowledge",
+    text: "What technically makes a VPC subnet 'public' and allows its instances to send and receive traffic from the internet?",
+    options: [
+      "The subnet has a CIDR block from the 192.168.0.0/16 range, which AWS designates as public.",
+      "The subnet is automatically created in the default VPC and cannot be private.",
+      "The subnet's associated route table has a route for 0.0.0.0/0 (all traffic) pointing to an Internet Gateway (IGW), AND instances have a public or Elastic IP address.",
+      "The subnet has 'public' in its Name tag — AWS uses this tag to enable internet routing."
+    ],
+    answer: 2,
+    explanation: "A subnet is public when two conditions are met: (1) Its route table has a route 0.0.0.0/0 → igw-xxxxx (Internet Gateway). (2) Instances inside have a public IPv4 or Elastic IP address. If either is missing, the instance cannot communicate with the internet. A private subnet's route table sends 0.0.0.0/0 → nat-xxxxx (NAT Gateway) for outbound-only access. The default VPC comes with a public subnet and IGW already configured."
+  },
+  {
+    type: "scenario",
+    text: "Application servers in a private subnet must download OS patches from the internet but must NOT be directly reachable from the internet. Which architecture enables this one-way outbound internet access?",
+    options: [
+      "Attach an Internet Gateway directly to the private subnet's route table.",
+      "Deploy a NAT Gateway in a public subnet; update the private subnet's route table so 0.0.0.0/0 points to the NAT Gateway.",
+      "Assign Elastic IP addresses to each EC2 instance in the private subnet.",
+      "Create a VPC Peering connection to another VPC that has an Internet Gateway."
+    ],
+    answer: 1,
+    explanation: "NAT (Network Address Translation) Gateway: placed in a PUBLIC subnet, has an Elastic IP, translates the private instances' outbound requests to its own Elastic IP, and forwards responses back. Private instances initiate connections outbound; inbound connections from the internet are blocked because NAT Gateway only translates outbound-initiated flows. The private subnet route table needs: 0.0.0.0/0 → nat-xxxxx. For high availability, deploy one NAT Gateway per AZ — it is an AZ-scoped resource."
+  },
+  {
+    type: "knowledge",
+    text: "A Network ACL (NACL) has these inbound rules in order: Rule 100 Allow TCP 443, Rule 200 Deny TCP 443, Rule * Deny ALL. An HTTPS packet arrives at the subnet. What is the outcome?",
+    options: [
+      "The packet is ALLOWED — NACL rules are evaluated in ascending number order; Rule 100 Allow matches first and is immediately applied.",
+      "The packet is DENIED — Rule 200 Deny overrides Rule 100 Allow because Deny takes precedence.",
+      "The packet is DENIED — the default Rule * always applies regardless of other rules.",
+      "The packet is ALLOWED — explicit Allow rules always override explicit Deny rules in NACLs."
+    ],
+    answer: 0,
+    explanation: "Network ACL rules are processed in ascending order by rule number, and evaluation STOPS at the first matching rule. Rule 100 (Allow TCP 443) matches the HTTPS packet first → the packet is allowed and no further rules are evaluated. This differs from Security Groups (where all rules are evaluated and most permissive applies) and from IAM (where explicit Deny always wins). Rule * (asterisk) is the implicit deny-all and only applies if no numbered rule matches."
+  },
+  {
+    type: "knowledge",
+    text: "Security Groups are 'stateful' while Network ACLs are 'stateless'. For an EC2 instance accepting HTTPS inbound traffic, what additional NACL rule is required that Security Groups do NOT need?",
+    options: [
+      "An inbound Allow for TCP port 443 — both Security Groups and NACLs need this.",
+      "An outbound Allow for TCP ports 1024–65535 (ephemeral ports) for the response traffic — NACLs are stateless and must explicitly permit response traffic; Security Groups automatically allow it.",
+      "An outbound Deny for all traffic except TCP port 443 response — required by both.",
+      "No additional rule — NACLs automatically mirror inbound rules as outbound rules."
+    ],
+    answer: 1,
+    explanation: "Stateless NACLs evaluate each packet independently in BOTH directions. For HTTPS responses: the server responds on the client's ephemeral port (TCP 1024–65535). You must add an outbound NACL rule: Allow TCP 1024–65535. Without it, responses are blocked at the subnet boundary. Stateful Security Groups track the connection — once inbound port 443 is allowed, the outbound response on any ephemeral port is automatically permitted without an explicit rule. This is the #1 NACL gotcha on the SAA-C03 exam."
+  },
+  {
+    type: "scenario",
+    text: "VPC-A (10.0.0.0/16) is peered with VPC-B (172.16.0.0/16). VPC-B is peered with VPC-C (192.168.0.0/16). An instance in VPC-A tries to communicate with an instance in VPC-C via VPC-B. Will this work?",
+    options: [
+      "Yes — VPC peering supports transitive routing; traffic flows A → B → C automatically.",
+      "No — VPC peering is non-transitive. Traffic cannot 'hop' through VPC-B. A direct peering connection between VPC-A and VPC-C is required, plus route table entries in both VPCs.",
+      "Yes — but only if all three VPCs are in the same AWS region.",
+      "Yes — configure a route in VPC-B's route table pointing 192.168.0.0/16 to VPC-A's peering connection."
+    ],
+    answer: 1,
+    explanation: "VPC peering is non-transitive: each peering is a one-to-one, point-to-point connection. VPC-A can talk to VPC-B, and VPC-B can talk to VPC-C, but VPC-A CANNOT reach VPC-C through VPC-B. To connect all three, create a direct peering between VPC-A ↔ VPC-C and add route table entries in all three VPCs. For hub-and-spoke with many VPCs, use AWS Transit Gateway instead, which DOES support transitive routing."
+  },
+  {
+    type: "scenario",
+    text: "EC2 instances in a private subnet access S3 frequently, generating large data transfer charges via the NAT Gateway. The company wants to route S3 traffic within the AWS network — avoiding the NAT Gateway and internet entirely — at no additional per-request cost. What is the solution?",
+    options: [
+      "Create a VPC Interface Endpoint for S3 using AWS PrivateLink — charges per-hour ENI costs and per-GB data transfer fees.",
+      "Deploy an additional NAT Gateway specifically for S3 traffic to reduce costs.",
+      "Create a VPC Gateway Endpoint for S3 — a free endpoint that adds a route to the subnet's route table, routing S3 traffic directly over the AWS network without passing through the NAT Gateway.",
+      "Enable S3 Transfer Acceleration on the bucket — uses CloudFront edge locations, not the NAT Gateway path."
+    ],
+    answer: 2,
+    explanation: "VPC Gateway Endpoints are available for S3 and DynamoDB only. They are FREE (no hourly charge, no data processing charge) and work by injecting a route into specified route tables: destination = S3 prefix list (pl-xxxxx), target = vpce-xxxxx. When traffic matches this route, it flows directly over the AWS backbone rather than via NAT Gateway. This eliminates NAT Gateway data processing charges ($0.045/GB) for S3 traffic. VPC Interface Endpoints (PrivateLink) support 100+ services but cost $0.01/hour/AZ + $0.01/GB."
+  },
+  {
+    type: "scenario",
+    text: "A company needs to call AWS Systems Manager (SSM) APIs from EC2 instances in a private subnet with NO internet access and NO NAT Gateway. How can the instances reach the SSM service privately?",
+    options: [
+      "VPC Gateway Endpoint for SSM — gateway endpoints only support S3 and DynamoDB; SSM is not supported.",
+      "VPC Interface Endpoint for SSM (com.amazonaws.region.ssm) — creates an ENI with a private IP in the subnet, routing SSM API traffic over PrivateLink without leaving the AWS network.",
+      "Direct Connect — a dedicated physical connection; far too expensive for API-level access.",
+      "VPC Peering to the AWS SSM VPC — SSM does not expose a peerable VPC to customers."
+    ],
+    answer: 1,
+    explanation: "VPC Interface Endpoints (powered by AWS PrivateLink) create an Elastic Network Interface (ENI) in your subnet with a private IP from your VPC CIDR. DNS queries for the service endpoint resolve to this private IP. Traffic never traverses the internet or leaves the AWS network. For EC2 instances to use SSM Session Manager without internet or NAT, you need interface endpoints for: com.amazonaws.region.ssm, com.amazonaws.region.ec2messages, and com.amazonaws.region.ssmmessages. Cost: ~$0.01/hour/AZ + $0.01/GB."
+  },
+  {
+    type: "scenario",
+    text: "A company wants to establish a dedicated, private, high-bandwidth (10 Gbps) connection between their on-premises data center and AWS. The connection must bypass the public internet for consistent, predictable network performance. Which service should they use?",
+    options: [
+      "AWS Site-to-Site VPN — uses IPsec tunnels over the public internet; bandwidth and latency vary with internet conditions; max ~1.25 Gbps per tunnel.",
+      "AWS Direct Connect — a dedicated private physical connection provisioned through an AWS Direct Connect location; available in 1, 10, or 100 Gbps ports; consistent latency and throughput.",
+      "AWS VPN CloudHub — connects multiple branch offices through VPN; still runs over the internet.",
+      "Amazon CloudFront — a CDN; not used for on-premises to AWS data center connectivity."
+    ],
+    answer: 1,
+    explanation: "AWS Direct Connect provides a dedicated physical network connection between your on-premises data center and an AWS Direct Connect location (colocation facility). Advantages: consistent latency (no internet jitter), higher bandwidth (1/10/100 Gbps), reduced data transfer costs vs internet, and private connectivity. Provisioning takes weeks. For redundancy, provision connections at two different Direct Connect locations. Direct Connect uses VLAN tagging (802.1Q) and BGP routing. Direct Connect Hosted Connections let partners resell sub-1Gbps bandwidth."
+  },
+  {
+    type: "scenario",
+    text: "A large enterprise has 40 VPCs across multiple AWS accounts and 3 on-premises data centers. Managing hundreds of VPC peering connections and VPN tunnels is operationally overwhelming. Which AWS service provides a centralized hub-and-spoke networking model that supports transitive routing?",
+    options: [
+      "VPC Peering — 40 VPCs require up to 780 peering connections for full mesh; non-transitive.",
+      "AWS PrivateLink — exposes specific services to other VPCs; not a general routing hub.",
+      "AWS Transit Gateway — regional hub that connects VPCs, Site-to-Site VPNs, and Direct Connect gateways; supports transitive routing through route tables; simplifies network management dramatically.",
+      "Internet Gateway — provides internet access to VPCs; not designed for inter-VPC routing."
+    ],
+    answer: 2,
+    explanation: "AWS Transit Gateway (TGW) is a network transit hub. Attachments can be: VPCs (cross-account, cross-region via peering), Site-to-Site VPNs, Direct Connect Gateways, and other Transit Gateways. TGW uses route tables to control which attachments can communicate — enabling network segmentation (e.g., prod VPCs cannot reach dev VPCs). Key advantage over VPC peering: transitive routing is supported. Inter-region peering of TGWs connects networks across regions. TGW charges: $0.05/attachment/hour + $0.02/GB processed."
+  },
+  {
+    type: "knowledge",
+    text: "VPC Flow Logs capture network traffic metadata. Which type of traffic is explicitly EXCLUDED from VPC Flow Logs?",
+    options: [
+      "Traffic denied by Security Groups — Flow Logs capture both ACCEPT and REJECT traffic.",
+      "Traffic between instances in different subnets of the same VPC — this IS captured at the ENI level.",
+      "Traffic to/from the Amazon DNS resolver (169.254.169.253) and the Instance Metadata Service (169.254.169.254) — these link-local addresses are excluded from Flow Log capture.",
+      "Traffic via VPC Gateway Endpoints to S3 — this IS captured because it flows through ENIs."
+    ],
+    answer: 2,
+    explanation: "VPC Flow Logs exclude: (1) Traffic to/from the Amazon DNS resolver (169.254.169.253). (2) Traffic to/from the Instance Metadata Service IMDS (169.254.169.254). (3) DHCP traffic. (4) Traffic to/from the Amazon Time Sync Service (169.254.169.123). (5) Windows license activation server traffic. Flow Logs record: version, account-id, ENI, src/dst IP, src/dst port, protocol, packets, bytes, start/end time, action (ACCEPT/REJECT), log-status. Logs can be published to CloudWatch Logs, S3, or Kinesis Data Firehose."
+  },
+  {
+    type: "scenario",
+    text: "A company runs EC2 instances with IPv6 addresses in a private subnet. The instances need to initiate outbound connections to public IPv6 internet resources (e.g., software updates) but must NOT accept inbound IPv6 connections from the internet. What component enables this?",
+    options: [
+      "NAT Gateway — supports IPv4 only; does not handle IPv6 traffic.",
+      "Internet Gateway — enables both inbound and outbound IPv6; does not provide one-way protection.",
+      "Egress-Only Internet Gateway — allows instances to initiate outbound IPv6 connections while blocking all unsolicited inbound IPv6 connections from the internet.",
+      "VPC Gateway Endpoint — routes traffic to AWS services only; cannot route general internet IPv6 traffic."
+    ],
+    answer: 2,
+    explanation: "Egress-Only Internet Gateway (EIGW) is the IPv6 equivalent of a NAT Gateway. IPv6 addresses are globally routable (no private ranges) — without an EIGW, attaching an IGW would allow inbound connections from the internet to IPv6 instances. EIGW allows stateful outbound-only IPv6 connections. Route table entry: ::/0 (all IPv6) → eigw-xxxxx. Instances can initiate connections to the internet; the internet cannot initiate connections to them. EIGWs are free — no per-hour charge. Contrast: NAT Gateway handles IPv4 only, EIGW handles IPv6 only."
+  },
+  {
+    type: "scenario",
+    text: "A team of developers needs SSH access to EC2 instances in a private subnet. The instances have no public IPs. Security policy prohibits exposing SSH (port 22) directly to the internet. What is the standard, cost-effective architecture?",
+    options: [
+      "Assign Elastic IPs to all private instances and allow SSH inbound from developer IPs — this makes them public, violating the requirement.",
+      "Deploy a Bastion Host (jump server) in a public subnet; restrict its SSH inbound to known developer IPs. Developers SSH to the bastion, then SSH onward to private instances. Private instances only allow SSH from the Bastion's Security Group.",
+      "Create a Site-to-Site VPN between each developer's laptop and the VPC — impractical for individual developers.",
+      "Use VPC Peering between the developer workstations' VPC and the application VPC."
+    ],
+    answer: 1,
+    explanation: "Bastion Host pattern: a small EC2 instance (t3.micro) in a public subnet acts as a secure entry point. Security Group allows inbound SSH only from known IP ranges (developer offices, VPN IPs). Private instance Security Groups allow inbound SSH only from the Bastion's Security Group ID. This minimizes the attack surface. Modern alternative: AWS Systems Manager Session Manager — no bastion required, no open inbound SSH, access via IAM policies. AWS recommends Session Manager over Bastion Hosts for new deployments."
+  },
+  {
+    type: "knowledge",
+    text: "A team creates a subnet with CIDR 10.0.1.0/24 (256 total IPs) and plans to deploy 252 EC2 instances. Will they have enough usable IP addresses?",
+    options: [
+      "Yes — a /24 provides 256 IP addresses, which is more than enough for 252 instances.",
+      "No — AWS reserves 5 IP addresses in every subnet (.0 network, .1 VPC router, .2 DNS, .3 reserved future, .255 broadcast), leaving only 251 usable IPs — insufficient for 252 instances.",
+      "Yes — AWS only reserves 2 IPs (network address and broadcast), leaving 254 usable.",
+      "No — AWS reserves 10 IP addresses per subnet for internal services, leaving only 246."
+    ],
+    answer: 1,
+    explanation: "AWS reserves exactly 5 IP addresses per subnet: x.x.x.0 (network address), x.x.x.1 (VPC router/default gateway), x.x.x.2 (AWS DNS resolver), x.x.x.3 (reserved for future use), x.x.x.255 (broadcast — AWS doesn't use broadcast but reserves it). For a /24: 256 − 5 = 251 usable IPs. For 252 instances, you'd need at least a /23 (512 − 5 = 507 usable IPs). Always factor in these 5 reserved addresses when sizing subnets."
+  },
+  {
+    type: "knowledge",
+    text: "A new subnet is created in a VPC but is NOT explicitly associated with any route table. Which route table does it use, and what does that route table typically contain?",
+    options: [
+      "It has no route table until explicitly assigned — the subnet cannot route any traffic.",
+      "The subnet automatically uses the VPC's main route table. The main route table contains a local route (VPC CIDR → local) allowing all internal VPC communication.",
+      "It inherits the route table from the most recently created subnet in the same VPC.",
+      "AWS automatically creates a new default route table for each subnet with an internet gateway route."
+    ],
+    answer: 1,
+    explanation: "Every VPC has one main route table. All subnets without an explicit custom route table association use the main route table. The main route table always contains a local route: Destination = VPC CIDR, Target = local. This local route cannot be removed and allows all instances within the VPC to communicate with each other. Best practice: keep the main route table private (no IGW route) and create separate custom route tables for public subnets. This ensures newly created subnets default to private behavior."
+  },
+  {
+    type: "scenario",
+    text: "A team wants to establish VPC peering between VPC-X (10.0.0.0/16) and VPC-Y (10.0.0.0/16) because they share the same CIDR block. Will AWS allow this peering?",
+    options: [
+      "Yes — VPC peering supports overlapping CIDRs using NAT translation between peers.",
+      "No — VPC peering cannot be established between VPCs with overlapping or matching CIDR blocks, because routing would be ambiguous.",
+      "Yes — but only if both VPCs are in different AWS regions.",
+      "Yes — peering is allowed, but communication between instances with overlapping IPs will fail silently."
+    ],
+    answer: 1,
+    explanation: "VPC peering requires non-overlapping CIDR blocks. If two VPCs share the same CIDR (or have overlapping ranges), AWS will reject the peering request. The reason: the route tables in each VPC would contain two routes for the same CIDR — one for the local VPC and one for the peer — creating routing ambiguity. Design VPCs with non-overlapping CIDRs from the start. If overlapping CIDRs are unavoidable (e.g., after mergers), use AWS Transit Gateway with static routes or PrivateLink (which doesn't require non-overlapping CIDRs)."
+  },
+  {
+    type: "knowledge",
+    text: "What are the two gateway components required to establish an AWS Site-to-Site VPN connection between an on-premises network and a VPC?",
+    options: [
+      "Virtual Private Gateway (VGW) on the AWS VPC side, and a Customer Gateway (CGW) resource representing the on-premises router/firewall device.",
+      "Internet Gateway on the AWS side and a VPN router on the on-premises side.",
+      "Transit Gateway on the AWS side and a Direct Connect Gateway on the on-premises side.",
+      "Two Virtual Private Gateways — one attached to the VPC and one to the on-premises network."
+    ],
+    answer: 0,
+    explanation: "Site-to-Site VPN components: (1) Virtual Private Gateway (VGW) — the AWS-side VPN concentrator, attached to the VPC. (2) Customer Gateway (CGW) — an AWS resource that represents the on-premises VPN device (router, firewall) with its public IP. AWS creates two IPsec tunnel endpoints per VPN connection for redundancy (active/passive or active/active with BGP). Each tunnel terminates in a different AZ on the VGW side. Maximum bandwidth: ~1.25 Gbps per VPN tunnel. Alternative: use Transit Gateway as the AWS-side termination point for scalability."
+  },
+  {
+    type: "knowledge",
+    text: "For Route 53 Private Hosted Zones to work correctly in a VPC, which two VPC attributes must be set to TRUE?",
+    options: [
+      "enableInternetAccess and enablePrivateDNS — these are not standard VPC attributes.",
+      "enableDnsSupport (enables the VPC DNS resolver at 169.254.169.253) and enableDnsHostnames (assigns DNS hostnames to instances with public IPs); both are required for Private Hosted Zone resolution.",
+      "enableDnsSupport only — Private Hosted Zones work without enableDnsHostnames.",
+      "enableRouteTableDns and enableHostedZoneAssociation — Route 53-specific settings."
+    ],
+    answer: 1,
+    explanation: "Two VPC DNS settings: (1) enableDnsSupport (default: true) — enables the Amazon-provided DNS resolver at 169.254.169.253 (or VPC_CIDR +2, e.g., 10.0.0.2). Without this, DNS queries within the VPC won't be answered by Route 53. (2) enableDnsHostnames (default: false for non-default VPCs) — assigns DNS hostnames (ec2-x-x-x-x.region.compute.amazonaws.com) to instances with public IPs. BOTH must be true for Private Hosted Zone records to resolve within the VPC. When associating a Private Hosted Zone with a VPC, both settings must be enabled."
+  },
+  {
+    type: "scenario",
+    text: "A company has a single Direct Connect connection providing production connectivity to AWS. They are concerned about downtime if the physical Direct Connect circuit fails. What is the AWS-recommended approach for high availability?",
+    options: [
+      "Enable AWS Shield Advanced on the Direct Connect connection to prevent disruptions.",
+      "Deploy two additional NAT Gateways as failover paths when Direct Connect fails.",
+      "Provision a second Direct Connect connection at a different Direct Connect location (different physical path); optionally configure a Site-to-Site VPN as a backup for when both DX connections are down.",
+      "Add more Virtual Private Gateways — multiple VGWs attached to the same VPC provide path redundancy."
+    ],
+    answer: 2,
+    explanation: "AWS recommends a tiered approach for Direct Connect redundancy: (1) Maximum resiliency: two DX connections at two separate DX locations. (2) High resiliency: two DX connections at one DX location (redundant ports on different devices). (3) Development/failover: one DX connection + Site-to-Site VPN backup. VPN provides automatic failover when DX is unavailable using BGP (the VGW withdraws the DX-learned routes when the connection fails, triggering failover to VPN). AWS also offers Resilience Toolkit to test failover."
+  },
+  {
+    type: "knowledge",
+    text: "An EC2 instance in a private subnet in Account A tries to reach an S3 bucket in Account B via a VPC Gateway Endpoint. Can the Gateway Endpoint be used for cross-account S3 access?",
+    options: [
+      "No — VPC Gateway Endpoints only work within the same AWS account.",
+      "Yes — VPC Gateway Endpoints route traffic over the AWS backbone to the S3 service regardless of which account owns the bucket; cross-account bucket access is controlled by S3 bucket policies.",
+      "Yes — but only if both accounts are in the same AWS Organization.",
+      "No — for cross-account S3 access, you must use a VPC Interface Endpoint for S3."
+    ],
+    answer: 1,
+    explanation: "VPC Gateway Endpoints route traffic to the S3 service endpoint over the AWS backbone — the endpoint itself doesn't care which AWS account owns the bucket. Cross-account access is governed by the S3 bucket policy (grant access to the requesting account's IAM principal) and the VPC endpoint policy (can restrict which S3 buckets the endpoint can be used to access). You can also use the endpoint policy to restrict access to specific buckets: add a condition checking aws:ResourceAccount or the specific bucket ARN."
+  },
+  {
+    type: "scenario",
+    text: "An Application Load Balancer (ALB) is in Security Group sg-alb. EC2 backend servers are in Security Group sg-ec2. To enforce that ONLY the ALB can send traffic to the EC2 instances on port 8080, how should sg-ec2 be configured?",
+    options: [
+      "Add an inbound rule to sg-ec2: Allow TCP 8080 from the ALB's Elastic IP addresses — ALBs use dynamic IPs; this approach breaks when IPs change.",
+      "Add an inbound rule to sg-ec2: Allow TCP 8080, Source = sg-alb (the Security Group ID) — any instance that is a member of sg-alb is automatically allowed, regardless of its IP.",
+      "Add an outbound rule to sg-alb: Allow TCP 8080 to the EC2 instances' private IPs.",
+      "Assign both the ALB and EC2 instances to the same Security Group so they can communicate freely."
+    ],
+    answer: 1,
+    explanation: "Security Group referencing: you can specify another Security Group as the source/destination in a Security Group rule. This means 'allow traffic from any instance that belongs to sg-alb.' Benefits: (1) IP-independent — works even when ALB scales out or IPs change. (2) Precise — only ALB instances in sg-alb are allowed; not all traffic from the ALB's subnets. This pattern is standard for multi-tier architectures: Internet → sg-alb (port 443 open) → sg-ec2 (port 8080 open only from sg-alb) → sg-db (port 3306 open only from sg-ec2)."
+  },
+  {
+    type: "scenario",
+    text: "A company has one NAT Gateway deployed in us-east-1a. Private subnets in us-east-1b and us-east-1c also route through this single NAT Gateway. What is the problem with this setup?",
+    options: [
+      "NAT Gateways are regional — the setup is correct and the single NAT Gateway serves all AZs.",
+      "The NAT Gateway in us-east-1a is a single point of failure. If us-east-1a becomes unavailable, instances in us-east-1b and us-east-1c lose internet access. The fix: deploy one NAT Gateway per AZ.",
+      "Cross-AZ traffic to the NAT Gateway is blocked by default Security Group rules.",
+      "A NAT Gateway can only serve instances in the same subnet, not cross-subnet or cross-AZ."
+    ],
+    answer: 1,
+    explanation: "NAT Gateways are AZ-scoped resources. If the AZ hosting the NAT Gateway fails, all private subnets routing through it lose outbound internet access. Best practice: deploy one NAT Gateway per AZ and configure each AZ's private subnet route table to point 0.0.0.0/0 to its LOCAL NAT Gateway. This eliminates the single point of failure AND reduces cross-AZ data transfer costs (cross-AZ traffic is charged at $0.01/GB). AWS charges ~$0.045/hour per NAT Gateway plus $0.045/GB processed."
+  },
+  {
+    type: "scenario",
+    text: "A company uses AWS Resource Access Manager (RAM) to share VPC subnets from a central Network Account to application accounts. An EC2 instance in Account B is launched into a shared subnet owned by the Network Account. Which actions can Account B perform?",
+    options: [
+      "Account B can modify the subnet's route table and NACL since the instance is running in their account.",
+      "Account B can launch and manage resources (EC2, RDS, Lambda) in the shared subnet, but CANNOT modify the VPC, subnet, route tables, NACLs, or security groups owned by the Network Account.",
+      "Account B has full ownership of the subnet after it is shared via RAM.",
+      "Account B can only launch EC2 instances but not RDS or other services in the shared subnet."
+    ],
+    answer: 1,
+    explanation: "VPC sharing via AWS RAM: the VPC owner (Network Account) shares specific subnets with participant accounts. Participants can: launch and manage EC2, RDS, ECS tasks, and other resource types in the shared subnets. Participants CANNOT: modify the VPC, subnets, route tables, NACLs, or Internet Gateways owned by the Network Account. Participant accounts see the subnet in their console and pay for their own resources. The Network Account pays for shared VPC resources (NAT Gateways, Transit Gateway, etc.). This 'shared services' model reduces VPC sprawl across a large organization."
+  },
+  {
+    type: "knowledge",
+    text: "Which routing protocol does AWS Direct Connect use to exchange routes between the on-premises router and the AWS Direct Connect gateway?",
+    options: [
+      "OSPF (Open Shortest Path First) — a link-state IGP used within enterprise networks; not supported by Direct Connect.",
+      "BGP (Border Gateway Protocol, specifically eBGP) — required for all Direct Connect virtual interfaces; advertises on-premises prefixes to AWS and AWS prefixes to on-premises.",
+      "RIP (Routing Information Protocol) — a distance-vector protocol; not supported by Direct Connect.",
+      "Static routing only — Direct Connect cannot use dynamic routing protocols."
+    ],
+    answer: 1,
+    explanation: "AWS Direct Connect REQUIRES BGP (Border Gateway Protocol) on all virtual interfaces (VIFs). BGP session details you must configure: your ASN (Autonomous System Number — use a private ASN 64512–65534 if you don't have a public one), the BGP peering IP (link-local /30 for private VIF, public /30 for public VIF), and the BGP MD5 authentication key. AWS's ASN on the AWS side of a private VIF is 7224 by default. BGP exchanges prefixes in both directions: you advertise your on-premises CIDRs to AWS; AWS advertises the VPC CIDR to you."
+  },
+  {
+    type: "scenario",
+    text: "A company wants to expand its VPC that was created with a /24 CIDR block (10.0.1.0/24) because it is running out of IP addresses. Can they modify the existing primary CIDR block?",
+    options: [
+      "Yes — go to VPC settings and click 'Edit CIDR' to expand from /24 to /16.",
+      "No — the VPC must be deleted and recreated with a larger CIDR. All resources must be migrated.",
+      "No — the primary CIDR block cannot be changed after VPC creation, but you can ADD secondary CIDR blocks (up to 5 total per VPC) to expand the IP address space.",
+      "Yes — but only from the AWS CLI, not the console; requires a maintenance window."
+    ],
+    answer: 2,
+    explanation: "Once a VPC's primary CIDR block is set at creation, it cannot be modified or deleted. However, you can add up to 4 secondary IPv4 CIDR blocks (total 5 CIDRs per VPC, including the primary). Secondary CIDRs have restrictions: they cannot overlap with existing CIDRs, cannot conflict with subnets' CIDRs, and CIDR sizes are limited based on the primary CIDR. After adding a secondary CIDR, create subnets in the new range. You can also add an IPv6 CIDR block (/56) from Amazon's pool or bring your own IPv6 addresses (BYOIP)."
+  },
+  {
+    type: "knowledge",
+    text: "What is the difference between a Public Hosted Zone and a Private Hosted Zone in Amazon Route 53, in the context of VPC?",
+    options: [
+      "Public Hosted Zones are managed by AWS; Private Hosted Zones are managed by the customer.",
+      "Public Hosted Zones answer DNS queries from the internet for public domain names; Private Hosted Zones answer DNS queries only from within an associated VPC, for private domain names not exposed publicly.",
+      "Private Hosted Zones can only contain A records; Public Hosted Zones support all record types.",
+      "Public Hosted Zones are free; Private Hosted Zones incur per-query charges."
+    ],
+    answer: 1,
+    explanation: "Route 53 zone types: Public Hosted Zone — routes traffic on the public internet for a registered domain (e.g., example.com). Anyone on the internet can resolve these records. Private Hosted Zone — routes DNS queries within one or more associated VPCs. The records are not visible outside the VPC. Use case: internal service discovery (api.internal → 10.0.1.50). Requirements: VPC must have enableDnsSupport = true. You can associate multiple VPCs (same or different accounts) with one Private Hosted Zone using cross-account VPC associations."
+  },
+  {
+    type: "scenario",
+    text: "A company needs centralized, stateful deep-packet inspection of all traffic flowing between subnets in their VPC, including TLS inspection and intrusion prevention using Suricata-compatible rules. Which AWS service provides this within the VPC?",
+    options: [
+      "Network Access Control Lists (NACLs) — stateless, rule-based packet filtering; no DPI or IPS capabilities.",
+      "Security Groups — stateful instance-level filtering; no deep packet inspection.",
+      "AWS Network Firewall — a managed, stateful network firewall deployed within your VPC; supports domain filtering, IPS/IDS (Suricata rule groups), TLS inspection, and centralized logging.",
+      "AWS WAF — protects web applications from HTTP exploits at Layer 7; not a full network firewall."
+    ],
+    answer: 2,
+    explanation: "AWS Network Firewall deploys a stateful firewall engine within your VPC using Gateway Load Balancer endpoints in a dedicated firewall subnet. Capabilities: (1) Stateful rules — track TCP connections, match application protocols. (2) Suricata-compatible IPS/IDS rules — detect and block threats. (3) Domain-based filtering — block/allow specific FQDNs (e.g., block *.malware.com). (4) TLS inspection — decrypt and inspect encrypted traffic. (5) Centralized logging to S3/CloudWatch/Kinesis. Common architecture: route traffic through a central firewall VPC via Transit Gateway before allowing it to reach application VPCs."
+  },
+  {
+    type: "knowledge",
+    text: "An AWS Transit Gateway connects multiple VPCs and on-premises networks. Which of the following statements about Transit Gateway routing is TRUE?",
+    options: [
+      "Transit Gateway uses VPC peering under the hood and is therefore also non-transitive.",
+      "Transit Gateway supports transitive routing — any VPC or VPN attached to the TGW can route to any other attachment, controlled by Transit Gateway route tables.",
+      "Transit Gateway only routes traffic between VPCs in the same AWS account; cross-account routing requires separate Transit Gateways.",
+      "Transit Gateway does not support Direct Connect — a Direct Connect Gateway must be used instead, which cannot be combined with Transit Gateway."
+    ],
+    answer: 1,
+    explanation: "AWS Transit Gateway supports transitive routing — the defining advantage over VPC peering. All attached networks (VPCs, VPNs, Direct Connect via DX Gateway association) can communicate through the TGW. Route tables control reachability: you can create multiple TGW route tables and associate/propagate attachments to implement network segmentation (e.g., 'prod' route table only includes prod VPCs + on-premises; 'dev' route table isolates dev VPCs). TGW also supports inter-region peering and multicast. Direct Connect Gateways CAN be associated with TGW."
+  },
+  {
+    type: "scenario",
+    text: "A security team wants to capture all network traffic packets (not just metadata) flowing from a specific EC2 instance for forensic analysis and IDS/IPS inspection, sending the raw packets to a monitoring appliance. Which VPC feature enables this?",
+    options: [
+      "VPC Flow Logs — capture metadata (IPs, ports, bytes, accept/reject) but NOT actual packet payloads.",
+      "VPC Traffic Mirroring — copies raw inbound and outbound packets from an EC2 instance's ENI and forwards them to an out-of-band monitoring target (NLB, ENI) for deep inspection.",
+      "AWS CloudTrail — records API calls; does not capture network packet data.",
+      "AWS GuardDuty — analyzes VPC Flow Logs for threats; does not capture raw packets."
+    ],
+    answer: 1,
+    explanation: "VPC Traffic Mirroring copies raw IP packets (not just metadata) from a source ENI to a target: an NLB (for distributing mirrored traffic to a fleet of appliances) or a single ENI. Use cases: intrusion detection (IDS), network performance monitoring, forensic analysis. You can filter mirrored traffic by protocol, port, and direction. Packets are encapsulated in VXLAN (UDP port 4789) when sent to the target. Source and target must be in the same VPC or peered VPCs. Not all instance types support Traffic Mirroring (Nitro-based instances required)."
+  },
+  {
+    type: "knowledge",
+    text: "A VPC has multiple subnets across three AZs. Each subnet has its own custom Network ACL. An instance in Subnet A sends a request to an instance in Subnet B. How many NACLs evaluate this traffic?",
+    options: [
+      "One NACL — only the sending subnet's NACL evaluates the traffic.",
+      "Two NACLs — Subnet A's NACL evaluates the outbound traffic and Subnet B's NACL evaluates the inbound traffic; both must permit the traffic for the communication to succeed.",
+      "Three NACLs — both subnet NACLs plus the VPC-level NACL are evaluated.",
+      "Zero NACLs — traffic between subnets in the same VPC bypasses NACLs."
+    ],
+    answer: 1,
+    explanation: "NACLs operate at the subnet boundary and evaluate traffic ENTERING and LEAVING the subnet. For traffic from Subnet A to Subnet B: (1) Subnet A's NACL outbound rules are evaluated (traffic leaving Subnet A). (2) Subnet B's NACL inbound rules are evaluated (traffic entering Subnet B). For the response: (3) Subnet B's NACL outbound rules, and (4) Subnet A's NACL inbound rules. All four evaluations must permit the traffic. This is why NACLs require explicit ephemeral port rules in both directions, while Security Groups only need one-direction rules (stateful)."
+  }
+];
+
+// ========== ENGINE ==========
+let current=0,answers=new Array(questions.length).fill(null),flagged=new Array(questions.length).fill(false);
+let timerInterval=null,timeLeft=35*60,startTime=Date.now(),submitted=false;
+
+function init(){
+  answers=new Array(questions.length).fill(null);flagged=new Array(questions.length).fill(false);
+  current=0;timeLeft=35*60;submitted=false;startTime=Date.now();
+  buildQmap();renderQuestion();startTimer();
+}
+function buildQmap(){
+  const m=document.getElementById('qmap');m.innerHTML='';
+  questions.forEach((_,i)=>{const b=document.createElement('button');b.className='qmap-btn';b.textContent=i+1;b.id='qmap-'+i;b.onclick=()=>goTo(i);m.appendChild(b);});
+}
+function startTimer(){
+  clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{timeLeft--;updateTimerDisplay();if(timeLeft<=0){clearInterval(timerInterval);submitTest();}},1000);
+  updateTimerDisplay();
+}
+function updateTimerDisplay(){
+  const m=Math.floor(timeLeft/60).toString().padStart(2,'0'),s=(timeLeft%60).toString().padStart(2,'0');
+  const el=document.getElementById('timer');el.textContent=m+':'+s;
+  el.className='timer-val'+(timeLeft<120?' warn':'');
+}
+function renderQuestion(){
+  const q=questions[current],total=questions.length;
+  document.getElementById('q-num-badge').textContent='Question '+(current+1)+' of '+total;
+  document.getElementById('hdr-counter').textContent=(current+1)+' / '+total;
+  document.getElementById('q-type-badge').textContent=q.type==='scenario'?'Scenario':'Knowledge';
+  document.getElementById('q-type-badge').className='qtype-badge '+q.type;
+  document.getElementById('q-text').textContent=q.text;
+  document.getElementById('exp-box').classList.remove('show');
+  const flag=document.getElementById('flag-btn');
+  flag.className='flag-btn'+(flagged[current]?' flagged':'');
+  flag.textContent=flagged[current]?'🚩 Flagged':'🚩 Flag';
+  const opts=document.getElementById('q-opts');opts.innerHTML='';
+  ['A','B','C','D'].forEach((l,i)=>{
+    const li=document.createElement('li'),lbl=document.createElement('label');
+    lbl.className='opt-label'+(answers[current]===i?' selected':'');
+    lbl.innerHTML=`<input type="radio" name="q${current}" value="${i}" ${answers[current]===i?'checked':''}><span class="opt-letter">${l}</span><span class="opt-text">${q.options[i]}</span>`;
+    lbl.onclick=()=>selectAnswer(i);li.appendChild(lbl);opts.appendChild(li);
+  });
+  document.getElementById('btn-prev').disabled=current===0;
+  document.getElementById('btn-next').textContent=current===total-1?'Review →':'Next →';
+  document.getElementById('btn-next').style.background=current===total-1?'#8b5cf6':'#3b82f6';
+  updateProgress();updateQmap();
+}
+function selectAnswer(i){
+  if(submitted)return;answers[current]=i;
+  document.querySelectorAll('#q-opts .opt-label').forEach((l,idx)=>{l.className='opt-label'+(idx===i?' selected':'');});
+  updateProgress();updateQmap();
+}
+function toggleFlag(){
+  if(submitted)return;flagged[current]=!flagged[current];
+  const flag=document.getElementById('flag-btn');
+  flag.className='flag-btn'+(flagged[current]?' flagged':'');
+  flag.textContent=flagged[current]?'🚩 Flagged':'🚩 Flag';
+  updateQmap();updateProgress();
+}
+function navigate(dir){
+  const n=current+dir;if(n<0||n>questions.length)return;
+  if(n===questions.length){submitTest();return;}current=n;renderQuestion();
+}
+function goTo(i){current=i;renderQuestion();}
+function updateProgress(){
+  const ac=answers.filter(a=>a!==null).length,fc=flagged.filter(Boolean).length;
+  document.getElementById('progress-fill').style.width=((current+1)/questions.length*100).toFixed(0)+'%';
+  document.getElementById('progress-answered').textContent=ac+' answered';
+  document.getElementById('progress-flagged').textContent=fc+' flagged';
+}
+function updateQmap(){
+  questions.forEach((_,i)=>{
+    const b=document.getElementById('qmap-'+i);if(!b)return;
+    let c='qmap-btn';
+    if(i===current)c+=' current';
+    else if(answers[i]!==null&&flagged[i])c+=' answered flagged';
+    else if(answers[i]!==null)c+=' answered';
+    else if(flagged[i])c+=' flagged';
+    b.className=c;
+  });
+}
+function submitTest(){
+  if(submitted)return;clearInterval(timerInterval);submitted=true;
+  showResults(Math.floor((Date.now()-startTime)/1000));
+}
+function showResults(t){
+  document.getElementById('quiz-screen').style.display='none';
+  document.getElementById('results-screen').style.display='block';
+  let correct=0,wrong=0;const fc=flagged.filter(Boolean).length;
+  answers.forEach((a,i)=>{if(a===questions[i].answer)correct++;else wrong++;});
+  const pct=Math.round((correct/questions.length)*100),pass=pct>=72;
+  const mm=Math.floor(t/60).toString().padStart(2,'0'),ss=(t%60).toString().padStart(2,'0');
+  document.getElementById('res-score').textContent=correct;
+  document.getElementById('res-total').textContent=questions.length;
+  document.getElementById('res-pct').textContent=pct+'%';
+  document.getElementById('res-correct').textContent=correct;
+  document.getElementById('res-wrong').textContent=wrong;
+  document.getElementById('res-flagged').textContent=fc;
+  document.getElementById('res-time').textContent=mm+':'+ss;
+  const badge=document.getElementById('res-badge');
+  badge.textContent=pass?'✓ PASS':'✗ FAIL';badge.className='score-badge '+(pass?'pass':'fail');
+  buildReview('all');
+  document.querySelector('.rfbtn.all').textContent='All ('+questions.length+')';
+  document.querySelector('.rfbtn.correct').textContent='✓ Correct ('+correct+')';
+  document.querySelector('.rfbtn.wrong').textContent='✗ Incorrect ('+wrong+')';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function filterReview(type,btn){
+  document.querySelectorAll('.rfbtn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');buildReview(type);
+}
+function buildReview(filter){
+  const list=document.getElementById('review-list');list.innerHTML='';
+  const L=['A','B','C','D'];
+  questions.forEach((q,i)=>{
+    const ua=answers[i],ok=ua===q.answer;
+    if(filter==='correct'&&!ok)return;if(filter==='wrong'&&ok)return;
+    const card=document.createElement('div');card.className='rcard '+(ok?'correct':'wrong');
+    const rows=q.options.map((opt,idx)=>{
+      let cls='ans-row neutral',tag='';
+      if(idx===q.answer){cls='ans-row correct-ans';tag='<span style="margin-left:auto;font-size:0.7rem;font-weight:700;color:#22c55e;white-space:nowrap">✓ Correct</span>';}
+      else if(idx===ua&&!ok){cls='ans-row wrong-sel';tag='<span style="margin-left:auto;font-size:0.7rem;font-weight:700;color:#ef4444;white-space:nowrap">✗ Your answer</span>';}
+      return `<div class="${cls}"><span class="ans-letter">${L[idx]}</span><span style="flex:1;font-size:0.86rem;line-height:1.5">${opt}</span>${tag}</div>`;
+    }).join('');
+    const una=ua===null?'<div style="font-size:0.82rem;color:#f59e0b;margin-bottom:8px;font-weight:600;">⚠ Not answered</div>':'';
+    card.innerHTML=`<div class="rq-top"><span class="rq-num">Question ${i+1} ${flagged[i]?'🚩':''}</span><span style="font-size:1.1rem">${ok?'✅':'❌'}</span></div><p class="rq-text">${q.text}</p>${una}<div class="answer-rows">${rows}</div><div class="rexp">${q.explanation}</div>`;
+    list.appendChild(card);
+  });
+}
+function retakeTest(){
+  document.getElementById('results-screen').style.display='none';
+  document.getElementById('quiz-screen').style.display='block';
+  init();window.scrollTo({top:0,behavior:'smooth'});
+}
+init();
+</script>
+</body>
+</html>

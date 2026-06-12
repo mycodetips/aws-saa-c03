@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 3 — Amazon S3 Key Notes | AWS SAA-C03</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f1923; color: #e2eaf4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; line-height: 1.6; }
+
+  header { background: #0a1520; border-bottom: 3px solid #10b981; padding: 18px 32px; display: flex; align-items: center; gap: 18px; position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
+  .back-btn { background: #1a2840; color: #FF9900; text-decoration: none; padding: 7px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 700; border: 1px solid #2a3850; white-space: nowrap; transition: background 0.2s; }
+  .back-btn:hover { background: #243550; }
+  .hinfo { flex: 1; }
+  .hinfo .htag { font-size: 0.72rem; color: #10b981; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  .hinfo h1 { font-size: 1.25rem; font-weight: 800; color: #fff; margin-top: 2px; }
+  .domain-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(16,185,129,0.12); color: #10b981; border: 1px solid #10b981; padding: 4px 12px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; margin-top: 6px; }
+  .mock-link { background: #10b981; color: #fff; text-decoration: none; padding: 8px 18px; border-radius: 8px; font-size: 0.82rem; font-weight: 800; white-space: nowrap; transition: opacity 0.2s; }
+  .mock-link:hover { opacity: 0.85; }
+
+  .page-wrap { max-width: 1200px; margin: 0 auto; padding: 36px 32px 80px; }
+
+  .section-heading { font-size: 0.72rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 2.5px; margin: 44px 0 18px; display: flex; align-items: center; gap: 10px; }
+  .section-heading::after { content: ''; flex: 1; height: 1px; background: #1e3048; }
+
+  .pills { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .pill { background: #1a2840; border: 1px solid #2a3850; border-radius: 24px; padding: 8px 18px; font-size: 0.82rem; color: #c9daea; display: flex; align-items: center; gap: 8px; }
+  .pill strong { color: #FF9900; }
+
+  /* Cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+  .card { background: #1a2840; border-radius: 14px; border: 1px solid #2a3850; overflow: hidden; }
+  .card-head { padding: 14px 20px 12px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #243350; }
+  .card-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .card-head h3 { font-size: 0.98rem; font-weight: 800; color: #fff; }
+  .card-head .badge { margin-left: auto; font-size: 0.65rem; padding: 2px 8px; border-radius: 10px; font-weight: 800; flex-shrink: 0; }
+  .card-body { padding: 16px 20px; }
+  .card-body ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .card-body ul li { font-size: 0.88rem; color: #c9daea; padding-left: 16px; position: relative; }
+  .card-body ul li::before { content: '›'; position: absolute; left: 0; color: #FF9900; font-weight: 700; }
+  .card-body ul li strong { color: #fff; }
+  .card-body ul li .hl  { color: #fbbf24; font-weight: 700; }
+  .card-body ul li .red { color: #f87171; font-weight: 700; }
+  .card-body ul li .grn { color: #34d399; font-weight: 700; }
+  .card-body ul li .blu { color: #60a5fa; font-weight: 700; }
+  .card-body ul li code { background: #0d1e2e; color: #a5f3fc; padding: 1px 6px; border-radius: 4px; font-size: 0.82rem; }
+
+  .c-green  .card-head { border-left: 4px solid #10b981; }
+  .c-blue   .card-head { border-left: 4px solid #60a5fa; }
+  .c-yellow .card-head { border-left: 4px solid #fbbf24; }
+  .c-red    .card-head { border-left: 4px solid #f87171; }
+  .c-purple .card-head { border-left: 4px solid #a78bfa; }
+  .c-orange .card-head { border-left: 4px solid #fb923c; }
+  .c-pink   .card-head { border-left: 4px solid #f472b6; }
+  .c-teal   .card-head { border-left: 4px solid #2dd4bf; }
+  .c-indigo .card-head { border-left: 4px solid #818cf8; }
+
+  .badge-green  { background:rgba(16,185,129,0.18); color:#34d399; }
+  .badge-blue   { background:rgba(96,165,250,0.18); color:#60a5fa; }
+  .badge-yellow { background:rgba(251,191,36,0.18); color:#fbbf24; }
+  .badge-red    { background:rgba(239,68,68,0.18);  color:#f87171; }
+  .badge-purple { background:rgba(167,139,250,0.18);color:#a78bfa; }
+  .badge-orange { background:rgba(251,146,60,0.18); color:#fb923c; }
+  .badge-pink   { background:rgba(244,114,182,0.18);color:#f472b6; }
+  .badge-teal   { background:rgba(45,212,191,0.18); color:#2dd4bf; }
+
+  /* Storage classes grid */
+  .sc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .sc-card { background: #142030; border-radius: 12px; padding: 16px 18px; border: 1px solid #1e3048; border-top: 3px solid var(--sc); }
+  .sc-name { font-size: 0.95rem; font-weight: 800; color: var(--sc); margin-bottom: 4px; }
+  .sc-sub  { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.8px; color: #8ba4bf; margin-bottom: 12px; font-weight: 700; }
+  .sc-rows { display: flex; flex-direction: column; gap: 5px; }
+  .sc-row  { display: flex; gap: 8px; font-size: 0.8rem; color: #c9daea; }
+  .sc-row .lbl { color: #8ba4bf; min-width: 100px; font-weight: 600; flex-shrink: 0; }
+  .sc-row strong { color: #fff; }
+
+  /* Tables */
+  .tbl-wrap { background: #1a2840; border-radius: 14px; border: 1px solid #2a3850; overflow: hidden; }
+  .comp-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  thead tr { background: #142030; }
+  th { padding: 12px 16px; text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.8px; color: #8ba4bf; border-bottom: 2px solid #2a3850; font-weight: 700; }
+  td { padding: 11px 16px; border-bottom: 1px solid #1e3048; color: #c9daea; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #1a2840; }
+  td strong { color: #fff; }
+  .td-yes { color: #34d399; font-weight: 700; }
+  .td-no  { color: #f87171; font-weight: 700; }
+  .td-na  { color: #4a5d6e; }
+
+  /* Encryption flow */
+  .enc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .enc-card { background: #1a2840; border-radius: 12px; padding: 16px 18px; border-left: 4px solid var(--ec); }
+  .enc-name { font-size: 0.95rem; font-weight: 800; color: var(--ec); margin-bottom: 4px; }
+  .enc-header { font-size: 0.72rem; color: #8ba4bf; margin-bottom: 10px; font-family: monospace; background: #0d1e2e; padding: 3px 8px; border-radius: 4px; display: inline-block; }
+  .enc-rows { display: flex; flex-direction: column; gap: 5px; }
+  .enc-row { font-size: 0.83rem; color: #c9daea; padding-left: 14px; position: relative; }
+  .enc-row::before { content: '›'; position: absolute; left: 0; color: #FF9900; font-weight: 700; }
+  .enc-row strong { color: #fff; }
+  .enc-row .red { color: #f87171; font-weight: 700; }
+  .enc-row .grn { color: #34d399; font-weight: 700; }
+
+  /* Tips */
+  .tips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .tip { background: #1a2840; border-radius: 12px; padding: 16px 18px; border-left: 4px solid #FF9900; }
+  .tip .tip-label { font-size: 0.68rem; color: #FF9900; text-transform: uppercase; letter-spacing: 1px; font-weight: 800; margin-bottom: 6px; }
+  .tip p { font-size: 0.87rem; color: #c9daea; line-height: 1.55; }
+  .tip p strong { color: #fff; }
+  .tip.danger  { border-left-color: #ef4444; } .tip.danger  .tip-label { color: #f87171; }
+  .tip.success { border-left-color: #34d399; } .tip.success .tip-label { color: #34d399; }
+  .tip.info    { border-left-color: #60a5fa; } .tip.info    .tip-label { color: #60a5fa; }
+
+  /* Mnemonics */
+  .mnemonic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .mnemonic { background: linear-gradient(135deg,#1a2840 0%,#142030 100%); border-radius: 12px; padding: 18px 20px; border: 1px solid #2a3850; }
+  .mnemonic .m-title { font-size: 0.78rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; font-weight: 700; }
+  .mnemonic .m-acronym { font-size: 1.5rem; font-weight: 900; color: #FF9900; letter-spacing: 4px; margin-bottom: 10px; }
+  .mnemonic .m-items { display: flex; flex-direction: column; gap: 4px; }
+  .mnemonic .m-item { font-size: 0.85rem; color: #c9daea; }
+  .mnemonic .m-item span { color: #FF9900; font-weight: 800; }
+  .mnemonic .m-desc { font-size: 0.82rem; color: #8ba4bf; margin-top: 10px; border-top: 1px solid #2a3850; padding-top: 10px; line-height: 1.5; }
+
+  /* Quick ref */
+  .qref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 12px; }
+  .qref { background: #142030; border-radius: 10px; padding: 14px 16px; border: 1px solid #1e3048; }
+  .qref .qref-key { font-size: 0.72rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; font-weight: 700; }
+  .qref .qref-val { font-size: 0.9rem; font-weight: 700; color: #fff; }
+  .qref .qref-note { font-size: 0.78rem; color: #8ba4bf; margin-top: 3px; }
+
+  footer { text-align: center; padding: 24px 20px; color: #4a5d6e; font-size: 0.8rem; border-top: 1px solid #1a2840; margin-top: 20px; }
+
+  @media (max-width: 700px) {
+    header { padding: 14px 18px; }
+    .page-wrap { padding: 24px 18px 60px; }
+    .cards, .sc-grid, .enc-grid, .tips-grid, .mnemonic-grid, .qref-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="index.html" class="back-btn">← Index</a>
+  <div class="hinfo">
+    <div class="htag">Chapter 03 — Key Notes &amp; Study Reference</div>
+    <h1>Amazon S3 &amp; Object Storage</h1>
+    <div class="domain-badge">🗄️ Domain 3 — High-Performing Architectures (24%)</div>
+  </div>
+  <a href="chapter3.html" class="mock-link">Take Mock Test →</a>
+</header>
+
+<div class="page-wrap">
+
+  <div class="pills" style="margin-top:4px">
+    <div class="pill"><strong>Object Store</strong> Not file/block storage</div>
+    <div class="pill"><strong>11 nines</strong> durability (99.999999999%)</div>
+    <div class="pill"><strong>5 TB</strong> max object size</div>
+    <div class="pill"><strong>Globally unique</strong> bucket names</div>
+    <div class="pill"><strong>Region-scoped</strong> buckets, global namespace</div>
+  </div>
+
+  <!-- ════════════════ STORAGE CLASSES ════════════════ -->
+  <div class="section-heading">S3 Storage Classes</div>
+  <div class="sc-grid">
+
+    <div class="sc-card" style="--sc:#60a5fa">
+      <div class="sc-name">S3 Standard</div>
+      <div class="sc-sub">General Purpose</div>
+      <div class="sc-rows">
+        <div class="sc-row"><span class="lbl">Availability:</span>99.99%</div>
+        <div class="sc-row"><span class="lbl">AZs:</span>≥ 3</div>
+        <div class="sc-row"><span class="lbl">Min duration:</span><strong style="color:#34d399">None</strong></div>
+        <div class="sc-row"><span class="lbl">Retrieval fee:</span><strong style="color:#34d399">None</strong></div>
+        <div class="sc-row"><span class="lbl">Use case:</span>Frequently accessed data</div>
+      </div>
+    </div>
+
+    <div class="sc-card" style="--sc:#a78bfa">
+      <div class="sc-name">Standard-IA</div>
+      <div class="sc-sub">Infrequent Access</div>
+      <div class="sc-rows">
+        <div class="sc-row"><span class="lbl">Availability:</span>99.9%</div>
+        <div class="sc-row"><span class="lbl">AZs:</span>≥ 3</div>
+        <div class="sc-row"><span class="lbl">Min duration:</span><strong style="color:#fbbf24">30 days</strong></div>
+        <div class="sc-row"><span class="lbl">Retrieval fee:</span><strong style="color:#f87171">Per GB</strong></div>
+        <div class="sc-row"><span class="lbl">Use case:</span>Backups, DR files accessed monthly</div>
+      </div>
+    </div>
+
+    <div class="sc-card" style="--sc:#f472b6">
+      <div class="sc-name">One Zone-IA</div>
+      <div class="sc-sub">Single AZ Infrequent</div>
+      <div class="sc-rows">
+        <div class="sc-row"><span class="lbl">Availability:</span>99.5%</div>
+        <div class="sc-row"><span class="lbl">AZs:</span><strong style="color:#f87171">1 only</strong></div>
+        <div class="sc-row"><span class="lbl">Min duration:</span><strong style="color:#fbbf24">30 days</strong></div>
+        <div class="sc-row"><span class="lbl">Retrieval fee:</span><strong style="color:#f87171">Per GB</strong></div>
+        <div class="sc-row"><span class="lbl">Use case:</span>Re-creatable data, thumbnail cache</div>
+      </div>
+    </div>
+
+    <div class="sc-card" style="--sc:#34d399">
+      <div class="sc-name">Intelligent-Tiering</div>
+      <div class="sc-sub">Auto Cost Optimization</div>
+      <div class="sc-rows">
+        <div class="sc-row"><span class="lbl">Availability:</span>99.9%</div>
+        <div class="sc-row"><span class="lbl">AZs:</span>≥ 3</div>
+        <div class="sc-row"><span class="lbl">Min duration:</span><strong style="color:#fbbf24">30 days</strong></div>
+        <div class="sc-row"><span class="lbl">Retrieval fee:</span><strong style="color:#34d399">None</strong></div>
+        <div class="sc-row"><span class="lbl">Monitoring fee:</span>Per object/month</div>
+        <div class="sc-row"><span class="lbl">Use case:</span>Unknown or changing access patterns</div>
+      </div>
+    </div>
+
+    <div class="sc-card" style="--sc:#fb923c">
+      <div class="sc-name">Glacier Instant</div>
+      <div class="sc-sub">Archive — ms Retrieval</div>
+      <div class="sc-rows">
+        <div class="sc-row"><span class="lbl">Availability:</span>99.9%</div>
+        <div class="sc-row"><span class="lbl">AZs:</span>≥ 3</div>
+        <div class="sc-row"><span class="lbl">Min duration:</span><strong style="color:#fbbf24">90 days</strong></div>
+        <div class="sc-row"><span class="lbl">Retrieval:</span>Milliseconds</div>
+        <div class="sc-row"><span class="lbl">Use case:</span>Medical images, news media archives</div>
+      </div>
+    </div>
+
+    <div class="sc-card" style="--sc:#fbbf24">
+      <div class="sc-name">Glacier Flexible</div>
+      <div class="sc-sub">Archive — Minutes to Hours</div>
+      <div class="sc-rows">
+        <div class="sc-row"><span class="lbl">Availability:</span>99.99%</div>
+        <div class="sc-row"><span class="lbl">AZs:</span>≥ 3</div>
+        <div class="sc-row"><span class="lbl">Min duration:</span><strong style="color:#fbbf24">90 days</strong></div>
+        <div class="sc-row"><span class="lbl">Retrieval:</span>Expedited 1–5 min / Standard 3–5 hr / Bulk 5–12 hr</div>
+        <div class="sc-row"><span class="lbl">Use case:</span>Compliance archives, backup</div>
+      </div>
+    </div>
+
+    <div class="sc-card" style="--sc:#f87171">
+      <div class="sc-name">Glacier Deep Archive</div>
+      <div class="sc-sub">Cheapest — Long-term</div>
+      <div class="sc-rows">
+        <div class="sc-row"><span class="lbl">Availability:</span>99.99%</div>
+        <div class="sc-row"><span class="lbl">AZs:</span>≥ 3</div>
+        <div class="sc-row"><span class="lbl">Min duration:</span><strong style="color:#f87171">180 days</strong></div>
+        <div class="sc-row"><span class="lbl">Retrieval:</span>Standard 12 hr / Bulk 48 hr</div>
+        <div class="sc-row"><span class="lbl">Use case:</span>7–10 yr compliance retention, tape replacement</div>
+      </div>
+    </div>
+
+    <div class="sc-card" style="--sc:#2dd4bf">
+      <div class="sc-name">Intelligent-Tiering Tiers</div>
+      <div class="sc-sub">Auto-move Logic</div>
+      <div class="sc-rows">
+        <div class="sc-row"><span class="lbl">Frequent:</span>Default, accessed recently</div>
+        <div class="sc-row"><span class="lbl">Infrequent:</span>Not accessed 30 days → IA tier</div>
+        <div class="sc-row"><span class="lbl">Archive Instant:</span>Not accessed 90 days</div>
+        <div class="sc-row"><span class="lbl">Archive:</span>Optional, 90–730 days</div>
+        <div class="sc-row"><span class="lbl">Deep Archive:</span>Optional, 180+ days</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ════════════════ ENCRYPTION ════════════════ -->
+  <div class="section-heading">S3 Encryption Options</div>
+  <div class="enc-grid">
+
+    <div class="enc-card" style="--ec:#60a5fa">
+      <div class="enc-name">SSE-S3</div>
+      <div class="enc-header">x-amz-server-side-encryption: AES256</div>
+      <div class="enc-rows">
+        <div class="enc-row">Keys managed <strong>entirely by AWS</strong></div>
+        <div class="enc-row">AES-256 encryption, no key management needed</div>
+        <div class="enc-row"><grn class="grn">Lowest overhead</grn> — enabled by default since Jan 2023</div>
+        <div class="enc-row">No additional cost beyond S3 pricing</div>
+        <div class="enc-row"><span class="red">No CloudTrail audit</span> for key usage</div>
+      </div>
+    </div>
+
+    <div class="enc-card" style="--ec:#a78bfa">
+      <div class="enc-name">SSE-KMS</div>
+      <div class="enc-header">x-amz-server-side-encryption: aws:kms</div>
+      <div class="enc-rows">
+        <div class="enc-row">Keys managed in <strong>AWS KMS</strong> (your CMK or AWS-managed)</div>
+        <div class="enc-row"><strong class="grn">CloudTrail audit trail</strong> for every key use</div>
+        <div class="enc-row">Download requires <strong>kms:Decrypt</strong> permission</div>
+        <div class="enc-row">KMS API calls count toward <span class="red">KMS quota limits</span></div>
+        <div class="enc-row">Best for compliance + audit requirements</div>
+        <div class="enc-row">Can specify key ID or alias in upload header</div>
+      </div>
+    </div>
+
+    <div class="enc-card" style="--ec:#fb923c">
+      <div class="enc-name">SSE-C</div>
+      <div class="enc-header">Customer-Provided Key (HTTPS only)</div>
+      <div class="enc-rows">
+        <div class="enc-row">Customer manages the key <strong>outside AWS</strong></div>
+        <div class="enc-row"><span class="red">HTTPS mandatory</span> — key sent in each request header</div>
+        <div class="enc-row">AWS does NOT store the key — only uses it to encrypt</div>
+        <div class="enc-row">Customer responsible for key storage and rotation</div>
+        <div class="enc-row">Not available via AWS Console — CLI/SDK only</div>
+      </div>
+    </div>
+
+    <div class="enc-card" style="--ec:#34d399">
+      <div class="enc-name">Client-Side Encryption</div>
+      <div class="enc-header">Encrypt before uploading to S3</div>
+      <div class="enc-rows">
+        <div class="enc-row">Encryption done <strong>by the client</strong> before upload</div>
+        <div class="enc-row">S3 stores already-encrypted data — never sees plaintext</div>
+        <div class="enc-row">Use S3 Encryption Client SDK or KMS for key management</div>
+        <div class="enc-row">Maximum control, maximum responsibility</div>
+        <div class="enc-row">Required when data must never be decrypted on AWS side</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ════════════════ CORE CONCEPTS ════════════════ -->
+  <div class="section-heading">Core Concepts</div>
+  <div class="cards">
+
+    <div class="card c-blue">
+      <div class="card-head"><span class="card-icon">🔐</span><h3>Bucket Policies &amp; Access Control</h3><span class="badge badge-blue">Security</span></div>
+      <div class="card-body"><ul>
+        <li><strong>Bucket Policy</strong>: JSON, resource-based, controls cross-account + public access</li>
+        <li><strong>Block Public Access</strong>: 4 settings that override bucket policy/ACLs — always check this first for public access issues</li>
+        <li><strong>ACLs</strong>: legacy, per-object or per-bucket — AWS recommends disabling them (Object Ownership setting)</li>
+        <li><code>aws:SecureTransport: false</code> condition → deny HTTP, enforce HTTPS</li>
+        <li>For cross-account access: bucket policy in target + IAM policy in source account</li>
+        <li><strong>Pre-signed URLs</strong>: time-limited access for specific object; inherit creator's permissions; max 7 days (SDK) or 12 hours (console)</li>
+        <li><strong>S3 Access Points</strong>: dedicated endpoint + policy per app/team; simplify management for shared buckets</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-green">
+      <div class="card-head"><span class="card-icon">🔢</span><h3>Versioning</h3><span class="badge badge-green">Data Protection</span></div>
+      <div class="card-body"><ul>
+        <li>Enabled at the <strong>bucket level</strong>; all objects in bucket are versioned</li>
+        <li>Once enabled, versioning <span class="red">cannot be disabled</span> — only suspended</li>
+        <li>Suspending versioning doesn't remove existing versions</li>
+        <li>Deleting a versioned object adds a <strong>Delete Marker</strong> — object still exists</li>
+        <li>Permanently delete a version: delete using the specific <strong>Version ID</strong></li>
+        <li><strong>MFA Delete</strong>: requires MFA token to permanently delete versions or change versioning state</li>
+        <li>Non-versioned objects get version ID = <strong>null</strong></li>
+        <li>Restoring: delete the Delete Marker to "undelete" the object</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-purple">
+      <div class="card-head"><span class="card-icon">🔄</span><h3>Replication — CRR &amp; SRR</h3><span class="badge badge-purple">Cross-Region</span></div>
+      <div class="card-body"><ul>
+        <li><strong>Cross-Region Replication (CRR)</strong>: compliance, lower latency, disaster recovery</li>
+        <li><strong>Same-Region Replication (SRR)</strong>: log aggregation, live prod/test sync</li>
+        <li>Versioning must be enabled on <strong>both</strong> source and destination buckets</li>
+        <li>Only <span class="hl">new objects replicated</span> after enabling replication rule</li>
+        <li><strong>S3 Batch Replication</strong>: replicate existing objects that were there before the rule was created</li>
+        <li>Delete markers: <span class="red">not replicated by default</span> (can be optionally enabled)</li>
+        <li>Permanent version deletions are <span class="red">never replicated</span> — prevents malicious deletes from propagating</li>
+        <li><span class="red">No chaining</span>: A→B→C does NOT replicate A objects to C</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-yellow">
+      <div class="card-head"><span class="card-icon">📅</span><h3>Lifecycle Rules</h3><span class="badge badge-yellow">Cost Management</span></div>
+      <div class="card-body"><ul>
+        <li><strong>Transition actions</strong>: move to cheaper class after N days (e.g., Standard → IA after 30 days)</li>
+        <li><strong>Expiration actions</strong>: delete objects, clean up expired delete markers, delete incomplete multipart uploads</li>
+        <li>Minimum age before transitioning to Standard-IA or One Zone-IA: <span class="hl">30 days</span></li>
+        <li>Can target current versions, previous versions, or both</li>
+        <li>Can target by prefix or object tag</li>
+        <li>Transitions must follow <span class="red">waterfall order</span>: can only go from more expensive → cheaper class</li>
+        <li><strong>S3 Analytics</strong>: identifies objects suitable for Standard → Standard-IA transition; takes 24–48 hours initially</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-teal">
+      <div class="card-head"><span class="card-icon">⚡</span><h3>Performance Optimization</h3><span class="badge badge-teal">Throughput</span></div>
+      <div class="card-body"><ul>
+        <li><strong>Per-prefix throughput</strong>: 3,500 PUT/COPY/POST/DELETE + 5,500 GET/HEAD per second</li>
+        <li>Spread keys across multiple prefixes → multiply throughput (no need to randomize prefix names since 2018)</li>
+        <li><strong>Multipart Upload</strong>: recommended for &gt;100 MB, <span class="red">required for &gt;5 GB</span>; parallel parts, resume on failure</li>
+        <li><strong>S3 Transfer Acceleration</strong>: upload to CloudFront edge location → routed over AWS backbone; extra cost; ideal for global uploads</li>
+        <li><strong>Byte-Range Fetches</strong>: parallel GET requests for different byte ranges; faster large-file downloads + partial file retrieval</li>
+        <li><strong>S3 Select</strong>: server-side SQL filtering — retrieve only needed rows/columns; reduces data transferred and cost</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-orange">
+      <div class="card-head"><span class="card-icon">📣</span><h3>Event Notifications</h3><span class="badge badge-orange">Triggers</span></div>
+      <div class="card-body"><ul>
+        <li>Trigger on: <strong>ObjectCreated</strong>, ObjectRemoved, ObjectRestore, Replication events</li>
+        <li>Native destinations: <strong>SNS, SQS, Lambda</strong></li>
+        <li><strong>Amazon EventBridge</strong>: most flexible — filter by metadata, send to 18+ AWS services, archive + replay events</li>
+        <li>EventBridge delivers all S3 events; native notifications require specific rules</li>
+        <li>Enabling notifications requires an SQS/SNS/Lambda resource policy allowing S3 to send events</li>
+        <li>Tip: for fan-out (multiple consumers), use SNS → multiple SQS queues</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-red">
+      <div class="card-head"><span class="card-icon">🔒</span><h3>Object Lock &amp; Glacier Vault Lock</h3><span class="badge badge-red">WORM</span></div>
+      <div class="card-body"><ul>
+        <li>WORM = Write Once Read Many — prevents object modification or deletion</li>
+        <li><strong>Governance Mode</strong>: users with special IAM permission (<code>s3:BypassGovernanceRetention</code>) can override retention</li>
+        <li><strong>Compliance Mode</strong>: <span class="red">nobody can override</span> — not even root; retention period cannot be shortened</li>
+        <li><strong>Retention Period</strong>: fixed date or days from upload</li>
+        <li><strong>Legal Hold</strong>: indefinite lock, no retention period needed; set/remove with <code>s3:PutObjectLegalHold</code></li>
+        <li>Object Lock must be enabled at bucket creation</li>
+        <li><strong>Glacier Vault Lock</strong>: similar Compliance-Mode-like WORM policy for Glacier Vaults; locked policy cannot be changed</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-indigo">
+      <div class="card-head"><span class="card-icon">🌐</span><h3>Static Website &amp; Consistency</h3><span class="badge badge-blue">Hosting</span></div>
+      <div class="card-body"><ul>
+        <li>Enable static website hosting on bucket → generates website endpoint URL</li>
+        <li>URL format: <code>bucket-name.s3-website-region.amazonaws.com</code></li>
+        <li>Must make bucket public + disable Block Public Access</li>
+        <li>Set <strong>index.html</strong> (home) and <strong>error.html</strong> (404)</li>
+        <li>For HTTPS: put CloudFront in front (S3 website endpoint doesn't support HTTPS natively)</li>
+        <li><strong>Strong Consistency</strong> (since Dec 2020): immediate read-after-write + list consistency for all operations</li>
+        <li><strong>Concurrent writes</strong>: last write wins — no record locking in S3</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-pink">
+      <div class="card-head"><span class="card-icon">🧩</span><h3>Advanced Access Patterns</h3><span class="badge badge-pink">Architecture</span></div>
+      <div class="card-body"><ul>
+        <li><strong>S3 Access Points</strong>: named endpoint with its own policy; scope by prefix or tag; simplify bucket policy</li>
+        <li><strong>Object Lambda</strong>: attach Lambda to S3 GET — transform data on retrieval (redact PII, convert format, resize image)</li>
+        <li><strong>Multi-Region Access Points</strong>: single global endpoint routing GET to lowest-latency bucket replica</li>
+        <li><strong>Requester Pays</strong>: requester (must be authenticated) pays for data transfer; bucket owner pays storage</li>
+        <li><strong>S3 Inventory</strong>: scheduled CSV/ORC/Parquet report of objects and metadata — for audit and compliance</li>
+        <li><strong>S3 Batch Operations</strong>: run Lambda or S3 Copy/Tagging/ACL operations on millions of objects at once</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-green">
+      <div class="card-head"><span class="card-icon">📦</span><h3>Multipart Upload &amp; Object Limits</h3><span class="badge badge-green">Limits</span></div>
+      <div class="card-body"><ul>
+        <li>Max object size: <span class="hl">5 TB</span></li>
+        <li>Max single PUT: <span class="hl">5 GB</span></li>
+        <li>Multipart recommended: &gt;100 MB; required: &gt;5 GB</li>
+        <li>Minimum part size (except last): <span class="hl">5 MB</span></li>
+        <li>Max parts per multipart upload: <strong>10,000</strong></li>
+        <li>Lifecycle rule: expire incomplete multipart uploads to reclaim storage</li>
+        <li>Object key = full path (prefix + object name); S3 is a flat namespace</li>
+        <li>Object metadata: system metadata + user-defined metadata (<code>x-amz-meta-*</code>)</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-blue">
+      <div class="card-head"><span class="card-icon">🏷️</span><h3>S3 Object Tags &amp; Metadata</h3><span class="badge badge-blue">Organization</span></div>
+      <div class="card-body"><ul>
+        <li>Up to <strong>10 object tags</strong> per object; key-value pairs</li>
+        <li>Tags used for: cost allocation, lifecycle rules targeting, S3 analytics, access control (ABAC)</li>
+        <li><strong>User-defined metadata</strong>: set at upload time with <code>x-amz-meta-</code> prefix; retrieved as HTTP headers</li>
+        <li>Metadata keys are <strong>lowercase</strong> in HTTP headers</li>
+        <li>Cannot search objects by metadata or tags using S3 API — use DynamoDB index or S3 Inventory + Athena</li>
+        <li>Tags do NOT change an object's storage class — lifecycle rules or Intelligent-Tiering do</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-teal">
+      <div class="card-head"><span class="card-icon">🔗</span><h3>VPC Endpoints for S3</h3><span class="badge badge-teal">Network</span></div>
+      <div class="card-body"><ul>
+        <li><strong>Gateway Endpoint</strong>: free, for S3 + DynamoDB; added to route table; no data transfer cost</li>
+        <li><strong>Interface Endpoint (PrivateLink)</strong>: creates ENI in subnet; works from on-premises via Direct Connect/VPN</li>
+        <li>Gateway Endpoint: accessible from within the VPC only</li>
+        <li>Interface Endpoint: accessible from on-premises, other VPCs via peering, Direct Connect</li>
+        <li>Use bucket policy with <code>aws:sourceVpce</code> to restrict access to specific VPC endpoint</li>
+        <li>Traffic to S3 via Gateway Endpoint never leaves AWS network — no cost, no data transfer</li>
+      </ul></div>
+    </div>
+
+  </div><!-- /cards -->
+
+  <!-- ════════════════ STORAGE CLASS TRANSITION ════════════════ -->
+  <div class="section-heading">Storage Class Transition Order (Lifecycle Waterfall)</div>
+  <div style="background:#1a2840;border-radius:14px;border:1px solid #2a3850;padding:24px 28px">
+    <p style="font-size:0.84rem;color:#8ba4bf;margin-bottom:16px">Objects can only transition <strong style="color:#fff">downward</strong> (more expensive → cheaper). Cannot transition upward.</p>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:0.85rem">
+      <span style="background:#142030;border:1px solid #60a5fa;color:#60a5fa;padding:6px 14px;border-radius:8px;font-weight:700">Standard</span>
+      <span style="color:#8ba4bf">→</span>
+      <span style="background:#142030;border:1px solid #a78bfa;color:#a78bfa;padding:6px 14px;border-radius:8px;font-weight:700">Standard-IA</span>
+      <span style="color:#8ba4bf">→</span>
+      <span style="background:#142030;border:1px solid #2dd4bf;color:#2dd4bf;padding:6px 14px;border-radius:8px;font-weight:700">Intelligent-Tiering</span>
+      <span style="color:#8ba4bf">→</span>
+      <span style="background:#142030;border:1px solid #f472b6;color:#f472b6;padding:6px 14px;border-radius:8px;font-weight:700">One Zone-IA</span>
+      <span style="color:#8ba4bf">→</span>
+      <span style="background:#142030;border:1px solid #fb923c;color:#fb923c;padding:6px 14px;border-radius:8px;font-weight:700">Glacier Instant</span>
+      <span style="color:#8ba4bf">→</span>
+      <span style="background:#142030;border:1px solid #fbbf24;color:#fbbf24;padding:6px 14px;border-radius:8px;font-weight:700">Glacier Flexible</span>
+      <span style="color:#8ba4bf">→</span>
+      <span style="background:#142030;border:1px solid #f87171;color:#f87171;padding:6px 14px;border-radius:8px;font-weight:700">Deep Archive</span>
+    </div>
+    <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:12px;font-size:0.8rem;color:#8ba4bf">
+      <span>⏱ Standard → Standard-IA: minimum <strong style="color:#fbbf24">30 days</strong></span>
+      <span>⏱ Glacier Instant minimum: <strong style="color:#fbbf24">90 days</strong></span>
+      <span>⏱ Deep Archive minimum: <strong style="color:#f87171">180 days</strong></span>
+    </div>
+  </div>
+
+  <!-- ════════════════ COMPARISON TABLE ════════════════ -->
+  <div class="section-heading">CRR vs SRR vs Batch Replication</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Feature</th><th>CRR</th><th>SRR</th><th>S3 Batch Replication</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Scope</strong></td><td>Different regions</td><td>Same region</td><td>Either</td></tr>
+        <tr><td><strong>New objects</strong></td><td class="td-yes">Yes (auto)</td><td class="td-yes">Yes (auto)</td><td>On-demand run</td></tr>
+        <tr><td><strong>Existing objects</strong></td><td class="td-no">No</td><td class="td-no">No</td><td class="td-yes">Yes — primary use</td></tr>
+        <tr><td><strong>Versioning required</strong></td><td class="td-yes">Both buckets</td><td class="td-yes">Both buckets</td><td class="td-yes">Both buckets</td></tr>
+        <tr><td><strong>Use case</strong></td><td>DR, compliance, latency</td><td>Log aggregation, test/prod sync</td><td>Migrate existing objects</td></tr>
+        <tr><td><strong>Delete marker replication</strong></td><td>Optional</td><td>Optional</td><td class="td-na">N/A</td></tr>
+        <tr><td><strong>Permanent delete replication</strong></td><td class="td-no">Never</td><td class="td-no">Never</td><td class="td-no">Never</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ════════════════ EXAM TIPS ════════════════ -->
+  <div class="section-heading">Exam Tips &amp; Gotchas</div>
+  <div class="tips-grid">
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Critical Gotcha</div>
+      <p><strong>Block Public Access overrides everything.</strong> Even if your bucket policy or ACL allows public access, Block Public Access settings will deny it. Always check this setting when debugging public access issues.</p>
+    </div>
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Critical Gotcha</div>
+      <p><strong>Replication only copies NEW objects</strong> added after the rule is enabled. For existing objects, you must use <strong>S3 Batch Replication</strong> — this is a very common exam trap.</p>
+    </div>
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Critical Gotcha</div>
+      <p><strong>SSE-KMS requires kms:Decrypt to download.</strong> If a user has s3:GetObject but not kms:Decrypt, they get an access denied error when downloading SSE-KMS encrypted objects.</p>
+    </div>
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Common Trap</div>
+      <p><strong>Deep Archive minimum = 180 days</strong>, not 90. Glacier Instant and Flexible = 90 days. Standard-IA and One Zone-IA = 30 days. Standard and Intelligent-Tiering = no minimum.</p>
+    </div>
+
+    <div class="tip info">
+      <div class="tip-label">💡 Key Distinction</div>
+      <p><strong>Object Lock Governance vs Compliance:</strong> Governance allows users with <code>s3:BypassGovernanceRetention</code> to delete. Compliance mode — <strong>nobody can delete or shorten the retention period</strong>, not even root. Use Compliance for regulatory WORM requirements.</p>
+    </div>
+
+    <div class="tip info">
+      <div class="tip-label">💡 Key Distinction</div>
+      <p><strong>Pre-signed URLs vs S3 Access Points:</strong> Pre-signed URLs are time-limited links for specific objects (one-off sharing). Access Points are permanent named endpoints with their own bucket policies for ongoing application-level access control.</p>
+    </div>
+
+    <div class="tip info">
+      <div class="tip-label">💡 Key Distinction</div>
+      <p><strong>S3 Select vs Athena:</strong> S3 Select filters data within a single object using SQL. Athena queries across multiple S3 objects/files using Presto. S3 Select = cheap, single-object. Athena = full data warehouse queries.</p>
+    </div>
+
+    <div class="tip success">
+      <div class="tip-label">✓ Best Practice</div>
+      <p><strong>Always enable versioning before enabling replication.</strong> Both buckets need versioning on. Also enable versioning before Object Lock — you cannot enable Object Lock on a bucket without versioning.</p>
+    </div>
+
+    <div class="tip success">
+      <div class="tip-label">✓ Best Practice</div>
+      <p><strong>Use lifecycle rules to expire incomplete multipart uploads.</strong> Incomplete multipart uploads consume storage and cost money. Set an expiration rule (e.g., 7 days) to automatically clean them up.</p>
+    </div>
+
+    <div class="tip">
+      <div class="tip-label">📝 Exam Pattern</div>
+      <p><strong>For HTTPS enforcement:</strong> Add a bucket policy with <code>Condition: aws:SecureTransport: false</code> → <code>Effect: Deny</code>. This denies all HTTP requests. SSE-C always requires HTTPS — enforced by S3 itself, no policy needed.</p>
+    </div>
+
+    <div class="tip">
+      <div class="tip-label">📝 Exam Pattern</div>
+      <p><strong>For lowest-cost S3 website:</strong> S3 static website + CloudFront (for HTTPS + caching) + Route 53. S3 website endpoint does NOT support HTTPS natively — CloudFront is required for SSL.</p>
+    </div>
+
+    <div class="tip">
+      <div class="tip-label">📝 Exam Pattern</div>
+      <p><strong>Gateway VPC Endpoint for S3 = free, in-VPC only.</strong> Interface Endpoint (PrivateLink) = paid, works from on-premises. If a question mentions on-premises access to S3 privately, the answer is Interface Endpoint, not Gateway.</p>
+    </div>
+
+  </div>
+
+  <!-- ════════════════ MNEMONICS ════════════════ -->
+  <div class="section-heading">Memory Aids &amp; Mnemonics</div>
+  <div class="mnemonic-grid">
+
+    <div class="mnemonic">
+      <div class="m-title">Storage Class Min Duration</div>
+      <div class="m-acronym">0 · 30 · 90 · 180</div>
+      <div class="m-items">
+        <div class="m-item"><span>0</span> days — Standard, Standard (no min)</div>
+        <div class="m-item"><span>30</span> days — Standard-IA, One Zone-IA, Intelligent-Tiering</div>
+        <div class="m-item"><span>90</span> days — Glacier Instant Retrieval, Glacier Flexible</div>
+        <div class="m-item"><span>180</span> days — Glacier Deep Archive</div>
+      </div>
+      <div class="m-desc">Think: <strong>0 → 30 → 90 → 180</strong>. Doubles from 90 to 180 for Deep Archive.</div>
+    </div>
+
+    <div class="mnemonic">
+      <div class="m-title">Encryption Key Ownership</div>
+      <div class="m-acronym">SSE = Who Holds Keys?</div>
+      <div class="m-items">
+        <div class="m-item"><span>SSE-S3</span> → AWS holds &amp; manages keys (simplest)</div>
+        <div class="m-item"><span>SSE-KMS</span> → AWS KMS holds keys (audit trail)</div>
+        <div class="m-item"><span>SSE-C</span> → Customer holds keys (HTTPS required)</div>
+        <div class="m-item"><span>Client-Side</span> → Customer encrypts before S3 even sees it</div>
+      </div>
+      <div class="m-desc">Control increases left → right. Complexity increases left → right. CloudTrail audit only available with SSE-KMS.</div>
+    </div>
+
+    <div class="mnemonic">
+      <div class="m-title">Object Lock Modes</div>
+      <div class="m-acronym">GC = Gov Can, Comp Can't</div>
+      <div class="m-items">
+        <div class="m-item"><span>G</span>overnance: special IAM permission bypasses retention</div>
+        <div class="m-item"><span>C</span>ompliance: <strong>nobody</strong> bypasses — not even root</div>
+      </div>
+      <div class="m-desc"><strong>Governance</strong> = governance users can override. <strong>Compliance</strong> = complies strictly — zero exceptions. Use Compliance for SEC/FINRA/HIPAA requirements.</div>
+    </div>
+
+    <div class="mnemonic">
+      <div class="m-title">Replication Rules</div>
+      <div class="m-acronym">VNND</div>
+      <div class="m-items">
+        <div class="m-item"><span>V</span>ersioning on both buckets (mandatory)</div>
+        <div class="m-item"><span>N</span>ew objects only (existing need Batch)</div>
+        <div class="m-item"><span>N</span>o chaining (A→B→C ≠ A→C)</div>
+        <div class="m-item"><span>D</span>elete markers not replicated by default</div>
+      </div>
+      <div class="m-desc">VNND: Versioning, New-only, No-chaining, Deletes-not-replicated.</div>
+    </div>
+
+  </div>
+
+  <!-- ════════════════ QUICK REFERENCE ════════════════ -->
+  <div class="section-heading">Quick Reference — Limits &amp; Key Values</div>
+  <div class="qref-grid">
+    <div class="qref"><div class="qref-key">Max object size</div><div class="qref-val">5 TB</div><div class="qref-note">Single object limit in S3</div></div>
+    <div class="qref"><div class="qref-key">Max single PUT size</div><div class="qref-val">5 GB</div><div class="qref-note">Use multipart upload for larger</div></div>
+    <div class="qref"><div class="qref-key">Multipart upload threshold</div><div class="qref-val">&gt;100 MB (recommended) / &gt;5 GB (required)</div><div class="qref-note">Parallel upload parts</div></div>
+    <div class="qref"><div class="qref-key">Multipart min part size</div><div class="qref-val">5 MB</div><div class="qref-note">Except for the last part</div></div>
+    <div class="qref"><div class="qref-key">Max multipart parts</div><div class="qref-val">10,000</div><div class="qref-note">Per upload operation</div></div>
+    <div class="qref"><div class="qref-key">Max object tags</div><div class="qref-val">10</div><div class="qref-note">Key-value pairs per object</div></div>
+    <div class="qref"><div class="qref-key">PUT/DELETE throughput</div><div class="qref-val">3,500 / prefix / s</div><div class="qref-note">Per second per prefix</div></div>
+    <div class="qref"><div class="qref-key">GET/HEAD throughput</div><div class="qref-val">5,500 / prefix / s</div><div class="qref-note">Per second per prefix</div></div>
+    <div class="qref"><div class="qref-key">Pre-signed URL max (SDK)</div><div class="qref-val">7 days</div><div class="qref-note">Console-generated: 12 hours max</div></div>
+    <div class="qref"><div class="qref-key">S3 durability</div><div class="qref-val">99.999999999%</div><div class="qref-note">11 nines — across all storage classes</div></div>
+    <div class="qref"><div class="qref-key">Standard-IA min duration</div><div class="qref-val">30 days</div><div class="qref-note">Charged even if deleted earlier</div></div>
+    <div class="qref"><div class="qref-key">Glacier Deep Archive min</div><div class="qref-val">180 days</div><div class="qref-note">Standard retrieval: 12 hours</div></div>
+    <div class="qref"><div class="qref-key">S3 Analytics delay</div><div class="qref-val">24–48 hours</div><div class="qref-note">First results for Standard→IA analysis</div></div>
+    <div class="qref"><div class="qref-key">Replication — existing objects</div><div class="qref-val">Batch Replication</div><div class="qref-note">Standard replication is new-objects-only</div></div>
+    <div class="qref"><div class="qref-key">Object Lock — Compliance</div><div class="qref-val">Immutable</div><div class="qref-note">Not even root can delete/shorten</div></div>
+    <div class="qref"><div class="qref-key">Strong consistency since</div><div class="qref-val">Dec 2020</div><div class="qref-note">All operations including list</div></div>
+  </div>
+
+  <!-- ════════════════ SERVICES AT A GLANCE ════════════════ -->
+  <div class="section-heading">S3 Features — Exam Trigger Words</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Feature</th><th>Key Point</th><th>Exam Trigger Word</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Block Public Access</strong></td><td>Overrides all policies/ACLs; prevent public internet access</td><td>"publicly accessible but shouldn't be", "misconfigured bucket"</td></tr>
+        <tr><td><strong>SSE-KMS</strong></td><td>KMS managed keys + CloudTrail audit of key usage</td><td>"audit every access to encryption key", "compliance encryption"</td></tr>
+        <tr><td><strong>SSE-C</strong></td><td>Customer key, HTTPS mandatory, AWS never stores key</td><td>"customer manages their own encryption keys"</td></tr>
+        <tr><td><strong>MFA Delete</strong></td><td>MFA required to permanently delete versions</td><td>"protect against accidental/malicious deletion of versions"</td></tr>
+        <tr><td><strong>Object Lock — Compliance</strong></td><td>Immutable WORM, nobody can delete including root</td><td>"regulatory requirement", "SEC Rule 17a-4", "WORM storage"</td></tr>
+        <tr><td><strong>S3 Batch Replication</strong></td><td>Replicate existing objects that predate replication rule</td><td>"objects that already existed", "existing objects"</td></tr>
+        <tr><td><strong>S3 Transfer Acceleration</strong></td><td>CloudFront edge → AWS backbone; global upload speed</td><td>"faster uploads from different countries", "global users uploading"</td></tr>
+        <tr><td><strong>S3 Select</strong></td><td>Server-side SQL filter on single object</td><td>"retrieve partial data from large CSV/JSON", "reduce transfer cost"</td></tr>
+        <tr><td><strong>Multipart Upload</strong></td><td>Required &gt;5 GB; parallel; resume on failure</td><td>"large file upload failed", "resume upload", "parallel parts"</td></tr>
+        <tr><td><strong>Pre-signed URL</strong></td><td>Time-limited access for specific object, no AWS credentials needed</td><td>"temporary access to private object", "share without making public"</td></tr>
+        <tr><td><strong>S3 Access Points</strong></td><td>Named endpoint with policy per team/app for shared bucket</td><td>"multiple teams access same bucket with different permissions"</td></tr>
+        <tr><td><strong>Gateway VPC Endpoint</strong></td><td>Free, in-VPC-only S3 access; no data transfer cost</td><td>"private S3 access within VPC", "no internet gateway"</td></tr>
+        <tr><td><strong>Interface VPC Endpoint</strong></td><td>PrivateLink, works from on-premises via DX/VPN</td><td>"on-premises access to S3 privately"</td></tr>
+        <tr><td><strong>Glacier Deep Archive</strong></td><td>180-day min, 12–48 hr retrieval, cheapest long-term</td><td>"7–10 year retention", "compliance archive", "lowest cost"</td></tr>
+        <tr><td><strong>Intelligent-Tiering</strong></td><td>Auto-move objects, no retrieval fee, monitoring cost</td><td>"unknown access patterns", "auto-optimize cost"</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- /page-wrap -->
+
+<footer>
+  <p>AWS SAA-C03 Study Guide &nbsp;·&nbsp; Chapter 3 — Amazon S3 &amp; Object Storage &nbsp;·&nbsp; Key Notes</p>
+  <p style="margin-top:6px"><a href="chapter3.html" style="color:#10b981;text-decoration:none;font-weight:700">→ Take the Mock Test</a> &nbsp;·&nbsp; <a href="index.html" style="color:#8ba4bf;text-decoration:none">← Back to Index</a></p>
+</footer>
+
+</body>
+</html>

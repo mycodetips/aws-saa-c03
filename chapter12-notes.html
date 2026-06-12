@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 12 Notes — ECS &amp; EKS Containers | AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1b2a;color:#c9d8e8;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+.hdr{position:sticky;top:0;z-index:100;background:#0f1923;border-bottom:3px solid #10b981;padding:12px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hdr-left{display:flex;align-items:center;gap:14px}
+.back-btn{background:#0d1b2a;border:1px solid #2a3850;color:#8ba4bf;padding:7px 14px;border-radius:8px;font-size:0.8rem;font-weight:600;text-decoration:none;white-space:nowrap;transition:all .2s}
+.back-btn:hover{color:#fff;border-color:#8ba4bf}
+.hdr-info .cnum{font-size:0.68rem;color:#8ba4bf;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.hdr-info h1{font-size:1.2rem;font-weight:800;color:#fff;margin-top:1px}
+.domain-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.4);color:#10b981;font-size:0.7rem;font-weight:700;padding:2px 10px;border-radius:20px;margin-top:4px}
+.hdr-right{display:flex;gap:8px;flex-wrap:wrap}
+.pill{padding:5px 14px;border-radius:20px;font-size:0.75rem;font-weight:700;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#34d399;cursor:pointer;transition:all .2s;text-decoration:none}
+.pill:hover{background:rgba(16,185,129,0.25);border-color:#10b981}
+.main{max-width:1100px;margin:0 auto;padding:32px 20px 80px}
+h2{font-size:1.25rem;font-weight:800;color:#fff;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.section{margin-bottom:48px}
+.arch-box{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:28px;margin-bottom:20px;overflow-x:auto}
+.arch-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;margin-bottom:20px}
+.arch-svg-wrap{display:flex;justify-content:center}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.ccard{background:#0f1923;border:1px solid #1e3044;border-radius:12px;padding:20px;border-top:3px solid #10b981}
+.ccard.amber{border-top-color:#f59e0b}
+.ccard.blue{border-top-color:#3b82f6}
+.ccard.red{border-top-color:#ef4444}
+.ccard.purple{border-top-color:#a855f7}
+.cc-title{font-size:0.9rem;font-weight:800;color:#fff;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.cc-body{font-size:0.83rem;color:#9ab4cc;line-height:1.65}
+.cc-body ul{padding-left:16px;margin-top:6px}
+.cc-body ol{padding-left:16px;margin-top:6px}
+.cc-body li{margin-bottom:4px}
+.cc-body strong{color:#c9d8e8}
+.cc-body code{background:#0d1b2a;padding:1px 5px;border-radius:4px;font-size:0.82rem;color:#a5f3fc;font-family:monospace}
+.tbl-wrap{overflow-x:auto;border-radius:12px;border:1px solid #1e3044;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;font-size:0.83rem}
+thead tr{background:#0d1b2a}
+thead th{padding:12px 16px;text-align:left;font-size:0.72rem;text-transform:uppercase;letter-spacing:.08em;color:#8ba4bf;font-weight:700;border-bottom:1px solid #1e3044}
+tbody tr{border-bottom:1px solid #1a2d42}
+tbody tr:last-child{border-bottom:none}
+tbody tr:nth-child(even){background:rgba(16,185,129,0.02)}
+tbody td{padding:11px 16px;color:#9ab4cc;vertical-align:top;line-height:1.55}
+tbody td:first-child{color:#c9d8e8;font-weight:600}
+.tick{color:#10b981;font-weight:800}
+.cross{color:#ef4444;font-weight:800}
+.partial{color:#f59e0b;font-weight:700}
+.tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.tip{background:#0f1923;border:1px solid #1e3044;border-left:4px solid #10b981;border-radius:0 10px 10px 0;padding:14px 16px}
+.tip.amber{border-left-color:#f59e0b}
+.tip.blue{border-left-color:#3b82f6}
+.tip.red{border-left-color:#ef4444}
+.tip.purple{border-left-color:#a855f7}
+.tip-lbl{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#10b981;margin-bottom:5px}
+.tip.amber .tip-lbl{color:#fbbf24}
+.tip.blue .tip-lbl{color:#60a5fa}
+.tip.red .tip-lbl{color:#f87171}
+.tip.purple .tip-lbl{color:#c084fc}
+.tip p{font-size:0.83rem;color:#9ab4cc;line-height:1.6}
+.tip strong{color:#c9d8e8}
+.mnem-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.mnem{background:#0f1923;border:1px solid rgba(16,185,129,0.3);border-radius:12px;padding:18px;text-align:center}
+.mnem-word{font-size:2rem;font-weight:900;color:#10b981;letter-spacing:.12em;margin-bottom:10px}
+.mnem-rows{display:flex;flex-direction:column;gap:5px}
+.mnem-row{font-size:0.78rem;color:#9ab4cc;display:flex;gap:8px;text-align:left}
+.mnem-letter{font-weight:900;color:#34d399;min-width:16px}
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.qr{background:#0f1923;border:1px solid #1e3044;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.qr-val{font-size:1.1rem;font-weight:900;color:#10b981;line-height:1.3}
+.qr-key{font-size:0.72rem;color:#8ba4bf;line-height:1.4}
+.trigger-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.tr-row{background:#0f1923;border:1px solid #1e3044;border-radius:9px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}
+.tr-kw{font-size:0.82rem;font-weight:700;color:#34d399;min-width:170px;flex-shrink:0}
+.tr-ans{font-size:0.8rem;color:#9ab4cc;line-height:1.5}
+.divider{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#10b981;margin:32px 0 16px;padding-bottom:8px;border-bottom:1px solid rgba(16,185,129,0.2)}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <a href="index.html" class="back-btn">← Index</a>
+    <div class="hdr-info">
+      <div class="cnum">Chapter 12 — Key Notes</div>
+      <h1>ECS &amp; EKS Containers</h1>
+      <span class="domain-badge">🐳 Domain 3 — High-Performing Architectures (24%)</span>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <a href="#ecs" class="pill">ECS</a>
+    <a href="#eks" class="pill">EKS</a>
+    <a href="#apprunner" class="pill">App Runner</a>
+    <a href="#compare" class="pill">Compare</a>
+    <a href="#tips" class="pill">Exam Tips</a>
+    <a href="#quickref" class="pill">Quick Ref</a>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ── DIAGRAM 1: ECS Architecture ── -->
+  <div class="arch-box">
+    <div class="arch-title">ECS — EC2 vs Fargate Launch Types &amp; Key Components</div>
+    <div class="arch-svg-wrap">
+      <svg viewBox="0 0 920 250" xmlns="http://www.w3.org/2000/svg" style="max-width:920px;width:100%">
+        <rect width="920" height="250" fill="#0d1b2a" rx="10"/>
+
+        <!-- ECS Cluster label -->
+        <text x="460" y="22" text-anchor="middle" fill="#8ba4bf" font-size="9" font-weight="700" text-decoration="uppercase">ECS CLUSTER</text>
+        <rect x="10" y="28" width="900" height="210" rx="8" fill="none" stroke="#2a3850" stroke-width="1.5" stroke-dasharray="5,3"/>
+
+        <!-- EC2 Launch Type box -->
+        <rect x="25" y="42" width="390" height="186" rx="8" fill="rgba(59,130,246,0.05)" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="220" y="62" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="700">EC2 LAUNCH TYPE</text>
+        <text x="220" y="75" text-anchor="middle" fill="#8ba4bf" font-size="7.5">You manage EC2 instances (container instances)</text>
+
+        <!-- EC2 instance -->
+        <rect x="40" y="84" width="170" height="130" rx="7" fill="#0f1923" stroke="#3b82f6" stroke-width="1"/>
+        <text x="125" y="100" text-anchor="middle" fill="#60a5fa" font-size="8" font-weight="700">EC2 INSTANCE</text>
+        <text x="125" y="112" text-anchor="middle" fill="#8ba4bf" font-size="7">ECS Agent installed</text>
+        <!-- Tasks on EC2 -->
+        <rect x="50" y="118" width="70" height="40" rx="5" fill="rgba(59,130,246,0.15)" stroke="#3b82f6" stroke-width="1"/>
+        <text x="85" y="134" text-anchor="middle" fill="#c9d8e8" font-size="7.5" font-weight="700">Task A</text>
+        <text x="85" y="147" text-anchor="middle" fill="#8ba4bf" font-size="6.5">bridge mode</text>
+        <rect x="130" y="118" width="70" height="40" rx="5" fill="rgba(59,130,246,0.15)" stroke="#3b82f6" stroke-width="1"/>
+        <text x="165" y="134" text-anchor="middle" fill="#c9d8e8" font-size="7.5" font-weight="700">Task B</text>
+        <text x="165" y="147" text-anchor="middle" fill="#8ba4bf" font-size="6.5">dynamic port</text>
+        <!-- GPU label -->
+        <text x="125" y="172" text-anchor="middle" fill="#60a5fa" font-size="7">GPU supported (p3,g4dn)</text>
+        <text x="125" y="184" text-anchor="middle" fill="#60a5fa" font-size="7">DaemonSets: ✓</text>
+        <text x="125" y="196" text-anchor="middle" fill="#60a5fa" font-size="7">EBS volumes: ✓</text>
+
+        <!-- Capacity Provider box -->
+        <rect x="225" y="84" width="175" height="130" rx="7" fill="#0f1923" stroke="#3b82f6" stroke-width="1"/>
+        <text x="312" y="100" text-anchor="middle" fill="#60a5fa" font-size="8" font-weight="700">CAPACITY PROVIDERS</text>
+        <text x="312" y="115" text-anchor="middle" fill="#34d399" font-size="7.5" font-weight="700">FARGATE</text>
+        <text x="312" y="127" text-anchor="middle" fill="#8ba4bf" font-size="7">serverless, on-demand</text>
+        <text x="312" y="143" text-anchor="middle" fill="#fbbf24" font-size="7.5" font-weight="700">FARGATE_SPOT</text>
+        <text x="312" y="155" text-anchor="middle" fill="#8ba4bf" font-size="7">up to 70% discount</text>
+        <text x="312" y="167" text-anchor="middle" fill="#8ba4bf" font-size="7">2-min interruption notice</text>
+        <text x="312" y="183" text-anchor="middle" fill="#60a5fa" font-size="7.5" font-weight="700">EC2 ASG</text>
+        <text x="312" y="195" text-anchor="middle" fill="#8ba4bf" font-size="7">managed scaling</text>
+        <text x="312" y="207" text-anchor="middle" fill="#8ba4bf" font-size="7">Capacity Prov. Reservation</text>
+
+        <!-- Fargate Launch Type box -->
+        <rect x="432" y="42" width="390" height="186" rx="8" fill="rgba(16,185,129,0.05)" stroke="#10b981" stroke-width="1.5"/>
+        <text x="627" y="62" text-anchor="middle" fill="#34d399" font-size="9" font-weight="700">FARGATE LAUNCH TYPE</text>
+        <text x="627" y="75" text-anchor="middle" fill="#8ba4bf" font-size="7.5">AWS manages all infrastructure — serverless containers</text>
+
+        <!-- Fargate Tasks -->
+        <rect x="448" y="84" width="120" height="130" rx="7" fill="#0f1923" stroke="#10b981" stroke-width="1"/>
+        <text x="508" y="100" text-anchor="middle" fill="#34d399" font-size="8" font-weight="700">FARGATE TASK</text>
+        <text x="508" y="115" text-anchor="middle" fill="#8ba4bf" font-size="7">awsvpc mode only</text>
+        <text x="508" y="128" text-anchor="middle" fill="#8ba4bf" font-size="7">Own ENI + own IP</text>
+        <text x="508" y="141" text-anchor="middle" fill="#8ba4bf" font-size="7">Own security group</text>
+        <text x="508" y="157" text-anchor="middle" fill="#c9d8e8" font-size="7" font-weight="700">Task Role</text>
+        <text x="508" y="168" text-anchor="middle" fill="#8ba4bf" font-size="6.5">app code → AWS APIs</text>
+        <text x="508" y="184" text-anchor="middle" fill="#c9d8e8" font-size="7" font-weight="700">Exec Role</text>
+        <text x="508" y="196" text-anchor="middle" fill="#8ba4bf" font-size="6.5">pull ECR + write logs</text>
+
+        <!-- Fargate properties -->
+        <rect x="580" y="84" width="228" height="130" rx="7" fill="#0f1923" stroke="#10b981" stroke-width="1"/>
+        <text x="694" y="100" text-anchor="middle" fill="#34d399" font-size="8" font-weight="700">FARGATE PROPERTIES</text>
+        <text x="600" y="115" fill="#9ab4cc" font-size="7.5">• No GPU support</text>
+        <text x="600" y="129" fill="#9ab4cc" font-size="7.5">• No DaemonSets (EKS Fargate)</text>
+        <text x="600" y="143" fill="#9ab4cc" font-size="7.5">• EFS: ✓ shared storage</text>
+        <text x="600" y="157" fill="#9ab4cc" font-size="7.5">• EBS: ✗ (EC2 only)</text>
+        <text x="600" y="171" fill="#9ab4cc" font-size="7.5">• CPU: 0.25–16 vCPU</text>
+        <text x="600" y="185" fill="#9ab4cc" font-size="7.5">• Mem: 0.5–120 GB</text>
+        <text x="600" y="199" fill="#fbbf24" font-size="7.5">• FARGATE_SPOT: 70% off</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ── DIAGRAM 2: EKS Architecture ── -->
+  <div class="arch-box">
+    <div class="arch-title">EKS — Control Plane, Node Types &amp; IRSA Flow</div>
+    <div class="arch-svg-wrap">
+      <svg viewBox="0 0 920 240" xmlns="http://www.w3.org/2000/svg" style="max-width:920px;width:100%">
+        <rect width="920" height="240" fill="#0d1b2a" rx="10"/>
+
+        <!-- AWS Managed Control Plane -->
+        <rect x="10" y="15" width="200" height="210" rx="8" fill="rgba(16,185,129,0.06)" stroke="#10b981" stroke-width="1.5"/>
+        <text x="110" y="35" text-anchor="middle" fill="#34d399" font-size="9" font-weight="700">AWS-MANAGED</text>
+        <text x="110" y="47" text-anchor="middle" fill="#34d399" font-size="9" font-weight="700">CONTROL PLANE</text>
+        <text x="110" y="62" text-anchor="middle" fill="#8ba4bf" font-size="7.5">Multi-AZ, auto-upgraded</text>
+        <rect x="22" y="70" width="176" height="26" rx="5" fill="#0d1b2a" stroke="#2a4a6e" stroke-width="1"/>
+        <text x="110" y="87" text-anchor="middle" fill="#9ab4cc" font-size="7.5">API Server</text>
+        <rect x="22" y="100" width="176" height="26" rx="5" fill="#0d1b2a" stroke="#2a4a6e" stroke-width="1"/>
+        <text x="110" y="117" text-anchor="middle" fill="#9ab4cc" font-size="7.5">etcd</text>
+        <rect x="22" y="130" width="176" height="26" rx="5" fill="#0d1b2a" stroke="#2a4a6e" stroke-width="1"/>
+        <text x="110" y="147" text-anchor="middle" fill="#9ab4cc" font-size="7.5">Scheduler</text>
+        <rect x="22" y="160" width="176" height="26" rx="5" fill="#0d1b2a" stroke="#2a4a6e" stroke-width="1"/>
+        <text x="110" y="177" text-anchor="middle" fill="#9ab4cc" font-size="7.5">Controller Manager</text>
+        <text x="110" y="205" text-anchor="middle" fill="#8ba4bf" font-size="7">kubectl / AWS Console</text>
+
+        <!-- Arrow control plane to nodes -->
+        <line x1="210" y1="120" x2="240" y2="120" stroke="#10b981" stroke-width="1.5"/>
+        <polygon points="240,120 232,116 232,124" fill="#10b981"/>
+
+        <!-- 3 worker node types -->
+        <!-- Managed Node Group -->
+        <rect x="240" y="15" width="195" height="100" rx="7" fill="rgba(59,130,246,0.07)" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="337" y="33" text-anchor="middle" fill="#60a5fa" font-size="8.5" font-weight="700">MANAGED NODE GROUP</text>
+        <text x="337" y="47" text-anchor="middle" fill="#8ba4bf" font-size="7">AWS manages node lifecycle</text>
+        <text x="337" y="60" text-anchor="middle" fill="#8ba4bf" font-size="7">Auto drain on termination</text>
+        <text x="337" y="73" text-anchor="middle" fill="#8ba4bf" font-size="7">AMI auto-updates available</text>
+        <text x="337" y="86" text-anchor="middle" fill="#34d399" font-size="7">✓ DaemonSets ✓ GPU ✓ EBS</text>
+        <text x="337" y="100" text-anchor="middle" fill="#8ba4bf" font-size="7">Uses EC2 Auto Scaling Group</text>
+        <text x="337" y="112" text-anchor="middle" fill="#60a5fa" font-size="7" font-weight="700">Best for: most workloads</text>
+
+        <!-- Fargate Profile -->
+        <rect x="240" y="125" width="195" height="100" rx="7" fill="rgba(16,185,129,0.07)" stroke="#10b981" stroke-width="1.5"/>
+        <text x="337" y="143" text-anchor="middle" fill="#34d399" font-size="8.5" font-weight="700">FARGATE PROFILE</text>
+        <text x="337" y="157" text-anchor="middle" fill="#8ba4bf" font-size="7">Serverless pods (no EC2)</text>
+        <text x="337" y="170" text-anchor="middle" fill="#8ba4bf" font-size="7">Per-pod VM isolation</text>
+        <text x="337" y="183" text-anchor="middle" fill="#f87171" font-size="7">✗ DaemonSets ✗ GPU ✗ privileged</text>
+        <text x="337" y="196" text-anchor="middle" fill="#8ba4bf" font-size="7">Namespace + label selector</text>
+        <text x="337" y="210" text-anchor="middle" fill="#34d399" font-size="7" font-weight="700">Best for: serverless K8s</text>
+
+        <!-- IRSA Flow -->
+        <rect x="450" y="15" width="225" height="210" rx="8" fill="rgba(245,158,11,0.05)" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="562" y="35" text-anchor="middle" fill="#fbbf24" font-size="9" font-weight="700">IRSA FLOW</text>
+        <text x="562" y="50" text-anchor="middle" fill="#8ba4bf" font-size="7.5">IAM Roles for Service Accounts</text>
+
+        <!-- Step 1 -->
+        <rect x="462" y="58" width="200" height="28" rx="5" fill="#0d1b2a" stroke="#f59e0b" stroke-width="1"/>
+        <text x="562" y="70" text-anchor="middle" fill="#fbbf24" font-size="7.5" font-weight="700">1. EKS OIDC Provider</text>
+        <text x="562" y="80" text-anchor="middle" fill="#8ba4bf" font-size="6.5">Associate cluster OIDC issuer in IAM</text>
+
+        <line x1="562" y1="86" x2="562" y2="96" stroke="#8ba4bf" stroke-width="1" stroke-dasharray="3,2"/>
+        <polygon points="562,96 558,88 566,88" fill="#8ba4bf"/>
+
+        <!-- Step 2 -->
+        <rect x="462" y="97" width="200" height="28" rx="5" fill="#0d1b2a" stroke="#f59e0b" stroke-width="1"/>
+        <text x="562" y="109" text-anchor="middle" fill="#fbbf24" font-size="7.5" font-weight="700">2. IAM Role Trust Policy</text>
+        <text x="562" y="119" text-anchor="middle" fill="#8ba4bf" font-size="6.5">Trust OIDC provider + namespace/SA</text>
+
+        <line x1="562" y1="125" x2="562" y2="135" stroke="#8ba4bf" stroke-width="1" stroke-dasharray="3,2"/>
+        <polygon points="562,135 558,127 566,127" fill="#8ba4bf"/>
+
+        <!-- Step 3 -->
+        <rect x="462" y="136" width="200" height="28" rx="5" fill="#0d1b2a" stroke="#f59e0b" stroke-width="1"/>
+        <text x="562" y="148" text-anchor="middle" fill="#fbbf24" font-size="7.5" font-weight="700">3. Annotate Service Account</text>
+        <text x="562" y="158" text-anchor="middle" fill="#8ba4bf" font-size="6.5">eks.amazonaws.com/role-arn: arn:…</text>
+
+        <line x1="562" y1="164" x2="562" y2="174" stroke="#8ba4bf" stroke-width="1" stroke-dasharray="3,2"/>
+        <polygon points="562,174 558,166 566,166" fill="#8ba4bf"/>
+
+        <!-- Step 4 -->
+        <rect x="462" y="175" width="200" height="28" rx="5" fill="rgba(16,185,129,0.12)" stroke="#10b981" stroke-width="1"/>
+        <text x="562" y="187" text-anchor="middle" fill="#34d399" font-size="7.5" font-weight="700">4. Pod gets scoped credentials</text>
+        <text x="562" y="197" text-anchor="middle" fill="#8ba4bf" font-size="6.5">Pod-level least-privilege IAM access</text>
+
+        <!-- EKS Add-ons / Tools -->
+        <rect x="690" y="15" width="220" height="210" rx="8" fill="#0f1923" stroke="#2a4a6e" stroke-width="1"/>
+        <text x="800" y="35" text-anchor="middle" fill="#8ba4bf" font-size="8" font-weight="700">EKS ECOSYSTEM</text>
+        <text x="710" y="55" fill="#34d399" font-size="8" font-weight="700">Scaling:</text>
+        <text x="710" y="68" fill="#9ab4cc" font-size="7.5">• Cluster Autoscaler (nodes)</text>
+        <text x="710" y="81" fill="#9ab4cc" font-size="7.5">• Karpenter (faster, smarter)</text>
+        <text x="710" y="94" fill="#9ab4cc" font-size="7.5">• HPA (pod replicas)</text>
+        <text x="710" y="107" fill="#9ab4cc" font-size="7.5">• VPA (pod resource sizing)</text>
+        <text x="710" y="123" fill="#34d399" font-size="8" font-weight="700">Networking:</text>
+        <text x="710" y="136" fill="#9ab4cc" font-size="7.5">• VPC CNI plugin</text>
+        <text x="710" y="149" fill="#9ab4cc" font-size="7.5">• AWS Load Balancer Controller</text>
+        <text x="710" y="162" fill="#9ab4cc" font-size="7.5">• CoreDNS add-on</text>
+        <text x="710" y="178" fill="#34d399" font-size="8" font-weight="700">Storage:</text>
+        <text x="710" y="191" fill="#9ab4cc" font-size="7.5">• EBS CSI driver (ReadWriteOnce)</text>
+        <text x="710" y="204" fill="#9ab4cc" font-size="7.5">• EFS CSI driver (ReadWriteMany)</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ECS Cards -->
+  <div class="divider" id="ecs">📦 ECS Key Concepts</div>
+  <div class="cards-grid">
+
+    <div class="ccard">
+      <div class="cc-title">🚀 ECS Launch Types</div>
+      <div class="cc-body">
+        <strong>EC2 Launch Type:</strong>
+        <ul>
+          <li>You provision and manage EC2 container instances</li>
+          <li>ECS agent runs on each instance</li>
+          <li>Supports GPU (p3, g4dn), EBS volumes, DaemonSets</li>
+          <li>bridge, host, awsvpc network modes supported</li>
+          <li>Use Capacity Provider + ASG for auto-scaling instances</li>
+        </ul>
+        <strong>Fargate Launch Type:</strong>
+        <ul>
+          <li>Serverless — AWS manages all infrastructure</li>
+          <li>awsvpc network mode only</li>
+          <li>No GPU, no EBS, no host-level access</li>
+          <li>Supports EFS for shared persistent storage</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard blue">
+      <div class="cc-title">🔑 Task Role vs Execution Role</div>
+      <div class="cc-body">
+        These are the <strong>two most commonly confused IAM concepts</strong> in ECS:
+        <br><br>
+        <strong>Task Role</strong> (who the app IS):
+        <ul>
+          <li>Assumed by application code running in the container</li>
+          <li>Grants access to AWS services: S3, DynamoDB, SES, SQS</li>
+          <li>Equivalent to an EC2 instance profile for your app logic</li>
+        </ul>
+        <strong>Execution Role</strong> (what ECS/Fargate needs):
+        <ul>
+          <li>Used by the ECS agent / Fargate infrastructure</li>
+          <li>Pull images from ECR, write logs to CloudWatch</li>
+          <li>Retrieve Secrets Manager / SSM values at start</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">🌐 ECS Network Modes</div>
+      <div class="cc-body">
+        <strong>awsvpc</strong> (recommended / Fargate only option):
+        <ul>
+          <li>Each task gets its own ENI, IP, and security group</li>
+          <li>Full VPC network isolation per task</li>
+        </ul>
+        <strong>bridge</strong> (EC2 only):
+        <ul>
+          <li>Docker virtual bridge network</li>
+          <li>Dynamic port mapping (host port 0) → multiple tasks per instance without conflicts</li>
+        </ul>
+        <strong>host</strong> (EC2 only):
+        <ul>
+          <li>Container binds directly to host network</li>
+          <li>Max performance but <strong>only one task per port per instance</strong></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">💾 ECS Storage Options</div>
+      <div class="cc-body">
+        <strong>Amazon EFS</strong> (Elastic File System):
+        <ul>
+          <li>Works with both EC2 and <strong>Fargate launch types</strong></li>
+          <li>Multiple tasks across AZs can share the same filesystem simultaneously (NFS/POSIX)</li>
+          <li>Persistent across task restarts and scale events</li>
+        </ul>
+        <strong>Amazon EBS</strong>:
+        <ul>
+          <li><strong>EC2 launch type only</strong> — not supported with Fargate</li>
+          <li>Single-instance block storage, single-AZ</li>
+        </ul>
+        <strong>Bind mounts / tmpfs</strong>:
+        <ul>
+          <li>Ephemeral scratch storage, shared between containers in same task</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard amber">
+      <div class="cc-title">📍 Task Placement (EC2 only)</div>
+      <div class="cc-body">
+        <strong>Placement Strategies:</strong>
+        <ul>
+          <li><code>binpack</code> — pack tasks onto fewest instances (maximize utilization, minimize cost)</li>
+          <li><code>spread</code> — distribute evenly (maximize availability, across AZs or instanceId)</li>
+          <li><code>random</code> — random instance selection</li>
+        </ul>
+        <strong>Placement Constraints:</strong>
+        <ul>
+          <li><code>distinctInstance</code> — one task per container instance (hard HA rule)</li>
+          <li><code>memberOf</code> — cluster query language expression (e.g., AZ, instance type)</li>
+        </ul>
+        Note: strategies and constraints can be combined. Constraints are evaluated first.
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">⚡ Capacity Providers</div>
+      <div class="cc-body">
+        <strong>FARGATE</strong> — on-demand serverless compute<br>
+        <strong>FARGATE_SPOT</strong> — up to 70% savings; 2-minute interruption notice; ideal for fault-tolerant batch<br>
+        <br>
+        <strong>EC2 ASG Capacity Provider</strong>:
+        <ul>
+          <li>Links ECS to an EC2 Auto Scaling Group</li>
+          <li><strong>Managed Scaling</strong>: ECS auto-adjusts ASG desired count based on Capacity Provider Reservation metric</li>
+          <li><strong>Managed Draining</strong>: gracefully drains tasks before terminating instances on scale-in</li>
+          <li>No manual CloudWatch alarms needed</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard blue">
+      <div class="cc-title">📈 ECS Service Auto Scaling</div>
+      <div class="cc-body">
+        ECS Service Auto Scaling adjusts the <strong>desired task count</strong> using Application Auto Scaling.
+        <ul>
+          <li><strong>Target Tracking</strong>: maintain a metric at a target value<br>— <code>ECSServiceAverageCPUUtilization</code><br>— <code>ECSServiceAverageMemoryUtilization</code><br>— <code>ALBRequestCountPerTarget</code> ← most common exam answer for request-based scaling</li>
+          <li><strong>Step Scaling</strong>: scale by a fixed amount per alarm threshold breach</li>
+          <li><strong>Scheduled Scaling</strong>: predictable peak/off-peak windows</li>
+        </ul>
+        Separate from EC2 cluster scaling (handled by Capacity Providers).
+      </div>
+    </div>
+
+    <div class="ccard red">
+      <div class="cc-title">🔵 Blue/Green Deployment (CodeDeploy)</div>
+      <div class="cc-body">
+        <strong>AWS CodeDeploy</strong> + ECS blue/green:
+        <ol>
+          <li>Creates replacement task set (green) alongside original (blue)</li>
+          <li>Routes test traffic to green via ALB test listener</li>
+          <li>Runs optional lifecycle hook Lambdas for validation</li>
+          <li>Shifts production traffic: Canary / Linear / All-at-Once</li>
+          <li>On CloudWatch alarm — auto-rolls back to blue</li>
+        </ol>
+        <strong>Rolling update</strong> (native ECS): adjusts tasks in-place using <code>minimumHealthyPercent</code> + <code>maximumPercent</code>. No traffic shifting, no CodeDeploy.
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">📦 ECR — Elastic Container Registry</div>
+      <div class="cc-body">
+        <strong>Lifecycle Policies</strong>: auto-delete images by age, count, or untagged status. Prevents runaway storage costs.<br><br>
+        <strong>Image Scanning</strong>: Amazon Inspector enhanced scanning detects CVEs in OS + language packages on push + continuous re-scan.<br><br>
+        <strong>Cross-account access</strong>: ECR repository resource policy (like S3 bucket policy) grants Account B pull permissions from Account A — no VPC peering needed.<br><br>
+        <strong>Tag Immutability</strong>: prevents overwriting an existing image tag — ensures reproducible deployments.<br><br>
+        <strong>Replication</strong>: cross-region and cross-account replication for DR and latency.
+      </div>
+    </div>
+
+    <div class="ccard amber">
+      <div class="cc-title">🔒 Secrets &amp; Observability</div>
+      <div class="cc-body">
+        <strong>Secrets Manager / SSM Parameter Store</strong>:
+        <ul>
+          <li>Reference secret ARN/param name in <code>secrets</code> section of container definition</li>
+          <li>ECS execution role retrieves and injects value as env var at container start</li>
+          <li>Never hardcoded in image or task definition plaintext</li>
+        </ul>
+        <strong>CloudWatch Container Insights</strong>:
+        <ul>
+          <li>Container-level CPU, memory, disk, network metrics</li>
+          <li>Pre-built dashboards at cluster, service, task, container level</li>
+          <li>Enable on ECS cluster or EKS node group</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- EKS Cards -->
+  <div class="divider" id="eks">☸️ EKS Key Concepts</div>
+  <div class="cards-grid">
+
+    <div class="ccard">
+      <div class="cc-title">☸️ EKS Node Types</div>
+      <div class="cc-body">
+        <strong>Managed Node Groups:</strong>
+        <ul>
+          <li>AWS manages node lifecycle (provisioning, AMI updates, draining)</li>
+          <li>Still EC2 instances — you choose instance types</li>
+          <li>Supports DaemonSets, GPU, EBS, privileged containers</li>
+          <li>Backed by EC2 Auto Scaling Group</li>
+        </ul>
+        <strong>Fargate Profiles:</strong>
+        <ul>
+          <li>Serverless — no EC2 nodes</li>
+          <li>Matched by namespace + optional label selectors</li>
+          <li>No DaemonSets, no GPU, no privileged, no host networking</li>
+        </ul>
+        <strong>Self-Managed Nodes:</strong>
+        <ul>
+          <li>Full control — you manage everything including AMIs and OS patches</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard amber">
+      <div class="cc-title">🔐 IRSA — IAM Roles for Service Accounts</div>
+      <div class="cc-body">
+        Grants <strong>pod-level, least-privilege IAM permissions</strong>:
+        <ol>
+          <li><strong>Create OIDC identity provider</strong> in IAM trusting the EKS cluster's OIDC issuer URL</li>
+          <li>Create IAM role with trust policy referencing OIDC provider + specific namespace/service account</li>
+          <li>Annotate Kubernetes service account with the IAM role ARN</li>
+          <li>Pods using that service account automatically receive scoped temporary credentials</li>
+        </ol>
+        <strong>Why not node-level IAM roles?</strong> Node roles grant ALL pods on the node the same permissions — violates least privilege. IRSA scopes credentials per service account.
+      </div>
+    </div>
+
+    <div class="ccard blue">
+      <div class="cc-title">📈 EKS Scaling</div>
+      <div class="cc-body">
+        <strong>Cluster Autoscaler</strong> (scales nodes):
+        <ul>
+          <li>Watches for Pending pods due to insufficient resources</li>
+          <li>Scales up the EC2 ASG to add nodes</li>
+          <li>Scales down underutilized nodes (with draining)</li>
+          <li>Bound to predefined node group ASGs</li>
+        </ul>
+        <strong>Karpenter</strong> (faster, smarter):
+        <ul>
+          <li>Provisions EC2 directly (bypasses ASG) in ~45–60 seconds</li>
+          <li>Selects optimal instance type from pending pod requirements</li>
+          <li>Proactive node consolidation and Spot diversification</li>
+          <li>AWS recommendation for production EKS scaling</li>
+        </ul>
+        <strong>HPA</strong>: scales pod replicas. <strong>VPA</strong>: resizes pod CPU/memory.
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">💾 EKS Persistent Storage</div>
+      <div class="cc-body">
+        <strong>EBS CSI Driver</strong> (add-on):
+        <ul>
+          <li>Dynamic provisioning of EBS volumes as PersistentVolumes</li>
+          <li>ReadWriteOnce — one pod at a time</li>
+          <li>Survives pod restarts; stays in same AZ as pod</li>
+          <li>Use for: databases, stateful apps needing dedicated block storage</li>
+        </ul>
+        <strong>EFS CSI Driver</strong>:
+        <ul>
+          <li>ReadWriteMany — shared across multiple pods and AZs</li>
+          <li>Dynamic provisioning with EFS access points</li>
+          <li>Use for: shared config, media, ML training data</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard red">
+      <div class="cc-title">⚠️ EKS Fargate Limitations</div>
+      <div class="cc-body">
+        EKS Fargate pods <strong>cannot</strong>:
+        <ul>
+          <li>Run <strong>DaemonSets</strong> (no persistent nodes)</li>
+          <li>Use <strong>privileged containers</strong> or hostPID/hostIPC</li>
+          <li>Use <strong>hostNetwork: true</strong></li>
+          <li>Mount <strong>hostPath volumes</strong></li>
+          <li>Run <strong>GPU workloads</strong></li>
+          <li>Use <strong>Windows containers</strong></li>
+          <li>Use <strong>EBS</strong> volumes directly</li>
+        </ul>
+        EKS Fargate max: <strong>4 vCPU, 30 GB memory per pod</strong>.<br>
+        Workaround for log/monitoring: run agents as sidecars.
+      </div>
+    </div>
+
+    <div class="ccard purple">
+      <div class="cc-title">🌐 EKS Networking &amp; Load Balancing</div>
+      <div class="cc-body">
+        <strong>VPC CNI Plugin</strong>:
+        <ul>
+          <li>Each pod gets a real VPC IP address (from the node's ENI)</li>
+          <li>Direct pod-to-pod communication within VPC without NAT</li>
+        </ul>
+        <strong>AWS Load Balancer Controller</strong> (must install):
+        <ul>
+          <li>Watches Kubernetes Ingress → creates ALB with path/host-based routing</li>
+          <li>Watches LoadBalancer Services → creates NLB</li>
+          <li>Without it: ECS creates Classic CLBs only</li>
+          <li>Requires IAM policy + IRSA or node IAM role</li>
+        </ul>
+        <strong>CoreDNS</strong>: Kubernetes cluster DNS (add-on managed by EKS).
+      </div>
+    </div>
+
+  </div>
+
+  <!-- App Runner -->
+  <div class="divider" id="apprunner">🚀 AWS App Runner</div>
+  <div class="cards-grid" style="grid-template-columns:repeat(auto-fill,minmax(310px,1fr))">
+    <div class="ccard">
+      <div class="cc-title">🚀 App Runner</div>
+      <div class="cc-body">
+        <strong>Simplest container deployment experience</strong> — fully managed:
+        <ul>
+          <li>Source: ECR image or source code repository (GitHub)</li>
+          <li>Auto provisions ALB, HTTPS certificates, routing</li>
+          <li>Auto scaling including scale-to-zero (paused tier)</li>
+          <li>No VPC, subnets, task definitions, security groups to configure</li>
+          <li>Built-in health checks and continuous deployment</li>
+        </ul>
+        <strong>Choose App Runner when:</strong> building web APIs or microservices without infrastructure expertise. No existing containerization knowledge required.<br><br>
+        <strong>ECS Fargate vs App Runner</strong>: ECS gives fine-grained control (VPC, SGs, task defs); App Runner abstracts everything for developer simplicity.
+      </div>
+    </div>
+
+    <div class="ccard blue">
+      <div class="cc-title">🔁 ECS Anywhere &amp; EKS Anywhere</div>
+      <div class="cc-body">
+        <strong>ECS Anywhere</strong>:
+        <ul>
+          <li>Run ECS tasks on customer-owned servers (on-premises, other clouds)</li>
+          <li>Install ECS agent + SSM agent; servers register as external instances</li>
+          <li>Manage via ECS console/API like any ECS workload</li>
+          <li>No EC2 billing — only ECS Anywhere pricing per vCPU/hour</li>
+        </ul>
+        <strong>EKS Anywhere</strong>:
+        <ul>
+          <li>Deploy Kubernetes clusters on VMware vSphere, bare metal, Nutanix</li>
+          <li>Control plane runs on-premises (unlike cloud EKS)</li>
+          <li>Same kubectl/eksctl tooling as cloud EKS</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARISON TABLES -->
+  <div class="section" id="compare">
+    <h2>⚖️ Comparison Tables</h2>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">ECS EC2 vs ECS Fargate vs EKS</p>
+    <div class="tbl-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Feature</th><th>ECS EC2</th><th>ECS Fargate</th><th>Amazon EKS</th></tr></thead>
+        <tbody>
+          <tr><td>Manages nodes</td><td>You manage EC2</td><td>AWS (serverless)</td><td>Managed / Self / Fargate</td></tr>
+          <tr><td>Kubernetes API</td><td><span class="cross">✗</span></td><td><span class="cross">✗</span></td><td><span class="tick">✓</span></td></tr>
+          <tr><td>GPU support</td><td><span class="tick">✓</span></td><td><span class="cross">✗</span></td><td><span class="tick">✓</span> (EC2 nodes)</td></tr>
+          <tr><td>DaemonSets</td><td><span class="tick">✓</span></td><td><span class="cross">✗</span></td><td><span class="tick">✓</span> (EC2 nodes only)</td></tr>
+          <tr><td>EFS storage</td><td><span class="tick">✓</span></td><td><span class="tick">✓</span></td><td><span class="tick">✓</span> (EFS CSI)</td></tr>
+          <tr><td>EBS storage</td><td><span class="tick">✓</span></td><td><span class="cross">✗</span></td><td><span class="tick">✓</span> (EBS CSI)</td></tr>
+          <tr><td>Per-task SG</td><td><span class="tick">✓</span> (awsvpc)</td><td><span class="tick">✓</span> (awsvpc)</td><td><span class="tick">✓</span> (VPC CNI)</td></tr>
+          <tr><td>Spot support</td><td><span class="tick">✓</span> EC2 Spot</td><td><span class="tick">✓</span> FARGATE_SPOT</td><td><span class="tick">✓</span> Spot node groups</td></tr>
+          <tr><td>Best for</td><td>GPU, DaemonSets, EBS</td><td>Simple serverless containers</td><td>Kubernetes ecosystems</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">ECS Network Modes</p>
+    <div class="tbl-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Mode</th><th>Launch Type</th><th>Per-Task IP</th><th>Per-Task SG</th><th>Port Conflicts</th><th>Best For</th></tr></thead>
+        <tbody>
+          <tr><td>awsvpc</td><td>EC2 + Fargate</td><td><span class="tick">✓</span></td><td><span class="tick">✓</span></td><td>None</td><td>Security isolation, Fargate</td></tr>
+          <tr><td>bridge</td><td>EC2 only</td><td><span class="cross">✗</span></td><td><span class="cross">✗</span></td><td>Solved by dynamic ports</td><td>Multiple tasks per host, ALB</td></tr>
+          <tr><td>host</td><td>EC2 only</td><td>Shared host IP</td><td><span class="cross">✗</span></td><td>Yes — 1 task per port</td><td>Max performance, monitoring agents</td></tr>
+          <tr><td>none</td><td>EC2 only</td><td><span class="cross">✗</span></td><td><span class="cross">✗</span></td><td>N/A</td><td>No networking needed</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">ECS vs EKS vs App Runner Decision Matrix</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Scenario</th><th>Best Choice</th><th>Reason</th></tr></thead>
+        <tbody>
+          <tr><td>No K8s expertise, simple microservices</td><td>ECS Fargate</td><td>Simple ops, no K8s learning curve</td></tr>
+          <tr><td>Existing Kubernetes workloads, Helm charts, operators</td><td>Amazon EKS</td><td>Native Kubernetes API compatibility</td></tr>
+          <tr><td>Simplest possible web API deployment</td><td>AWS App Runner</td><td>Zero infrastructure config, auto-HTTPS</td></tr>
+          <tr><td>GPU containers, ML inference</td><td>ECS EC2 (GPU instances)</td><td>Fargate has no GPU support</td></tr>
+          <tr><td>Fault-tolerant batch, low cost</td><td>ECS FARGATE_SPOT</td><td>Up to 70% savings with interruption tolerance</td></tr>
+          <tr><td>On-premises containers, same ECS API</td><td>ECS Anywhere</td><td>Extend ECS control plane to your servers</td></tr>
+          <tr><td>On-premises Kubernetes, same kubectl</td><td>EKS Anywhere</td><td>Local control plane, AWS tooling</td></tr>
+          <tr><td>Fastest node provisioning for EKS</td><td>EKS + Karpenter</td><td>Direct EC2 provisioning in ~60s, optimal sizing</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- EXAM TIPS -->
+  <div class="section" id="tips">
+    <h2>🎓 Exam Tips</h2>
+    <div class="tips-grid">
+      <div class="tip">
+        <div class="tip-lbl">Task Role vs Execution Role</div>
+        <p><strong>Task role = app code permissions</strong> (S3, DynamoDB). <strong>Execution role = ECS infrastructure</strong> (ECR pull, CloudWatch logs, secrets injection). These are always two separate IAM roles. The most commonly tested distinction in ECS questions.</p>
+      </div>
+      <div class="tip blue">
+        <div class="tip-lbl">awsvpc = Per-Task Security Group</div>
+        <p><strong>Only awsvpc mode gives each task its own ENI, IP, and security group.</strong> Bridge and host modes share the host's network. Fargate always uses awsvpc — it is the only supported network mode for Fargate tasks, so Fargate tasks always have task-level security groups.</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">EFS vs EBS for Containers</div>
+        <p><strong>EFS works with both EC2 and Fargate</strong> for shared, multi-AZ, concurrent read/write access. <strong>EBS only works with EC2 launch type</strong> — it cannot be attached to Fargate tasks. For any question about shared persistent storage in ECS → EFS.</p>
+      </div>
+      <div class="tip">
+        <div class="tip-lbl">FARGATE_SPOT = Fault-Tolerant Batch</div>
+        <p><strong>FARGATE_SPOT saves up to 70%</strong> but tasks can be interrupted with a 2-minute warning. Only suitable for fault-tolerant workloads that can restart. Always use standard FARGATE capacity provider for production services that must not be interrupted.</p>
+      </div>
+      <div class="tip red">
+        <div class="tip-lbl">No DaemonSets on Fargate</div>
+        <p><strong>EKS Fargate does not support DaemonSets</strong> — DaemonSets require persistent nodes to run one pod per node, and Fargate has no persistent nodes. Also no: privileged containers, GPU, hostNetwork, hostPath, EBS. Run log collectors as sidecars instead.</p>
+      </div>
+      <div class="tip blue">
+        <div class="tip-lbl">IRSA Prerequisite = OIDC Provider</div>
+        <p><strong>Before IRSA can work, you must create an IAM OIDC identity provider</strong> in your AWS account trusting the EKS cluster's OIDC issuer URL. Without this, IAM cannot validate the JWT token the pod presents and will deny the AssumeRoleWithWebIdentity call.</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">Karpenter vs Cluster Autoscaler</div>
+        <p><strong>Karpenter = faster + smarter.</strong> Provisions EC2 directly in ~60s, selects optimal instance type, consolidates nodes proactively. <strong>Cluster Autoscaler = slower</strong>, bound to predefined ASG node groups, not instance-type aware. Karpenter is the current AWS recommendation for production EKS.</p>
+      </div>
+      <div class="tip red">
+        <div class="tip-lbl">CannotPullContainerError</div>
+        <p>Two root causes: (1) <strong>Execution role missing ECR permissions</strong> (<code>ecr:GetAuthorizationToken</code>, <code>ecr:BatchGetImage</code>, <code>ecr:GetDownloadUrlForLayer</code>). (2) <strong>Network: no route to ECR</strong> — private subnet Fargate tasks need NAT Gateway or ECR VPC endpoints (<code>ecr.api</code>, <code>ecr.dkr</code>, S3 gateway endpoint).</p>
+      </div>
+      <div class="tip">
+        <div class="tip-lbl">Fargate CPU/Memory Combos</div>
+        <p>Key exam combinations: <strong>0.25 vCPU → 0.5–2 GB; 0.5 → 1–4 GB; 1 → 2–8 GB; 2 → 4–16 GB; 4 → 8–30 GB.</strong> Invalid combinations fail task definition registration. "1 vCPU with 10 GB" — invalid. "1 vCPU with 4 GB" — valid.</p>
+      </div>
+      <div class="tip blue">
+        <div class="tip-lbl">Blue/Green = CodeDeploy</div>
+        <p><strong>ECS blue/green deployments require AWS CodeDeploy</strong> for traffic shifting (Canary, Linear, All-at-Once) with automatic rollback on CloudWatch alarms. Native ECS rolling updates (minimumHealthyPercent + maximumPercent) do NOT support traffic shifting — tasks are replaced in-place.</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">distinctInstance Constraint</div>
+        <p><strong>To ensure no two ECS tasks share a container instance</strong> → use <code>distinctInstance</code> placement constraint. Max launchable tasks = number of available instances. If more tasks than instances are requested, extra tasks fail to place. Different from <code>spread</code> which distributes but doesn't guarantee one-per-instance.</p>
+      </div>
+      <div class="tip purple">
+        <div class="tip-lbl">AWS Load Balancer Controller</div>
+        <p><strong>Not built into EKS — must be installed.</strong> Required for ALB Ingress (path/host routing) and NLB LoadBalancer Services in EKS. Without it, <code>type: LoadBalancer</code> creates a Classic CLB. Requires IRSA or node IAM role with ALB/NLB management permissions.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MNEMONICS -->
+  <div class="section" id="mnemonics">
+    <h2>🧠 Mnemonics</h2>
+    <div class="mnem-grid">
+      <div class="mnem">
+        <div class="mnem-word">FATE</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">F</span><span>Fargate = awsvpc only, no EC2 to manage</span></div>
+          <div class="mnem-row"><span class="mnem-letter">A</span><span>awsvpc = per-task ENI + security group</span></div>
+          <div class="mnem-row"><span class="mnem-letter">T</span><span>Task role = app code → AWS services</span></div>
+          <div class="mnem-row"><span class="mnem-letter">E</span><span>Execution role = ECR pull + CloudWatch logs</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">BIRD</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">B</span><span>Binpack = maximize utilization</span></div>
+          <div class="mnem-row"><span class="mnem-letter">I</span><span>IRSA = OIDC provider must exist first</span></div>
+          <div class="mnem-row"><span class="mnem-letter">R</span><span>Rolling update ≠ traffic shifting (need CodeDeploy)</span></div>
+          <div class="mnem-row"><span class="mnem-letter">D</span><span>DaemonSet = no Fargate support (ECS or EKS)</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">CAKE</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">C</span><span>CannotPullContainerError = execution role or network</span></div>
+          <div class="mnem-row"><span class="mnem-letter">A</span><span>ALB Ingress needs Load Balancer Controller (EKS)</span></div>
+          <div class="mnem-row"><span class="mnem-letter">K</span><span>Karpenter = faster nodes than Cluster Autoscaler</span></div>
+          <div class="mnem-row"><span class="mnem-letter">E</span><span>EFS for Fargate shared storage; EBS = EC2 only</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">SPEC</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">S</span><span>SPOT (FARGATE_SPOT) = 70% off, fault-tolerant</span></div>
+          <div class="mnem-row"><span class="mnem-letter">P</span><span>Pod isolation = VPC CNI gives each pod real VPC IP</span></div>
+          <div class="mnem-row"><span class="mnem-letter">E</span><span>EKS Fargate: no GPU, no DaemonSet, no privileged</span></div>
+          <div class="mnem-row"><span class="mnem-letter">C</span><span>Container Insights = cluster/service/task metrics in CW</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK REF -->
+  <div class="section" id="quickref">
+    <h2>⚡ Quick Reference Values</h2>
+    <div class="qr-grid">
+      <div class="qr"><div class="qr-val">0.25 vCPU</div><div class="qr-key">Fargate min → 0.5–2 GB memory</div></div>
+      <div class="qr"><div class="qr-val">1 vCPU</div><div class="qr-key">Fargate → 2–8 GB memory (1 GB increments)</div></div>
+      <div class="qr"><div class="qr-val">4 vCPU</div><div class="qr-key">Fargate → 8–30 GB memory</div></div>
+      <div class="qr"><div class="qr-val">16 vCPU</div><div class="qr-key">Fargate max → 32–120 GB memory</div></div>
+      <div class="qr"><div class="qr-val">4 vCPU / 30 GB</div><div class="qr-key">EKS Fargate max per pod</div></div>
+      <div class="qr"><div class="qr-val">70%</div><div class="qr-key">Max FARGATE_SPOT savings vs on-demand</div></div>
+      <div class="qr"><div class="qr-val">2 min</div><div class="qr-key">FARGATE_SPOT interruption notice window</div></div>
+      <div class="qr"><div class="qr-val">~60 s</div><div class="qr-key">Karpenter node ready time (vs mins for CA)</div></div>
+      <div class="qr"><div class="qr-val">awsvpc</div><div class="qr-key">Only network mode supported by Fargate</div></div>
+      <div class="qr"><div class="qr-val">host port 0</div><div class="qr-key">ECS bridge mode dynamic port mapping</div></div>
+      <div class="qr"><div class="qr-val">10,000</div><div class="qr-key">Max ECR repositories per region per account</div></div>
+      <div class="qr"><div class="qr-val">ReadWriteOnce</div><div class="qr-key">EBS CSI driver — single pod at a time</div></div>
+      <div class="qr"><div class="qr-val">ReadWriteMany</div><div class="qr-key">EFS CSI driver — multiple pods simultaneously</div></div>
+      <div class="qr"><div class="qr-val">distinctInstance</div><div class="qr-key">ECS constraint: 1 task per container instance</div></div>
+      <div class="qr"><div class="qr-val">200%</div><div class="qr-key">maximumPercent → max tasks during rolling update</div></div>
+      <div class="qr"><div class="qr-val">OIDC</div><div class="qr-key">Required IAM prerequisite before IRSA works</div></div>
+    </div>
+  </div>
+
+  <!-- TRIGGER WORDS -->
+  <div class="section" id="triggers">
+    <h2>🎯 Exam Trigger Words → Answer</h2>
+    <div class="trigger-grid">
+      <div class="tr-row"><span class="tr-kw">Serverless containers, no EC2 management</span><span class="tr-ans">ECS Fargate launch type</span></div>
+      <div class="tr-row"><span class="tr-kw">App needs to read S3 / write DynamoDB</span><span class="tr-ans">ECS task role (not execution role)</span></div>
+      <div class="tr-row"><span class="tr-kw">Pull ECR image / write CloudWatch logs</span><span class="tr-ans">ECS execution role</span></div>
+      <div class="tr-row"><span class="tr-kw">Per-task security group</span><span class="tr-ans">awsvpc network mode</span></div>
+      <div class="tr-row"><span class="tr-kw">Multiple tasks same instance, no port conflict</span><span class="tr-ans">bridge mode + ALB dynamic port mapping (host port 0)</span></div>
+      <div class="tr-row"><span class="tr-kw">Shared persistent storage for Fargate tasks</span><span class="tr-ans">Amazon EFS mounted in task definition</span></div>
+      <div class="tr-row"><span class="tr-kw">Maximize EC2 container instance utilization</span><span class="tr-ans">binpack placement strategy</span></div>
+      <div class="tr-row"><span class="tr-kw">One task per container instance (HA)</span><span class="tr-ans">distinctInstance placement constraint</span></div>
+      <div class="tr-row"><span class="tr-kw">Fault-tolerant batch, lowest cost Fargate</span><span class="tr-ans">FARGATE_SPOT capacity provider</span></div>
+      <div class="tr-row"><span class="tr-kw">Auto-scale EC2 cluster for ECS tasks</span><span class="tr-ans">ECS Capacity Provider with Managed Scaling</span></div>
+      <div class="tr-row"><span class="tr-kw">Zero-downtime ECS, traffic shifting, rollback</span><span class="tr-ans">AWS CodeDeploy ECS blue/green deployment</span></div>
+      <div class="tr-row"><span class="tr-kw">Auto-delete old ECR images</span><span class="tr-ans">ECR lifecycle policy (age/count/untagged rules)</span></div>
+      <div class="tr-row"><span class="tr-kw">Scan ECR images for CVE vulnerabilities</span><span class="tr-ans">Amazon Inspector enhanced scanning on ECR</span></div>
+      <div class="tr-row"><span class="tr-kw">Secret password injected into container</span><span class="tr-ans">Secrets Manager ARN in task definition secrets section</span></div>
+      <div class="tr-row"><span class="tr-kw">Container CPU/memory/network metrics in CW</span><span class="tr-ans">CloudWatch Container Insights</span></div>
+      <div class="tr-row"><span class="tr-kw">CannotPullContainerError for ECR image</span><span class="tr-ans">Execution role missing ECR perms OR no network route to ECR</span></div>
+      <div class="tr-row"><span class="tr-kw">Kubernetes without managing control plane</span><span class="tr-ans">Amazon EKS (managed control plane)</span></div>
+      <div class="tr-row"><span class="tr-kw">Pod-level IAM permissions in EKS</span><span class="tr-ans">IRSA (IAM Roles for Service Accounts) with OIDC provider</span></div>
+      <div class="tr-row"><span class="tr-kw">EKS DaemonSet not running (Fargate only)</span><span class="tr-ans">Fargate doesn't support DaemonSets — add EC2 node group</span></div>
+      <div class="tr-row"><span class="tr-kw">Add EC2 nodes when EKS pods Pending</span><span class="tr-ans">Cluster Autoscaler or Karpenter</span></div>
+      <div class="tr-row"><span class="tr-kw">Faster smarter EKS node provisioning</span><span class="tr-ans">Karpenter (direct EC2 provisioning, ~60s, optimal instance)</span></div>
+      <div class="tr-row"><span class="tr-kw">EKS ALB with path-based routing</span><span class="tr-ans">AWS Load Balancer Controller + Kubernetes Ingress resource</span></div>
+      <div class="tr-row"><span class="tr-kw">On-premises containers via ECS API</span><span class="tr-ans">ECS Anywhere (ECS agent + SSM on your servers)</span></div>
+      <div class="tr-row"><span class="tr-kw">Simplest web API container deployment</span><span class="tr-ans">AWS App Runner (auto HTTPS, auto scale, zero infra config)</span></div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:40px">
+    <a href="chapter12.html" style="display:inline-flex;align-items:center;gap:8px;background:#10b981;color:#000;padding:12px 28px;border-radius:10px;font-weight:700;font-size:0.95rem;text-decoration:none">🐳 Take Mock Test — Chapter 12</a>
+    &nbsp;&nbsp;
+    <a href="index.html" style="display:inline-flex;align-items:center;gap:8px;background:#0f1923;color:#8ba4bf;border:1px solid #2a3850;padding:12px 28px;border-radius:10px;font-weight:700;font-size:0.95rem;text-decoration:none">← Back to Index</a>
+  </div>
+
+</div>
+</body>
+</html>

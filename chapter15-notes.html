@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 15 Notes — Kinesis &amp; Streaming | AWS SAA-C03</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;line-height:1.6}
+  #hdr{position:sticky;top:0;z-index:100;background:#1e293b;border-bottom:3px solid #10b981;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  #hdr-left{display:flex;align-items:center;gap:16px}
+  #back-btn{background:#10b981;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+  #hdr-info{display:flex;flex-direction:column;gap:2px}
+  #hdr-eyebrow{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+  #hdr-title{font-size:22px;font-weight:800;color:#f1f5f9}
+  #hdr-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;margin-top:4px;width:fit-content}
+  #nav-pills{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{background:#334155;color:#94a3b8;border:none;padding:7px 14px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .2s}
+  .pill:hover,.pill.active{background:#10b981;color:#fff}
+  .content{max-width:1100px;margin:0 auto;padding:32px 20px}
+  .section{margin-bottom:48px}
+  .section-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#10b981;margin-bottom:20px;padding-bottom:8px;border-bottom:1px solid #1e293b}
+  .diagram-box{background:#1e293b;border-radius:12px;padding:24px;border:1px solid #334155;margin-bottom:24px;overflow-x:auto}
+  .diagram-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;margin-bottom:16px;text-align:center}
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-bottom:24px}
+  .card{background:#1e293b;border-radius:10px;padding:20px;border:1px solid #334155;border-top:3px solid #10b981}
+  .card-title{font-size:14px;font-weight:700;color:#f1f5f9;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .card-body{font-size:13px;color:#94a3b8;line-height:1.7}
+  .card-body strong{color:#e2e8f0}
+  .card-body code{background:#0f172a;color:#10b981;padding:1px 6px;border-radius:4px;font-size:12px}
+  .card-body ul{margin-left:16px;margin-top:6px}
+  .card-body li{margin-bottom:4px}
+  .card-body ol{margin-left:16px;margin-top:6px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:24px}
+  th{background:#334155;color:#f1f5f9;padding:10px 14px;text-align:left;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  td{padding:10px 14px;border-bottom:1px solid #1e293b;color:#cbd5e1;vertical-align:top}
+  tr:hover td{background:#1e293b}
+  .yes{color:#10b981;font-weight:700}
+  .no{color:#ef4444;font-weight:700}
+  .partial{color:#f59e0b;font-weight:700}
+  .tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;margin-bottom:24px}
+  .tip{background:#1e293b;border-radius:8px;padding:16px;border-left:3px solid #10b981;font-size:13px;color:#cbd5e1;line-height:1.6}
+  .tip strong{color:#6ee7b7}
+  .mnemonic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+  .mnemonic{background:#1e293b;border-radius:10px;padding:18px;border:1px solid #334155}
+  .mnemonic-word{font-size:28px;font-weight:800;color:#10b981;letter-spacing:.08em;margin-bottom:8px;font-family:monospace}
+  .mnemonic-body{font-size:13px;color:#94a3b8;line-height:1.8}
+  .mnemonic-body span{color:#f1f5f9;font-weight:700}
+  .qref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:24px}
+  .qref{background:#1e293b;border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border:1px solid #334155}
+  .qref-label{font-size:12px;color:#94a3b8}
+  .qref-val{font-size:14px;font-weight:700;color:#10b981;text-align:right}
+  .trigger-table td:first-child{color:#fcd34d;font-weight:600;font-family:monospace;font-size:12px}
+  .trigger-table td:last-child{color:#6ee7b7;font-weight:600}
+  .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+  .cta{padding:12px 24px;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;text-align:center;border:none;cursor:pointer}
+  .cta-primary{background:#10b981;color:#fff}
+  .cta-secondary{background:#334155;color:#e2e8f0}
+  @media(max-width:640px){#nav-pills{display:none}.cards-grid{grid-template-columns:1fr}.tips-grid{grid-template-columns:1fr}.qref-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div id="hdr-left">
+    <a href="index.html" id="back-btn">← Index</a>
+    <div id="hdr-info">
+      <div id="hdr-eyebrow">Chapter 15 — Key Notes</div>
+      <div id="hdr-title">Kinesis &amp; Streaming</div>
+      <div id="hdr-badge">🌊 Domain 3 — High-Performing Architectures (24%)</div>
+    </div>
+  </div>
+  <nav id="nav-pills">
+    <a href="#kds" class="pill">KDS</a>
+    <a href="#firehose" class="pill">Firehose</a>
+    <a href="#analytics" class="pill">Analytics</a>
+    <a href="#msk" class="pill">MSK</a>
+    <a href="#compare" class="pill">Compare</a>
+    <a href="#exam-tips" class="pill">Exam Tips</a>
+    <a href="#quick-ref" class="pill">Quick Ref</a>
+  </nav>
+</div>
+
+<div class="content">
+
+  <!-- ════════════════════════════════════════ DIAGRAMS -->
+  <div class="section">
+
+    <div class="diagram-box">
+      <div class="diagram-title">KINESIS DATA STREAMS — SHARDS, PRODUCERS &amp; CONSUMERS</div>
+      <svg viewBox="0 0 900 340" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:900px;display:block;margin:0 auto">
+        <rect x="10" y="10" width="880" height="320" rx="10" fill="#0f172a" stroke="#334155"/>
+
+        <!-- PRODUCERS panel -->
+        <rect x="25" y="25" width="160" height="290" rx="8" fill="rgba(16,185,129,0.06)" stroke="rgba(16,185,129,0.3)"/>
+        <text x="105" y="46" text-anchor="middle" fill="#10b981" font-size="11" font-weight="700">PRODUCERS</text>
+        <rect x="38" y="55" width="134" height="36" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="105" y="68" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="600">AWS SDK</text>
+        <text x="105" y="82" text-anchor="middle" fill="#94a3b8" font-size="9">PutRecord / PutRecords</text>
+        <rect x="38" y="98" width="134" height="36" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="105" y="111" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="600">KPL</text>
+        <text x="105" y="125" text-anchor="middle" fill="#94a3b8" font-size="9">Aggregation + Collection</text>
+        <rect x="38" y="141" width="134" height="36" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="105" y="154" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="600">Kinesis Agent</text>
+        <text x="105" y="168" text-anchor="middle" fill="#94a3b8" font-size="9">Log files on EC2</text>
+        <rect x="38" y="184" width="134" height="36" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="105" y="197" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="600">IoT / CloudWatch</text>
+        <text x="105" y="211" text-anchor="middle" fill="#94a3b8" font-size="9">Logs / Events</text>
+
+        <!-- Write capacity label -->
+        <rect x="38" y="233" width="134" height="52" rx="6" fill="rgba(16,185,129,0.12)" stroke="#10b981" stroke-width="1.5"/>
+        <text x="105" y="250" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">Per Shard Limits</text>
+        <text x="105" y="264" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="600">WRITE: 1 MB/s</text>
+        <text x="105" y="278" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="600">or 1,000 records/s</text>
+
+        <!-- Arrows producer → shards -->
+        <line x1="185" y1="170" x2="220" y2="170" stroke="#10b981" stroke-width="2" marker-end="url(#arr-g)"/>
+
+        <!-- SHARDS panel -->
+        <rect x="220" y="25" width="230" height="290" rx="8" fill="rgba(59,130,246,0.06)" stroke="rgba(59,130,246,0.3)"/>
+        <text x="335" y="46" text-anchor="middle" fill="#3b82f6" font-size="11" font-weight="700">KINESIS DATA STREAM</text>
+
+        <!-- Shard 1 -->
+        <rect x="232" y="55" width="206" height="52" rx="6" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="335" y="72" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="700">Shard 1</text>
+        <text x="335" y="86" text-anchor="middle" fill="#94a3b8" font-size="9">Seq# 001 → 002 → 003 (ordered)</text>
+        <text x="335" y="99" text-anchor="middle" fill="#6ee7b7" font-size="9">Partition key hash range: 0–N</text>
+        <!-- Shard 2 -->
+        <rect x="232" y="115" width="206" height="52" rx="6" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="335" y="132" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="700">Shard 2</text>
+        <text x="335" y="146" text-anchor="middle" fill="#94a3b8" font-size="9">Seq# 010 → 011 → 012 (ordered)</text>
+        <text x="335" y="159" text-anchor="middle" fill="#6ee7b7" font-size="9">Partition key hash range: N+1–M</text>
+        <!-- Shard 3 -->
+        <rect x="232" y="175" width="206" height="52" rx="6" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="335" y="192" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="700">Shard 3</text>
+        <text x="335" y="206" text-anchor="middle" fill="#94a3b8" font-size="9">Seq# 020 → 021 → 022 (ordered)</text>
+        <text x="335" y="219" text-anchor="middle" fill="#6ee7b7" font-size="9">Partition key hash range: M+1–MAX</text>
+        <!-- Retention label -->
+        <rect x="232" y="240" width="206" height="52" rx="6" fill="rgba(59,130,246,0.12)" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="335" y="257" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="700">Retention: 24h (default) → 365 days</text>
+        <text x="335" y="271" text-anchor="middle" fill="#94a3b8" font-size="9">Immutable records — no deletes</text>
+        <text x="335" y="284" text-anchor="middle" fill="#94a3b8" font-size="9">Replay via TRIM_HORIZON</text>
+
+        <!-- Arrows shards → consumers -->
+        <line x1="450" y1="130" x2="490" y2="100" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr-w)"/>
+        <line x1="450" y1="170" x2="490" y2="190" stroke="#10b981" stroke-width="1.5" marker-end="url(#arr-g)"/>
+
+        <!-- CONSUMERS panel -->
+        <rect x="490" y="25" width="390" height="290" rx="8" fill="rgba(245,158,11,0.05)" stroke="rgba(245,158,11,0.3)"/>
+        <text x="685" y="46" text-anchor="middle" fill="#f59e0b" font-size="11" font-weight="700">CONSUMERS</text>
+
+        <!-- Standard polling -->
+        <rect x="502" y="55" width="175" height="110" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="589" y="72" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">STANDARD POLLING</text>
+        <text x="589" y="86" text-anchor="middle" fill="#94a3b8" font-size="9">GetRecords API (pull)</text>
+        <text x="589" y="99" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="600">2 MB/s per shard</text>
+        <text x="589" y="112" text-anchor="middle" fill="#ef4444" font-size="9">SHARED across all consumers</text>
+        <text x="589" y="125" text-anchor="middle" fill="#94a3b8" font-size="9">~200ms latency</text>
+        <text x="589" y="140" text-anchor="middle" fill="#94a3b8" font-size="9">KCL / Lambda / SDK</text>
+        <text x="589" y="153" text-anchor="middle" fill="#94a3b8" font-size="9">No extra cost</text>
+
+        <!-- Enhanced Fan-Out -->
+        <rect x="502" y="172" width="175" height="130" rx="6" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+        <text x="589" y="189" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">ENHANCED FAN-OUT</text>
+        <text x="589" y="203" text-anchor="middle" fill="#94a3b8" font-size="9">SubscribeToShard (HTTP/2 push)</text>
+        <text x="589" y="216" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="600">2 MB/s per consumer per shard</text>
+        <text x="589" y="229" text-anchor="middle" fill="#10b981" font-size="9">DEDICATED throughput each consumer</text>
+        <text x="589" y="242" text-anchor="middle" fill="#94a3b8" font-size="9">~70ms latency</text>
+        <text x="589" y="255" text-anchor="middle" fill="#94a3b8" font-size="9">KCL 2.x / Lambda EFO</text>
+        <text x="589" y="269" text-anchor="middle" fill="#f59e0b" font-size="9">Extra cost per GB retrieved</text>
+        <text x="589" y="283" text-anchor="middle" fill="#94a3b8" font-size="9">Max 20 registered consumers/stream</text>
+
+        <!-- KDA / Firehose outputs -->
+        <rect x="685" y="55" width="183" height="55" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="776" y="72" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="600">🔥 Kinesis Firehose</text>
+        <text x="776" y="86" text-anchor="middle" fill="#94a3b8" font-size="9">Consumer → S3/Redshift/OpenSearch</text>
+        <text x="776" y="99" text-anchor="middle" fill="#94a3b8" font-size="9">Near real-time (60s min)</text>
+
+        <rect x="685" y="118" width="183" height="55" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="776" y="135" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="600">📊 Kinesis Analytics</text>
+        <text x="776" y="149" text-anchor="middle" fill="#94a3b8" font-size="9">Real-time SQL / Flink queries</text>
+        <text x="776" y="162" text-anchor="middle" fill="#94a3b8" font-size="9">Anomaly detection / windowing</text>
+
+        <rect x="685" y="181" width="183" height="55" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="776" y="198" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="600">λ AWS Lambda</text>
+        <text x="776" y="212" text-anchor="middle" fill="#94a3b8" font-size="9">Serverless processing</text>
+        <text x="776" y="225" text-anchor="middle" fill="#94a3b8" font-size="9">Per-shard ordered batches</text>
+
+        <rect x="685" y="244" width="183" height="55" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="776" y="261" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="600">⚙️ KCL Application</text>
+        <text x="776" y="275" text-anchor="middle" fill="#94a3b8" font-size="9">DynamoDB checkpointing</text>
+        <text x="776" y="289" text-anchor="middle" fill="#94a3b8" font-size="9">Auto shard lease management</text>
+
+        <defs>
+          <marker id="arr-g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#10b981"/>
+          </marker>
+          <marker id="arr-w" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#94a3b8"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+
+    <div class="diagram-box">
+      <div class="diagram-title">AWS STREAMING SERVICES — PIPELINE &amp; DELIVERY ARCHITECTURE</div>
+      <svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:900px;display:block;margin:0 auto">
+        <rect x="10" y="10" width="880" height="280" rx="10" fill="#0f172a" stroke="#334155"/>
+
+        <!-- Row 1: KDS pipeline -->
+        <text x="450" y="35" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="600">STREAMING PIPELINE</text>
+
+        <!-- Source -->
+        <rect x="25" y="50" width="120" height="60" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="85" y="72" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">📡 Sources</text>
+        <text x="85" y="86" text-anchor="middle" fill="#94a3b8" font-size="9">IoT / Clickstream</text>
+        <text x="85" y="99" text-anchor="middle" fill="#94a3b8" font-size="9">App events / Logs</text>
+
+        <line x1="145" y1="80" x2="175" y2="80" stroke="#10b981" stroke-width="2" marker-end="url(#arrg2)"/>
+
+        <!-- KDS box -->
+        <rect x="175" y="42" width="150" height="76" rx="8" fill="rgba(16,185,129,0.1)" stroke="#10b981" stroke-width="2"/>
+        <text x="250" y="65" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">Kinesis Data</text>
+        <text x="250" y="80" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">Streams (KDS)</text>
+        <text x="250" y="96" text-anchor="middle" fill="#94a3b8" font-size="9">Shards · Replay · Fan-out</text>
+        <text x="250" y="109" text-anchor="middle" fill="#f59e0b" font-size="9">Real-time ingestion</text>
+
+        <!-- KDS → three paths -->
+        <line x1="325" y1="70" x2="358" y2="55" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrg2)"/>
+        <line x1="325" y1="80" x2="358" y2="130" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrg2)"/>
+        <line x1="325" y1="80" x2="358" y2="205" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrg2)"/>
+
+        <!-- KDF box -->
+        <rect x="358" y="32" width="155" height="60" rx="8" fill="rgba(245,158,11,0.1)" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="435" y="52" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">Kinesis Data Firehose</text>
+        <text x="435" y="66" text-anchor="middle" fill="#94a3b8" font-size="9">Buffer: 60s–900s / 1–128 MB</text>
+        <text x="435" y="79" text-anchor="middle" fill="#94a3b8" font-size="9">Lambda transform · Compress</text>
+
+        <!-- KDA box -->
+        <rect x="358" y="105" width="155" height="60" rx="8" fill="rgba(139,92,246,0.1)" stroke="#8b5cf6" stroke-width="1.5"/>
+        <text x="435" y="125" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="700">Kinesis Data Analytics</text>
+        <text x="435" y="139" text-anchor="middle" fill="#94a3b8" font-size="9">SQL · Apache Flink</text>
+        <text x="435" y="152" text-anchor="middle" fill="#94a3b8" font-size="9">Real-time aggregations / ML</text>
+
+        <!-- Lambda box -->
+        <rect x="358" y="178" width="155" height="60" rx="8" fill="rgba(59,130,246,0.1)" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="435" y="198" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="700">Lambda / KCL App</text>
+        <text x="435" y="212" text-anchor="middle" fill="#94a3b8" font-size="9">Custom processing</text>
+        <text x="435" y="225" text-anchor="middle" fill="#94a3b8" font-size="9">DynamoDB checkpoint</text>
+
+        <!-- Arrows to destinations -->
+        <line x1="513" y1="62" x2="548" y2="62" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arra2)"/>
+        <line x1="513" y1="135" x2="548" y2="175" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrp2)"/>
+        <line x1="513" y1="208" x2="548" y2="230" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrb2)"/>
+
+        <!-- Destinations -->
+        <rect x="548" y="32" width="320" height="55" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="708" y="52" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="600">Firehose Destinations</text>
+        <text x="708" y="66" text-anchor="middle" fill="#94a3b8" font-size="9">S3 · Redshift (via S3 COPY) · OpenSearch · Splunk · HTTP · Datadog</text>
+        <text x="708" y="79" text-anchor="middle" fill="#f59e0b" font-size="8">Near real-time (min 60s latency) · Compression · Format conversion (Parquet/ORC)</text>
+
+        <rect x="548" y="155" width="320" height="55" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="708" y="175" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="600">Analytics Outputs</text>
+        <text x="708" y="189" text-anchor="middle" fill="#94a3b8" font-size="9">KDS · KDF · Lambda · S3</text>
+        <text x="708" y="202" text-anchor="middle" fill="#8b5cf6" font-size="8">Real-time dashboards · Anomaly alerts · Aggregated metrics</text>
+
+        <rect x="548" y="218" width="320" height="45" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="708" y="236" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="600">Custom Destinations</text>
+        <text x="708" y="251" text-anchor="middle" fill="#94a3b8" font-size="9">DynamoDB · RDS · ElastiCache · SQS · SNS · Any AWS service</text>
+
+        <!-- MSK label at bottom -->
+        <rect x="175" y="185" width="150" height="68" rx="8" fill="rgba(239,68,68,0.08)" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="5,3"/>
+        <text x="250" y="205" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="700">Amazon MSK</text>
+        <text x="250" y="219" text-anchor="middle" fill="#94a3b8" font-size="9">Managed Apache Kafka</text>
+        <text x="250" y="233" text-anchor="middle" fill="#94a3b8" font-size="9">Topics · Partitions · EBS</text>
+        <text x="250" y="247" text-anchor="middle" fill="#fca5a5" font-size="9">Kafka-compatible API · MSK Connect</text>
+
+        <line x1="145" y1="100" x2="175" y2="210" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrr2)"/>
+
+        <defs>
+          <marker id="arrg2" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#10b981"/></marker>
+          <marker id="arra2" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#f59e0b"/></marker>
+          <marker id="arrp2" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#8b5cf6"/></marker>
+          <marker id="arrb2" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#3b82f6"/></marker>
+          <marker id="arrr2" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#ef4444"/></marker>
+        </defs>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ KDS -->
+  <div class="section" id="kds">
+    <div class="section-title">🌊 Kinesis Data Streams (KDS)</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">📐 Shard Capacity</div>
+        <div class="card-body">
+          Each shard is the unit of capacity in KDS:<br><br>
+          <strong>WRITE (ingest):</strong>
+          <ul>
+            <li><strong>1 MB/s</strong> or <strong>1,000 records/s</strong> — whichever limit hits first</li>
+            <li>Exceeding either → <code>ProvisionedThroughputExceededException</code></li>
+          </ul>
+          <strong>READ (consume):</strong>
+          <ul>
+            <li><strong>2 MB/s</strong> per shard — <em>shared</em> across all standard consumers</li>
+            <li>Enhanced Fan-Out: <strong>2 MB/s per consumer per shard</strong> (dedicated)</li>
+          </ul>
+          <strong>Max record size:</strong> 1 MB (including partition key).<br>
+          To scale: add shards (split) or enable on-demand mode.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔑 Partition Keys &amp; Ordering</div>
+        <div class="card-body">
+          Kinesis uses <strong>MD5 hash of the partition key</strong> to route records to shards.<br><br>
+          <strong>Same partition key → same shard → guaranteed ordering.</strong><br><br>
+          <strong>Hot shard problem:</strong> if one partition key dominates traffic (e.g., <code>type=premium</code>), most records go to one shard, exhausting its 1 MB/s limit.<br><br>
+          <strong>Fix:</strong>
+          <ul>
+            <li>Use high-cardinality keys: <code>user_id</code>, <code>device_id</code>, UUID</li>
+            <li>Append random suffix: <code>key + "-" + random(1,N)</code></li>
+            <li>Use <strong>on-demand mode</strong> which manages throughput automatically</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚡ Enhanced Fan-Out</div>
+        <div class="card-body">
+          Solves the problem of multiple consumers competing for shared 2 MB/s read bandwidth.<br><br>
+          <strong>Standard polling (GetRecords):</strong>
+          <ul>
+            <li>2 MB/s shared across all consumers on a shard</li>
+            <li>Pull-based polling, ~200ms latency</li>
+            <li>No extra cost</li>
+          </ul>
+          <strong>Enhanced Fan-Out (SubscribeToShard):</strong>
+          <ul>
+            <li><strong>2 MB/s per consumer per shard</strong> — fully dedicated</li>
+            <li>HTTP/2 server push, ~70ms latency</li>
+            <li>Extra charge per GB retrieved</li>
+            <li>Max 20 registered consumers per stream</li>
+          </ul>
+          Use EFO when: 3+ consumers, latency-sensitive apps, or 5+ consumers needing full speed.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔄 Retention &amp; Replay</div>
+        <div class="card-body">
+          <strong>Default retention:</strong> 24 hours.<br>
+          <strong>Extended retention:</strong> up to 365 days (additional cost).<br><br>
+          <strong>Records are immutable</strong> — cannot be deleted before retention expires.<br><br>
+          <strong>Iterator types for starting position:</strong>
+          <ul>
+            <li><code>TRIM_HORIZON</code> — oldest available record (replay from start)</li>
+            <li><code>LATEST</code> — only new records written after connect</li>
+            <li><code>AT_SEQUENCE_NUMBER</code> — specific record</li>
+            <li><code>AFTER_SEQUENCE_NUMBER</code> — after a specific record</li>
+            <li><code>AT_TIMESTAMP</code> — from a specific date/time</li>
+          </ul>
+          Replay is a key advantage over SQS and Firehose.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚙️ KCL — Kinesis Client Library</div>
+        <div class="card-body">
+          High-level consumer library that abstracts shard management.<br><br>
+          <strong>Key features:</strong>
+          <ul>
+            <li><strong>DynamoDB checkpointing</strong> — stores last processed sequence number per shard; enables resume after failure</li>
+            <li><strong>Shard lease management</strong> — distributes shards across workers automatically</li>
+            <li><strong>Auto-detect resharding</strong> — handles shard splits and merges transparently</li>
+            <li>At-least-once delivery semantics</li>
+          </ul>
+          <strong>Requires:</strong> DynamoDB permissions (creates one table per KCL app).<br>
+          <strong>KCL 2.x</strong> supports Enhanced Fan-Out.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔀 Resharding — Split &amp; Merge</div>
+        <div class="card-body">
+          <strong>Shard Split:</strong> divides one shard into two child shards.
+          <ul>
+            <li>Parent shard → read-only (records expire naturally)</li>
+            <li>New records go to child shards based on hash range</li>
+            <li>Used to scale UP capacity</li>
+          </ul>
+          <strong>Shard Merge:</strong> combines two adjacent shards into one.
+          <ul>
+            <li>Used to scale DOWN and reduce cost</li>
+            <li>Both parent shards become read-only</li>
+          </ul>
+          <strong>On-demand mode</strong> eliminates manual resharding — auto-scales based on traffic.<br>
+          <strong>UpdateShardCount</strong> API: bulk scaling in provisioned mode.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🏭 Producers: SDK vs KPL</div>
+        <div class="card-body">
+          <strong>AWS SDK (PutRecord / PutRecords):</strong>
+          <ul>
+            <li>Simple, low-level API calls</li>
+            <li>One record per API call (PutRecord) or batch (PutRecords, up to 500)</li>
+            <li>Best for low-volume or simple scenarios</li>
+          </ul>
+          <strong>Kinesis Producer Library (KPL):</strong>
+          <ul>
+            <li><strong>Aggregation</strong>: packs multiple small records into one 1 MB Kinesis record → fewer API calls, lower cost</li>
+            <li><strong>Collection</strong>: buffers and batches records across shards</li>
+            <li>Adds small delay for aggregation — tradeoff for throughput</li>
+            <li>KCL automatically de-aggregates KPL records</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">λ Lambda as KDS Consumer</div>
+        <div class="card-body">
+          Lambda integrates with KDS via <strong>event source mapping</strong>.<br><br>
+          <strong>Behavior:</strong>
+          <ul>
+            <li>Lambda polls each shard and delivers ordered batches</li>
+            <li>Each shard maps to one concurrent Lambda invocation</li>
+            <li>On failure: retry until expiry or discard (configurable)</li>
+          </ul>
+          <strong>Configuration options:</strong>
+          <ul>
+            <li>Batch size: 1–10,000 records</li>
+            <li>Parallelization factor: 1–10 (multiple invocations per shard)</li>
+            <li>Bisect on error: split batch in half to isolate bad records</li>
+            <li>Starting position: TRIM_HORIZON or LATEST</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ FIREHOSE -->
+  <div class="section" id="firehose">
+    <div class="section-title">🔥 Kinesis Data Firehose</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">📦 Firehose — Core Concepts</div>
+        <div class="card-body">
+          Fully managed, near-real-time delivery service — no code required.<br><br>
+          <strong>Key characteristics:</strong>
+          <ul>
+            <li><strong>Near real-time</strong> — minimum 60-second delivery latency (buffering)</li>
+            <li><strong>No replay</strong> — once delivered, records are gone from Firehose</li>
+            <li><strong>Auto-scales</strong> — no shards to manage</li>
+            <li><strong>No storage</strong> — Firehose is a delivery pipe, not a store</li>
+          </ul>
+          <strong>Sources:</strong> Kinesis Data Streams, MSK, direct PUT API, CloudWatch Logs, EventBridge, IoT, WAF logs, and more.<br><br>
+          Use when: you need delivery to S3/Redshift/OpenSearch without building consumer code.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⏱️ Buffering Configuration</div>
+        <div class="card-body">
+          Firehose batches data before delivery using two thresholds — <strong>whichever is reached first triggers delivery:</strong><br><br>
+          <strong>Buffer Size:</strong> 1–128 MB<br>
+          <strong>Buffer Interval:</strong> 60–900 seconds<br><br>
+          This is why Firehose is <em>near real-time</em>, not real-time. The minimum possible latency is <strong>60 seconds</strong>, even with the smallest buffer size.<br><br>
+          <strong>Implication:</strong> if you need sub-second delivery → use KDS with a direct consumer (Lambda, KCL). Firehose is not suitable for real-time use cases.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🎯 Supported Destinations</div>
+        <div class="card-body">
+          <strong>Native AWS destinations:</strong>
+          <ul>
+            <li><strong>Amazon S3</strong> — direct delivery + format conversion (Parquet/ORC)</li>
+            <li><strong>Amazon Redshift</strong> — via intermediate S3 staging + COPY command</li>
+            <li><strong>Amazon OpenSearch</strong> — direct index ingestion</li>
+          </ul>
+          <strong>Third-party / custom:</strong>
+          <ul>
+            <li>Splunk, Datadog, Dynatrace, New Relic, MongoDB</li>
+            <li>HTTP endpoint — any custom destination</li>
+          </ul>
+          <strong>NOT supported:</strong> DynamoDB, RDS, SQS, Kinesis Data Streams as destinations (KDS is a source, not a Firehose destination).
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔄 Lambda Transformation</div>
+        <div class="card-body">
+          Firehose can invoke a Lambda function to transform records before delivery.<br><br>
+          <strong>Process:</strong>
+          <ol>
+            <li>Firehose buffers incoming records</li>
+            <li>Invokes Lambda with a batch of records</li>
+            <li>Lambda transforms (parse, enrich, filter, format-convert)</li>
+            <li>Returns transformed records to Firehose</li>
+            <li>Firehose delivers to destination</li>
+          </ol>
+          <strong>Common uses:</strong> JSON → Parquet, log normalization, field enrichment, record filtering.<br><br>
+          Failed transformations: sent to a separate S3 bucket (error bucket).
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📦 Compression &amp; Format Conversion</div>
+        <div class="card-body">
+          <strong>S3 compression (native):</strong><br>
+          GZIP · Snappy · Zip · Hadoop-compatible Snappy<br>
+          ⚠️ Compression only available for S3 destination.<br><br>
+          <strong>Format conversion (S3 only):</strong><br>
+          Convert JSON to <strong>Parquet</strong> or <strong>ORC</strong> using an AWS Glue schema — no Lambda needed for format conversion.<br><br>
+          <strong>Encryption:</strong> Firehose delivers to S3 using the bucket's default encryption (SSE-S3 or SSE-KMS). Configure CMK in Firehose or rely on bucket default encryption.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📬 Redshift Delivery Flow</div>
+        <div class="card-body">
+          Firehose to Redshift is a <strong>two-step process</strong>:<br><br>
+          <ol>
+            <li><strong>Stage to S3:</strong> Firehose first delivers data to an intermediate S3 bucket you specify</li>
+            <li><strong>COPY to Redshift:</strong> Firehose issues a Redshift COPY command to bulk-load from S3 into the target table</li>
+          </ol>
+          <strong>Requires:</strong>
+          <ul>
+            <li>An S3 bucket for intermediate staging</li>
+            <li>Redshift cluster in the same region</li>
+            <li>IAM role with Redshift + S3 permissions</li>
+            <li>COPY command parameters in Firehose config</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ ANALYTICS -->
+  <div class="section" id="analytics">
+    <div class="section-title">📊 Kinesis Data Analytics &amp; Apache Flink</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">📊 Kinesis Data Analytics — Overview</div>
+        <div class="card-body">
+          Now called <strong>Amazon Managed Service for Apache Flink</strong>. Provides real-time stream processing without managing infrastructure.<br><br>
+          <strong>Two modes:</strong>
+          <ul>
+            <li><strong>SQL applications</strong> (legacy) — ANSI SQL on streaming data, built-in functions (TUMBLE, STAGGER, HOP windows, RANDOM_CUT_FOREST)</li>
+            <li><strong>Apache Flink applications</strong> — Java/Python/Scala, stateful processing, event-time semantics, exactly-once semantics with checkpointing</li>
+          </ul>
+          <strong>Sources:</strong> Kinesis Data Streams, Kinesis Data Firehose.<br>
+          <strong>Outputs:</strong> KDS, KDF, Lambda, S3.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🪟 Windowing &amp; Aggregations</div>
+        <div class="card-body">
+          Process streaming data in time-bounded windows:<br><br>
+          <strong>Tumbling Window</strong> — fixed, non-overlapping time buckets (e.g., count events every 1 minute)<br>
+          <strong>Sliding Window</strong> — moves forward by a step, windows overlap<br>
+          <strong>Session Window</strong> — groups events by inactivity gap (e.g., user session)<br><br>
+          <strong>SQL syntax example:</strong><br>
+          <code>SELECT COUNT(*), SUM(revenue) FROM stream WINDOW TUMBLE(ROWTIME, INTERVAL '1' MINUTE)</code><br><br>
+          Used for: real-time dashboards, per-minute aggregations, leaderboards, metrics rollups.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔬 Anomaly Detection (RANDOM_CUT_FOREST)</div>
+        <div class="card-body">
+          KDA SQL applications include a built-in <strong>RANDOM_CUT_FOREST (RCF)</strong> ML algorithm:<br><br>
+          <ul>
+            <li>Unsupervised anomaly detection on streaming data</li>
+            <li>Returns an anomaly score for each record</li>
+            <li>High score = likely anomaly</li>
+            <li>Self-tuning — adjusts to baseline over time</li>
+          </ul>
+          <strong>HOTSPOTS</strong> function: spatial anomaly detection — identifies dense clusters.<br><br>
+          Use cases: fraud detection, infrastructure anomaly alerts, IoT sensor outlier detection — all in real-time SQL without external ML infrastructure.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ MSK -->
+  <div class="section" id="msk">
+    <div class="section-title">🔴 Amazon MSK — Managed Kafka</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">🔴 Amazon MSK Overview</div>
+        <div class="card-body">
+          Fully managed <strong>Apache Kafka</strong> service on AWS — runs actual Kafka brokers.<br><br>
+          <strong>Key facts:</strong>
+          <ul>
+            <li>Fully Kafka-compatible — existing Kafka clients, tools, and code work unchanged</li>
+            <li>Multi-AZ deployment (2–3 AZs) for high availability</li>
+            <li>Messages stored on <strong>Amazon EBS</strong> volumes (durable, persistent)</li>
+            <li>Default max message size: 1 MB (configurable via broker config)</li>
+            <li>Supports Kafka topics, partitions, consumer groups, offsets</li>
+            <li><strong>MSK Tiered Storage</strong>: offload old segments to S3 for cost-effective retention</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔌 MSK Connect</div>
+        <div class="card-body">
+          Fully managed <strong>Apache Kafka Connect</strong> service — runs Kafka connectors without managing worker infrastructure.<br><br>
+          <strong>Connector types:</strong>
+          <ul>
+            <li><strong>Source connectors</strong>: pull data INTO Kafka (from databases via CDC, S3, APIs)</li>
+            <li><strong>Sink connectors</strong>: push data FROM Kafka to destinations (S3, DynamoDB, OpenSearch, databases)</li>
+          </ul>
+          <strong>Features:</strong>
+          <ul>
+            <li>Auto-scaling of connector workers</li>
+            <li>Bring your own connector plugin JAR</li>
+            <li>AWS Managed connectors available</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚖️ MSK vs Kinesis Data Streams</div>
+        <div class="card-body">
+          <strong>Choose MSK when:</strong>
+          <ul>
+            <li>Migrating existing Kafka workloads to AWS</li>
+            <li>Need Kafka-native features (consumer groups, exact offsets, Kafka Streams, Kafka Connect)</li>
+            <li>Need Kafka CLI tools and ecosystem compatibility</li>
+            <li>Message size > 1 MB (configurable in MSK)</li>
+          </ul>
+          <strong>Choose KDS when:</strong>
+          <ul>
+            <li>Building a new AWS-native streaming solution</li>
+            <li>Need tight integration with AWS services (Lambda, KDA, Firehose)</li>
+            <li>On-demand scaling without cluster management</li>
+            <li>Simpler operational model preferred</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ COMPARISON TABLES -->
+  <div class="section" id="compare">
+    <div class="section-title">📊 Comparison Tables</div>
+
+    <div style="margin-bottom:12px;font-size:13px;color:#94a3b8;font-weight:600">KDS vs Firehose vs KDA vs MSK</div>
+    <table>
+      <thead><tr><th>Feature</th><th>KDS</th><th>Firehose</th><th>KDA (Flink)</th><th>MSK</th></tr></thead>
+      <tbody>
+        <tr><td>Purpose</td><td>Ingestion + fan-out</td><td>Near-RT delivery</td><td>Stream processing</td><td>Kafka messaging</td></tr>
+        <tr><td>Real-time</td><td class="yes">Yes (&lt;1s)</td><td class="no">Near-RT (60s+ min)</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+        <tr><td>Replay / Retention</td><td class="yes">24h–365 days</td><td class="no">No replay</td><td>Via KDS source</td><td class="yes">Topic retention</td></tr>
+        <tr><td>Multiple consumers</td><td class="yes">Yes (fan-out)</td><td class="no">Single destination</td><td>N/A (processor)</td><td class="yes">Consumer groups</td></tr>
+        <tr><td>Ordering</td><td>Within shard</td><td>N/A</td><td>Event-time Flink</td><td>Within partition</td></tr>
+        <tr><td>Scaling</td><td>Manual shards / on-demand</td><td>Auto (serverless)</td><td>Auto (serverless)</td><td>Manual broker sizing</td></tr>
+        <tr><td>Code required</td><td class="yes">Yes (consumer)</td><td class="no">No</td><td class="yes">Yes (SQL/Flink)</td><td class="yes">Yes (Kafka client)</td></tr>
+        <tr><td>Storage</td><td>AWS managed</td><td>None (pipe only)</td><td>None (processor)</td><td>Amazon EBS</td></tr>
+        <tr><td>Kafka compatible</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes</td></tr>
+      </tbody>
+    </table>
+
+    <div style="margin-bottom:12px;font-size:13px;color:#94a3b8;font-weight:600">KDS Standard Polling vs Enhanced Fan-Out</div>
+    <table>
+      <thead><tr><th>Feature</th><th>Standard (GetRecords)</th><th>Enhanced Fan-Out (SubscribeToShard)</th></tr></thead>
+      <tbody>
+        <tr><td>Read throughput</td><td>2 MB/s per shard — shared</td><td class="yes">2 MB/s per consumer per shard — dedicated</td></tr>
+        <tr><td>Delivery model</td><td>Pull (polling)</td><td class="yes">Push (HTTP/2 server push)</td></tr>
+        <tr><td>Latency</td><td>~200ms</td><td class="yes">~70ms</td></tr>
+        <tr><td>Cost</td><td class="yes">No extra cost</td><td>Extra charge per GB retrieved</td></tr>
+        <tr><td>Max consumers</td><td>Unlimited (but share bandwidth)</td><td>20 registered consumers per stream</td></tr>
+        <tr><td>Best for</td><td>1–2 consumers, low-cost</td><td>3+ consumers or latency-sensitive</td></tr>
+        <tr><td>KCL version</td><td>KCL 1.x+</td><td>KCL 2.x</td></tr>
+      </tbody>
+    </table>
+
+    <div style="margin-bottom:12px;font-size:13px;color:#94a3b8;font-weight:600">KDS vs SQS vs SNS — When to Use Which</div>
+    <table>
+      <thead><tr><th>Feature</th><th>Kinesis Data Streams</th><th>SQS Standard</th><th>SQS FIFO</th><th>SNS</th></tr></thead>
+      <tbody>
+        <tr><td>Use case</td><td>Real-time streaming / analytics</td><td>Decoupled async processing</td><td>Ordered transactional msgs</td><td>Pub/Sub fanout notifications</td></tr>
+        <tr><td>Ordering</td><td>Within shard (partition key)</td><td class="no">Best effort</td><td class="yes">Strict (message group)</td><td>N/A</td></tr>
+        <tr><td>Multiple consumers</td><td class="yes">Yes (full fan-out)</td><td class="no">No (competing)</td><td class="no">No (competing)</td><td class="yes">Yes (push to topics)</td></tr>
+        <tr><td>Replay</td><td class="yes">Yes (up to 365 days)</td><td class="no">No</td><td class="no">No</td><td class="no">No</td></tr>
+        <tr><td>Message retention</td><td>24h–365 days</td><td>Up to 14 days</td><td>Up to 14 days</td><td>No storage</td></tr>
+        <tr><td>Throughput</td><td>1 MB/s per shard (scalable)</td><td>Unlimited (nearly)</td><td>300/3000 TPS</td><td>Unlimited</td></tr>
+        <tr><td>Message deleted after read</td><td class="no">No (stays until expiry)</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes (delivered)</td></tr>
+        <tr><td>Exactly-once</td><td class="no">At-least-once</td><td class="no">At-least-once</td><td class="yes">Yes</td><td class="no">At-least-once</td></tr>
+      </tbody>
+    </table>
+
+    <div style="margin-bottom:12px;font-size:13px;color:#94a3b8;font-weight:600">KDS Iterator Types</div>
+    <table>
+      <thead><tr><th>Iterator Type</th><th>Reads From</th><th>Use Case</th></tr></thead>
+      <tbody>
+        <tr><td><code>TRIM_HORIZON</code></td><td>Oldest available record in shard</td><td>Full replay of all data in retention window</td></tr>
+        <tr><td><code>LATEST</code></td><td>Records written after consumer starts</td><td>New data only — no historical replay</td></tr>
+        <tr><td><code>AT_SEQUENCE_NUMBER</code></td><td>Specific sequence number (inclusive)</td><td>Resume from exact checkpoint</td></tr>
+        <tr><td><code>AFTER_SEQUENCE_NUMBER</code></td><td>After a specific sequence number</td><td>Resume after last processed record</td></tr>
+        <tr><td><code>AT_TIMESTAMP</code></td><td>Records at or after a timestamp</td><td>Time-based replay (e.g., last 2 hours)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ════════════════════════════════════════ EXAM TIPS -->
+  <div class="section" id="exam-tips">
+    <div class="section-title">🎯 Exam Tips</div>
+    <div class="tips-grid">
+      <div class="tip"><strong>Firehose ≠ real-time:</strong> Minimum 60-second buffer. If a question says "real-time delivery" or "sub-second latency," Firehose is wrong — use KDS with a consumer.</div>
+      <div class="tip"><strong>Firehose to Redshift = S3 staging first:</strong> Firehose never writes directly to Redshift. It stages data in S3 first, then issues a COPY command to load into Redshift.</div>
+      <div class="tip"><strong>Hot shard = bad partition key:</strong> If the exam describes ProvisionedThroughputExceededException on writes with a low-cardinality key, the fix is to use a high-cardinality partition key or append a random suffix.</div>
+      <div class="tip"><strong>KDS records are immutable:</strong> You cannot delete individual records or purge a stream before retention expires. Records stay for the full retention period (24h–365 days).</div>
+      <div class="tip"><strong>Enhanced Fan-Out for 3+ consumers:</strong> When multiple consumers need full 2 MB/s speed simultaneously, the answer is Enhanced Fan-Out. Standard polling shares bandwidth.</div>
+      <div class="tip"><strong>KCL uses DynamoDB:</strong> KCL requires DynamoDB for checkpointing. If you see IAM errors about DynamoDB in a KCL app, the IAM role needs DynamoDB permissions.</div>
+      <div class="tip"><strong>KDS vs SQS fan-out:</strong> KDS allows multiple independent consumer groups to all read the full stream simultaneously. SQS messages are consumed by exactly ONE consumer — no fan-out.</div>
+      <div class="tip"><strong>TRIM_HORIZON = replay from beginning:</strong> This iterator reads from the oldest available record. LATEST reads only new records added after the consumer connects.</div>
+      <div class="tip"><strong>Firehose has no replay:</strong> Once Firehose delivers a record to S3/Redshift, it's gone from Firehose. If you need replay, use KDS as the source (KDS retains records; Firehose just delivers).</div>
+      <div class="tip"><strong>MSK = Kafka migration:</strong> If the question mentions "Apache Kafka," "Kafka-compatible APIs," "existing Kafka workload," or "consumer groups" in a Kafka context — the answer is Amazon MSK.</div>
+      <div class="tip"><strong>KPL aggregation delay:</strong> KPL improves throughput by aggregating small records, but introduces a small delay. If ultra-low latency is required (sub-100ms), use the SDK directly or KCL without KPL.</div>
+      <div class="tip"><strong>Kinesis Data Analytics for real-time SQL:</strong> Any question about "running SQL on streaming data" or "windowed aggregations on a Kinesis stream in real-time" — the answer is Kinesis Data Analytics (Amazon Managed Service for Apache Flink).</div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ MNEMONICS -->
+  <div class="section">
+    <div class="section-title">🧠 Mnemonics</div>
+    <div class="mnemonic-grid">
+      <div class="mnemonic">
+        <div class="mnemonic-word">SHIPS</div>
+        <div class="mnemonic-body">
+          KDS core characteristics:<br>
+          <span>S</span>hards (1 MB/s write, 2 MB/s read each)<br>
+          <span>H</span>ash-based routing (partition key → shard)<br>
+          <span>I</span>mmutable records (no delete before expiry)<br>
+          <span>P</span>layback / Replay (TRIM_HORIZON)<br>
+          <span>S</span>equence numbers (ordered within shard)
+        </div>
+      </div>
+      <div class="mnemonic">
+        <div class="mnemonic-word">BOSS</div>
+        <div class="mnemonic-body">
+          Firehose key traits vs KDS:<br>
+          <span>B</span>uffered (60s min — near real-time only)<br>
+          <span>O</span>nly destination delivery (S3/Redshift/OpenSearch)<br>
+          <span>S</span>imple — no consumer code needed<br>
+          <span>S</span>treamlined — no replay, auto-scales
+        </div>
+      </div>
+      <div class="mnemonic">
+        <div class="mnemonic-word">DECK</div>
+        <div class="mnemonic-body">
+          KCL capabilities:<br>
+          <span>D</span>ynamoDB checkpointing (sequence numbers)<br>
+          <span>E</span>lastic shard rebalancing across workers<br>
+          <span>C</span>onsumer group management (leases)<br>
+          <span>K</span>inesis shard topology auto-detection
+        </div>
+      </div>
+      <div class="mnemonic">
+        <div class="mnemonic-word">MUSK</div>
+        <div class="mnemonic-body">
+          Amazon MSK vs KDS:<br>
+          <span>M</span>anaged Kafka (full Apache Kafka)<br>
+          <span>U</span>ses real Kafka protocol (clients unchanged)<br>
+          <span>S</span>tores messages on EBS (not ephemeral)<br>
+          <span>K</span>afka Connect supported via MSK Connect
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ QUICK REF -->
+  <div class="section" id="quick-ref">
+    <div class="section-title">⚡ Quick Reference Values</div>
+    <div class="qref-grid">
+      <div class="qref"><span class="qref-label">KDS shard write throughput</span><span class="qref-val">1 MB/s or 1,000 rec/s</span></div>
+      <div class="qref"><span class="qref-label">KDS shard read (standard)</span><span class="qref-val">2 MB/s shared</span></div>
+      <div class="qref"><span class="qref-label">KDS Enhanced Fan-Out read</span><span class="qref-val">2 MB/s per consumer</span></div>
+      <div class="qref"><span class="qref-label">KDS max record size</span><span class="qref-val">1 MB</span></div>
+      <div class="qref"><span class="qref-label">KDS default retention</span><span class="qref-val">24 hours</span></div>
+      <div class="qref"><span class="qref-label">KDS max retention</span><span class="qref-val">365 days</span></div>
+      <div class="qref"><span class="qref-label">EFO max consumers per stream</span><span class="qref-val">20</span></div>
+      <div class="qref"><span class="qref-label">Standard polling latency</span><span class="qref-val">~200ms</span></div>
+      <div class="qref"><span class="qref-label">Enhanced Fan-Out latency</span><span class="qref-val">~70ms</span></div>
+      <div class="qref"><span class="qref-label">Firehose min buffer interval</span><span class="qref-val">60 seconds</span></div>
+      <div class="qref"><span class="qref-label">Firehose max buffer interval</span><span class="qref-val">900 seconds</span></div>
+      <div class="qref"><span class="qref-label">Firehose buffer size range</span><span class="qref-val">1–128 MB</span></div>
+      <div class="qref"><span class="qref-label">SQS FIFO max TPS (with batching)</span><span class="qref-val">3,000</span></div>
+      <div class="qref"><span class="qref-label">KDS default shards per stream</span><span class="qref-val">500 (soft limit)</span></div>
+      <div class="qref"><span class="qref-label">MSK default max message size</span><span class="qref-val">1 MB (configurable)</span></div>
+      <div class="qref"><span class="qref-label">Lambda KDS batch size</span><span class="qref-val">1–10,000 records</span></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ TRIGGER WORDS -->
+  <div class="section">
+    <div class="section-title">🎯 Trigger Words → Answer Map</div>
+    <table class="trigger-table">
+      <thead><tr><th>Trigger Word / Phrase</th><th>→ Service / Answer</th></tr></thead>
+      <tbody>
+        <tr><td>Near-real-time delivery to S3 / Redshift / OpenSearch</td><td>→ Kinesis Data Firehose</td></tr>
+        <tr><td>60-second minimum delivery latency</td><td>→ Kinesis Data Firehose (near real-time)</td></tr>
+        <tr><td>Replay stream data / read from beginning</td><td>→ KDS (TRIM_HORIZON iterator)</td></tr>
+        <tr><td>Multiple consumers all reading same stream simultaneously</td><td>→ KDS fan-out (not SQS)</td></tr>
+        <tr><td>Real-time SQL queries on streaming data</td><td>→ Kinesis Data Analytics</td></tr>
+        <tr><td>Windowed aggregation / tumbling window on stream</td><td>→ Kinesis Data Analytics (Flink/SQL)</td></tr>
+        <tr><td>Anomaly detection on streaming data</td><td>→ KDA RANDOM_CUT_FOREST function</td></tr>
+        <tr><td>Kafka-compatible API / migrate Kafka workload</td><td>→ Amazon MSK</td></tr>
+        <tr><td>Kafka Connect managed service</td><td>→ MSK Connect</td></tr>
+        <tr><td>Dedicated 2 MB/s per consumer</td><td>→ Enhanced Fan-Out (EFO)</td></tr>
+        <tr><td>Hot shard / ProvisionedThroughputExceededException writes</td><td>→ Bad partition key → use high-cardinality key</td></tr>
+        <tr><td>TRIM_HORIZON</td><td>→ Read from oldest available record in shard</td></tr>
+        <tr><td>DynamoDB table created by consumer library</td><td>→ KCL (checkpointing)</td></tr>
+        <tr><td>KPL aggregation / pack small records</td><td>→ KPL batching (reduces API calls, adds delay)</td></tr>
+        <tr><td>Strict ordering + exactly-once + deduplication</td><td>→ SQS FIFO (not Kinesis)</td></tr>
+        <tr><td>Parquet/ORC format conversion delivery</td><td>→ Firehose with Glue schema (no Lambda needed)</td></tr>
+        <tr><td>Firehose to Redshift process</td><td>→ Stage to S3 first → then COPY to Redshift</td></tr>
+        <tr><td>Records cannot be deleted / immutable stream</td><td>→ KDS (records expire after retention — not deletable)</td></tr>
+        <tr><td>Real-time gaming leaderboard / score aggregation</td><td>→ KDS → KDA (Flink) → Lambda → DynamoDB</td></tr>
+        <tr><td>Kafka messages stored on EBS</td><td>→ Amazon MSK</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-row">
+    <a href="chapter15.html" class="cta cta-primary">🌊 Take Mock Test — Chapter 15</a>
+    <a href="index.html" class="cta cta-secondary">← Back to Index</a>
+  </div>
+
+</div>
+</body>
+</html>

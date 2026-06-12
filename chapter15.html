@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 15 — Kinesis &amp; Streaming | AWS SAA-C03 Mock Test</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+  #hdr{position:sticky;top:0;z-index:100;background:#1e293b;border-bottom:3px solid #10b981;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  #hdr-left{display:flex;align-items:center;gap:16px}
+  #back-btn{background:#10b981;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none}
+  #hdr-title{font-size:20px;font-weight:700}
+  #hdr-sub{font-size:12px;color:#94a3b8;margin-top:2px}
+  #timer-box{background:#10b981;color:#fff;padding:8px 16px;border-radius:8px;font-size:18px;font-weight:700;font-family:monospace}
+  #timer-box.warn{background:#f59e0b}
+  #timer-box.danger{background:#dc2626;animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.6}}
+  #main{max-width:900px;margin:0 auto;padding:24px 16px;display:flex;gap:20px}
+  #q-panel{flex:1}
+  #q-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  #q-counter{font-size:14px;color:#94a3b8}
+  #q-score{font-size:14px;color:#10b981;font-weight:600}
+  #q-card{background:#1e293b;border-radius:12px;padding:24px;margin-bottom:16px;border:1px solid #334155}
+  #q-text{font-size:16px;line-height:1.7;margin-bottom:20px;font-weight:500}
+  #q-flag{background:transparent;border:1px solid #10b981;color:#10b981;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;margin-bottom:16px}
+  #q-flag.flagged{background:#10b981;color:#fff}
+  .opt{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;margin:8px 0;border-radius:8px;border:1px solid #334155;cursor:pointer;transition:all .2s;line-height:1.5}
+  .opt:hover{border-color:#10b981;background:rgba(16,185,129,0.08)}
+  .opt.selected{border-color:#10b981;background:rgba(16,185,129,0.15)}
+  .opt.correct{border-color:#10b981;background:rgba(16,185,129,0.2)}
+  .opt.wrong{border-color:#dc2626;background:rgba(220,38,38,0.15)}
+  .opt-key{font-weight:700;min-width:22px;color:#10b981}
+  #exp-box{background:#0f172a;border-left:3px solid #10b981;border-radius:6px;padding:14px 16px;margin-top:14px;font-size:14px;line-height:1.6;color:#cbd5e1;display:none}
+  #nav-btns{display:flex;gap:10px;margin-top:16px}
+  .nav-btn{flex:1;padding:11px;border-radius:8px;border:none;cursor:pointer;font-size:14px;font-weight:600}
+  #btn-prev{background:#334155;color:#e2e8f0}
+  #btn-next{background:#10b981;color:#fff}
+  #btn-submit{background:#3b82f6;color:#fff;display:none}
+  #sidebar{width:220px;flex-shrink:0}
+  #sidebar-box{background:#1e293b;border-radius:12px;padding:16px;position:sticky;top:80px;border:1px solid #334155}
+  #sidebar-box h3{font-size:12px;color:#94a3b8;margin-bottom:12px;text-transform:uppercase;letter-spacing:.05em}
+  #q-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:16px}
+  .q-dot{width:32px;height:32px;border-radius:6px;border:none;font-size:12px;font-weight:600;cursor:pointer;background:#334155;color:#94a3b8}
+  .q-dot.current{background:#10b981;color:#fff}
+  .q-dot.answered{background:#3b82f6;color:#fff}
+  .q-dot.flagged{background:#f59e0b;color:#fff}
+  .q-dot.correct{background:#10b981;color:#fff}
+  .q-dot.wrong{background:#dc2626;color:#fff}
+  #prog-bar{background:#334155;border-radius:4px;height:6px;margin-bottom:8px}
+  #prog-fill{height:6px;border-radius:4px;background:#10b981;transition:width .3s}
+  #prog-text{font-size:12px;color:#94a3b8}
+  #results{display:none;max-width:700px;margin:40px auto;padding:0 16px}
+  #res-card{background:#1e293b;border-radius:16px;padding:32px;text-align:center;border:2px solid #10b981}
+  #res-score{font-size:56px;font-weight:800;color:#10b981;margin:8px 0}
+  #res-grade{font-size:20px;margin-bottom:24px;color:#94a3b8}
+  .res-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:20px 0}
+  .res-stat{background:#0f172a;border-radius:8px;padding:16px}
+  .res-stat-num{font-size:28px;font-weight:700}
+  .res-stat-label{font-size:12px;color:#94a3b8;margin-top:4px}
+  .res-actions{display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap}
+  .res-btn{padding:12px 24px;border-radius:8px;border:none;cursor:pointer;font-size:14px;font-weight:600}
+  #btn-retry{background:#10b981;color:#fff}
+  #btn-index{background:#334155;color:#e2e8f0;text-decoration:none;display:inline-flex;align-items:center}
+  @media(max-width:640px){#main{flex-direction:column}#sidebar{width:100%}#sidebar-box{position:static}}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div id="hdr-left">
+    <a href="index.html" id="back-btn">← Index</a>
+    <div>
+      <div id="hdr-title">Chapter 15 — Kinesis &amp; Streaming</div>
+      <div id="hdr-sub">🌊 Domain 3 — High-Performing Architectures (24%) &nbsp;·&nbsp; <span id="hdr-count"></span> Questions</div>
+    </div>
+  </div>
+  <div id="timer-box">38:00</div>
+</div>
+
+<div id="main">
+  <div id="q-panel">
+    <div id="q-header">
+      <div id="q-counter">Question 1 of <span id="total-qs"></span></div>
+      <div id="q-score">Score: <span id="live-score">0</span> / <span id="live-total">0</span></div>
+    </div>
+    <div id="q-card">
+      <div id="q-text"></div>
+      <button id="q-flag" onclick="toggleFlag()">⚑ Flag for Review</button>
+      <div id="opts-list"></div>
+      <div id="exp-box"></div>
+    </div>
+    <div id="nav-btns">
+      <button class="nav-btn" id="btn-prev" onclick="goQ(cur-1)">← Prev</button>
+      <button class="nav-btn" id="btn-next" onclick="goQ(cur+1)">Next →</button>
+      <button class="nav-btn" id="btn-submit" onclick="showResults()">Submit Test</button>
+    </div>
+  </div>
+  <div id="sidebar">
+    <div id="sidebar-box">
+      <h3>Questions</h3>
+      <div id="q-nav"></div>
+      <div id="prog-bar"><div id="prog-fill" style="width:0%"></div></div>
+      <div id="prog-text">0 of <span id="prog-total"></span> answered</div>
+    </div>
+  </div>
+</div>
+
+<div id="results">
+  <div id="res-card">
+    <div style="font-size:24px;margin-bottom:8px">🌊 Test Complete!</div>
+    <div id="res-score"></div>
+    <div id="res-grade"></div>
+    <div class="res-stats">
+      <div class="res-stat"><div class="res-stat-num" style="color:#10b981" id="res-correct"></div><div class="res-stat-label">Correct</div></div>
+      <div class="res-stat"><div class="res-stat-num" style="color:#dc2626" id="res-wrong"></div><div class="res-stat-label">Wrong</div></div>
+      <div class="res-stat"><div class="res-stat-num" style="color:#f59e0b" id="res-skip"></div><div class="res-stat-label">Skipped</div></div>
+    </div>
+    <div style="font-size:13px;color:#94a3b8">Out of <span id="res-total"></span> questions</div>
+    <div class="res-actions">
+      <button class="res-btn" id="btn-retry" onclick="retryTest()">↺ Retry</button>
+      <a href="index.html" class="res-btn" id="btn-index">← Back to Index</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    id:1,
+    text:"What is the write throughput capacity per shard in Amazon Kinesis Data Streams?",
+    options:["A. 1 MB/s or 1,000 records/s (whichever is reached first)","B. 2 MB/s or 2,000 records/s","C. 5 MB/s or 10,000 records/s","D. 10 MB/s with no record limit"],
+    answer:"A",
+    explanation:"Each Kinesis Data Streams shard supports: 1 MB/s or 1,000 records/s for writes (PutRecord/PutRecords), and 2 MB/s for reads (GetRecords). Exceeding either write limit causes a ProvisionedThroughputExceededException. To increase capacity, add shards (resharding)."
+  },
+  {
+    id:2,
+    text:"A data engineering team wants to deliver streaming clickstream data to Amazon S3 for downstream analytics with minimal latency. They do NOT need replay capability. Which service is BEST suited?",
+    options:["A. Kinesis Data Streams with a custom consumer writing to S3","B. Amazon Kinesis Data Firehose","C. Amazon MSK with a Kafka Connect S3 sink connector","D. Amazon SQS with a Lambda consumer writing to S3"],
+    answer:"B",
+    explanation:"Kinesis Data Firehose is purpose-built for near-real-time delivery to destinations like S3, Redshift, OpenSearch, and Splunk. It handles buffering, compression, encryption, and error handling automatically with no code required. When replay is not needed and the destination is S3/Redshift/OpenSearch, Firehose is the simplest and most cost-effective choice."
+  },
+  {
+    id:3,
+    text:"Kinesis Data Streams Enhanced Fan-Out provides what advantage over standard GetRecords polling?",
+    options:["A. It increases per-shard write throughput from 1 MB/s to 5 MB/s","B. Each registered consumer gets a dedicated 2 MB/s read throughput per shard via a push model using HTTP/2","C. It removes the 24-hour retention limit, allowing data to be stored for 7 days","D. It enables cross-region replication of stream data automatically"],
+    answer:"B",
+    explanation:"Standard GetRecords polling gives 2 MB/s total per shard shared across ALL consumers. Enhanced Fan-Out gives each registered consumer a DEDICATED 2 MB/s per shard via HTTP/2 server push (SubscribeToShard API) with ~70ms latency vs ~200ms for polling. This is critical when multiple consumers need full-speed independent reads from the same stream."
+  },
+  {
+    id:4,
+    text:"What is the DEFAULT data retention period for records in Amazon Kinesis Data Streams?",
+    options:["A. 7 days","B. 1 day (24 hours)","C. 30 days","D. 48 hours"],
+    answer:"B",
+    explanation:"Kinesis Data Streams default retention is 24 hours. You can extend it up to 365 days (Extended Data Retention). Longer retention incurs additional charges. This contrasts with SQS standard queue which retains messages for up to 14 days. Replay capability is one of KDS's key advantages over SQS."
+  },
+  {
+    id:5,
+    text:"A streaming application sends records with the same partition key to a Kinesis Data Stream. What is the behavior?",
+    options:["A. Records are distributed across all shards for load balancing","B. All records with the same partition key are routed to the same shard, guaranteeing ordering for that key","C. Records are hashed randomly regardless of partition key","D. The stream rejects duplicate partition keys to prevent hot shards"],
+    answer:"B",
+    explanation:"Kinesis uses a partition key to determine shard placement via MD5 hash. All records with the same partition key hash to the same shard, ensuring ordering for that key within the shard. This is how ordering is guaranteed in KDS. The downside: if one partition key dominates traffic, it creates a 'hot shard' — a common exam scenario requiring key diversification."
+  },
+  {
+    id:6,
+    text:"A Kinesis Data Stream has 4 shards. The application is experiencing ProvisionedThroughputExceededException on reads. What is the MOST likely cause and solution?",
+    options:["A. The write throughput (1 MB/s per shard) is exceeded — add more shards","B. Multiple consumers are sharing the 2 MB/s read limit per shard — enable Enhanced Fan-Out or add shards","C. The retention period has expired — increase to 7 days","D. The record size exceeds 1 MB — compress records before publishing"],
+    answer:"B",
+    explanation:"Read throughput is 2 MB/s per shard shared across all standard consumers. With multiple consumers polling the same shard, they compete for this 2 MB/s limit. Solutions: (1) Enable Enhanced Fan-Out — each consumer gets dedicated 2 MB/s; (2) Add shards to increase total capacity. ProvisionedThroughputExceededException on reads indicates consumers are exceeding the shard's read limit."
+  },
+  {
+    id:7,
+    text:"What is the maximum record size that can be written to Amazon Kinesis Data Streams?",
+    options:["A. 256 KB","B. 1 MB","C. 5 MB","D. 10 MB"],
+    answer:"B",
+    explanation:"The maximum data payload per Kinesis Data Streams record is 1 MB (1,048,576 bytes), including the partition key. If your record exceeds this, you must split it into multiple records or compress the payload before sending. Kinesis Firehose has a different limit of 1,000 KB per record."
+  },
+  {
+    id:8,
+    text:"Kinesis Data Firehose has a buffering configuration. Which statement is correct about buffer settings?",
+    options:["A. Firehose delivers records immediately with no buffering (true real-time)","B. Firehose buffers data by size (1–128 MB) OR time (60–900 seconds) and delivers whichever condition is met first","C. Firehose only supports time-based buffering with a fixed 5-minute interval","D. Buffering cannot be configured — Firehose uses a fixed 1 MB / 60-second default"],
+    answer:"B",
+    explanation:"Kinesis Firehose buffers incoming data and delivers it when either the buffer size (1–128 MB) OR the buffer interval (60–900 seconds) threshold is reached — whichever comes first. This is why Firehose is described as 'near real-time' rather than 'real-time': the minimum latency is 60 seconds. This makes it unsuitable for applications requiring sub-second delivery."
+  },
+  {
+    id:9,
+    text:"An application needs to run real-time SQL queries on streaming data from Kinesis Data Streams to detect anomalies and trigger alerts. Which AWS service enables this?",
+    options:["A. Amazon Kinesis Data Firehose with Lambda transformation","B. Amazon Kinesis Data Analytics (now Amazon Managed Service for Apache Flink)","C. AWS Glue Streaming ETL","D. Amazon EMR with Spark Streaming"],
+    answer:"B",
+    explanation:"Amazon Kinesis Data Analytics (Amazon Managed Service for Apache Flink) enables real-time stream processing using SQL or Apache Flink. It reads from Kinesis Data Streams or Firehose, runs continuous queries (windowed aggregations, anomaly detection, pattern matching), and outputs to KDS, KDF, or Lambda. It's the purpose-built AWS service for real-time streaming analytics without managing infrastructure."
+  },
+  {
+    id:10,
+    text:"A company is migrating an existing Apache Kafka workload to AWS. They need the same Kafka APIs, topics, and consumer groups without re-architecting the application. Which service should they use?",
+    options:["A. Amazon Kinesis Data Streams — it supports the Kafka protocol natively","B. Amazon Managed Streaming for Apache Kafka (MSK)","C. Amazon SQS FIFO queues as a Kafka replacement","D. Amazon Kinesis Data Firehose with Kafka source connector"],
+    answer:"B",
+    explanation:"Amazon MSK is a fully managed Apache Kafka service that runs actual Kafka brokers. It is fully compatible with the Kafka protocol — existing Kafka clients, tools (Kafka Connect, Kafka Streams), and applications work without code changes. KDS is NOT Kafka-compatible. MSK eliminates the need to manage Kafka cluster infrastructure while preserving full API and operational compatibility."
+  },
+  {
+    id:11,
+    text:"What is the key difference between Kinesis Data Streams PROVISIONED mode and ON-DEMAND mode?",
+    options:["A. On-demand mode supports Enhanced Fan-Out; provisioned mode does not","B. Provisioned mode requires you to specify and manage shard count; on-demand mode auto-scales based on traffic with no capacity planning","C. On-demand mode is cheaper in all scenarios; provisioned mode is always more expensive","D. Provisioned mode supports Lambda consumers; on-demand mode only supports KCL"],
+    answer:"B",
+    explanation:"In Provisioned mode, you specify the number of shards and pay per shard-hour — manual scaling required. In On-demand mode, KDS automatically manages shards to handle traffic up to double the previous 30-day peak, and you pay per GB ingested/retrieved. On-demand is ideal for unpredictable workloads; provisioned is better for predictable, cost-optimized workloads. Both modes support the same consumers and features."
+  },
+  {
+    id:12,
+    text:"Kinesis Data Firehose supports data transformation before delivery to the destination. How is this transformation implemented?",
+    options:["A. Through built-in SQL queries defined in the Firehose configuration","B. By invoking an AWS Lambda function that transforms each batch of records before delivery","C. Using AWS Glue ETL jobs triggered automatically by Firehose","D. Through Firehose's built-in Apache Spark execution environment"],
+    answer:"B",
+    explanation:"Kinesis Firehose can invoke a Lambda function to transform records before delivering them to the destination. The Lambda function receives a batch of records, transforms them (format conversion, enrichment, filtering, parsing), and returns the transformed records. Firehose then delivers the transformed data. This is commonly used for JSON-to-Parquet conversion, log normalization, or data enrichment."
+  },
+  {
+    id:13,
+    text:"Which Kinesis Data Firehose destinations are supported natively? (Choose the MOST complete answer)",
+    options:["A. Amazon S3 only","B. Amazon S3 and Amazon Redshift only","C. Amazon S3, Amazon Redshift, Amazon OpenSearch Service, Splunk, HTTP endpoints, and third-party services (Datadog, Dynatrace, New Relic, etc.)","D. Amazon S3, DynamoDB, RDS, and Redshift"],
+    answer:"C",
+    explanation:"Kinesis Firehose natively delivers to: Amazon S3, Amazon Redshift (via S3 intermediate staging), Amazon OpenSearch Service, Splunk, HTTP endpoints (custom), and several third-party services (Datadog, Dynatrace, New Relic, MongoDB, etc.). It does NOT natively deliver to DynamoDB or RDS. For Redshift, data is first staged in S3 then loaded via a COPY command."
+  },
+  {
+    id:14,
+    text:"A company uses Kinesis Data Streams and has a Kinesis Client Library (KCL) application. After a shard split, what happens to the KCL consumers?",
+    options:["A. KCL automatically detects new shards and redistributes worker assignments — no manual intervention needed","B. KCL consumers must be manually restarted and re-coded to read from the new shards","C. After a shard split, existing KCL consumers stop working permanently","D. Shard splits are not possible — only merge operations are supported"],
+    answer:"A",
+    explanation:"The Kinesis Client Library (KCL) automatically manages shard discovery, load balancing across workers, and checkpoint tracking in DynamoDB. When a shard is split (creating 2 child shards), KCL automatically detects the topology change and redistributes shard processing across available workers. This is one of KCL's major advantages over using the raw SDK — it abstracts resharding complexity."
+  },
+  {
+    id:15,
+    text:"How does the Kinesis Client Library (KCL) track processing progress and enable fault tolerance?",
+    options:["A. KCL uses Amazon S3 to store sequence number checkpoints for each shard","B. KCL uses an Amazon DynamoDB table to store checkpoints (sequence numbers) for each shard, enabling workers to resume after failure","C. KCL uses Redis ElastiCache for sub-millisecond checkpoint updates","D. KCL relies on the Kinesis stream itself to store the last processed sequence number"],
+    answer:"B",
+    explanation:"KCL creates and manages an Amazon DynamoDB table (one row per shard) to store checkpoints — the sequence number of the last successfully processed record. If a worker fails, a new worker reads from DynamoDB to find the last checkpoint and resumes from that position, providing at-least-once processing semantics. This is why KCL applications require DynamoDB permissions."
+  },
+  {
+    id:16,
+    text:"When Kinesis Data Firehose delivers data to Amazon Redshift, what is the actual delivery path?",
+    options:["A. Firehose directly streams data into Redshift tables using the COPY streaming API","B. Firehose first buffers data to an intermediate Amazon S3 bucket, then executes a Redshift COPY command to load from S3","C. Firehose converts data to Parquet and loads it via Redshift Spectrum directly","D. Firehose writes to an SQS queue; Redshift polls the queue for new data batches"],
+    answer:"B",
+    explanation:"Firehose to Redshift uses a two-step process: (1) Data is first delivered to an intermediate S3 bucket you specify; (2) Firehose then issues a Redshift COPY command to load the data from S3 into the target Redshift table. This intermediate S3 staging is automatic but requires you to provide an S3 bucket and the Redshift COPY command parameters in the Firehose configuration."
+  },
+  {
+    id:17,
+    text:"What is the purpose of the Kinesis Producer Library (KPL) compared to using the AWS SDK directly?",
+    options:["A. KPL is required for Enhanced Fan-Out; the SDK does not support Enhanced Fan-Out","B. KPL provides aggregation (batching multiple records into one) and collection (sending records to multiple shards simultaneously), significantly improving write throughput and reducing API costs","C. KPL is mandatory for all Kinesis production workloads and replaces the SDK entirely","D. KPL adds encryption-at-rest for records before they are written to the stream"],
+    answer:"B",
+    explanation:"The Kinesis Producer Library (KPL) provides: (1) Aggregation — packs multiple small records into a single Kinesis record (up to 1 MB), reducing PutRecord API calls; (2) Collection — batches records to multiple shards using PutRecords for higher throughput. This reduces cost and latency compared to putting records one-by-one. The trade-off: KPL introduces a small delay for aggregation. KCL automatically de-aggregates KPL records."
+  },
+  {
+    id:18,
+    text:"A company has a stream of IoT sensor data (50,000 events/second) that needs to be written to S3 in Parquet format, partitioned by date. They do NOT need sub-second delivery. Which is the SIMPLEST solution?",
+    options:["A. Kinesis Data Streams → Lambda → S3 (custom Parquet conversion in Lambda)","B. Kinesis Data Firehose with Lambda transformation (JSON to Parquet) → S3","C. Amazon MSK → Kafka Connect S3 Sink → S3","D. Kinesis Data Streams → Kinesis Data Analytics → S3"],
+    answer:"B",
+    explanation:"Kinesis Firehose natively supports format conversion to Parquet and ORC (via AWS Glue Data Catalog schema). Combined with date-based dynamic partitioning and a Lambda transformation if needed, it delivers data to S3 in Parquet format with minimal operational overhead. Since sub-second delivery isn't required, Firehose's 60-second minimum buffer is acceptable. This is the simplest, fully managed approach."
+  },
+  {
+    id:19,
+    text:"A company is using Kinesis Data Streams with multiple consumer applications. After adding a 5th consumer, they notice significantly increased latency. What is the root cause?",
+    options:["A. KDS supports a maximum of 4 consumers per stream — adding a 5th causes throttling","B. Standard GetRecords polling consumers all share 2 MB/s read throughput per shard — more consumers means slower reads per consumer","C. The 5th consumer requires a different IAM role which causes authentication delays","D. KDS automatically reduces shard count when consumers exceed 4 to save costs"],
+    answer:"B",
+    explanation:"Standard (classic) GetRecords polling gives 2 MB/s read throughput per shard shared across ALL consumers. With 5 consumers each polling a shard, each gets only 400 KB/s and experiences higher latency due to throttling. The solution is Enhanced Fan-Out: each registered consumer gets a DEDICATED 2 MB/s per shard with ~70ms latency, regardless of how many other consumers exist."
+  },
+  {
+    id:20,
+    text:"Which of the following is NOT a valid Kinesis Data Analytics (Amazon Managed Service for Apache Flink) output destination?",
+    options:["A. Amazon Kinesis Data Streams","B. Amazon Kinesis Data Firehose","C. AWS Lambda","D. Amazon RDS (directly via JDBC streaming output)"],
+    answer:"D",
+    explanation:"Kinesis Data Analytics (Managed Apache Flink) supports these output destinations: Kinesis Data Streams, Kinesis Data Firehose, and AWS Lambda. It does NOT natively stream output directly to RDS via JDBC as a managed Flink output connector. To write to RDS, you would use the Lambda sink to implement custom database writes. For SQL application outputs, S3 is available too."
+  },
+  {
+    id:21,
+    text:"What delivery guarantee does Kinesis Data Streams provide by default?",
+    options:["A. Exactly-once delivery — each record is processed exactly once","B. At-least-once delivery — records may be processed more than once if the consumer retries","C. At-most-once delivery — records may be lost if a consumer fails","D. Best-effort delivery — no guarantees about delivery order or completeness"],
+    answer:"B",
+    explanation:"Kinesis Data Streams provides at-least-once delivery semantics by default. Consumers read records and checkpoint their position. If a consumer fails before checkpointing, it re-reads from the last checkpoint and may process some records again. KCL provides at-least-once per shard. Exactly-once requires idempotent consumer logic or deduplication (e.g., using DynamoDB conditional writes to track processed record IDs)."
+  },
+  {
+    id:22,
+    text:"Why is Amazon Kinesis Data Firehose described as 'near real-time' rather than 'real-time'?",
+    options:["A. Firehose introduces latency because it must convert all data to JSON format before delivery","B. Firehose has a minimum buffer interval of 60 seconds — data is batched before delivery, introducing up to 60 seconds of latency","C. Firehose waits for all shards to be synchronized before delivering data, adding variable latency","D. Firehose is limited to 1 delivery per minute regardless of data volume"],
+    answer:"B",
+    explanation:"Firehose buffers data before delivery — the minimum buffer interval is 60 seconds (maximum 900 seconds). Even with the smallest size buffer (1 MB), if data doesn't fill 1 MB within 60 seconds, Firehose waits the full 60-second interval. This makes Firehose unsuitable for use cases requiring sub-second or single-digit-second delivery. For true real-time delivery, use Kinesis Data Streams with a direct consumer."
+  },
+  {
+    id:23,
+    text:"A Kinesis Data Stream has 4 shards. Traffic grows significantly and a shard is running hot. What operations can be performed to increase capacity?",
+    options:["A. Only adding entirely new shards — splitting existing shards is not supported","B. Shard split (divide one shard into two) or shard merge (combine two adjacent shards) — both are supported resharding operations","C. Shards cannot be modified — you must delete and recreate the stream with more shards","D. Only reducing shard count is supported via merge; adding shards requires a new stream"],
+    answer:"B",
+    explanation:"Kinesis Data Streams supports resharding: (1) Shard Split — divides one shard into two, doubling its capacity. Used to scale up. The original shard becomes read-only until records expire; (2) Shard Merge — combines two adjacent shards into one, halving capacity. Used to reduce cost for low-traffic streams. KDS also supports UpdateShardCount for scaling shards in bulk, and on-demand mode eliminates the need for manual resharding."
+  },
+  {
+    id:24,
+    text:"How does Amazon MSK (Managed Streaming for Apache Kafka) differ from Amazon Kinesis Data Streams in terms of message storage?",
+    options:["A. Both MSK and KDS store messages on ephemeral instance storage that is lost on restart","B. KDS stores records on durable replicated storage managed by AWS; MSK stores messages on Amazon EBS volumes attached to broker instances","C. MSK uses Amazon S3 for all message storage; KDS uses EBS","D. Both MSK and KDS store messages in Amazon DynamoDB for durability"],
+    answer:"B",
+    explanation:"Amazon MSK stores Kafka messages on Amazon EBS volumes attached to the broker EC2 instances. This provides persistent, durable storage that survives broker restarts. KDS uses its own proprietary durable storage managed by AWS. A key difference: MSK lets you configure Kafka topic-level retention (size and time), while KDS has stream-level retention (24h–365 days). MSK also supports MSK Tiered Storage for long-term archiving to S3."
+  },
+  {
+    id:25,
+    text:"A company needs to process streaming data from Kinesis Data Streams in real-time using serverless compute, with each shard's records processed in order. Which consumer should they use?",
+    options:["A. Amazon EC2 instances with the Kinesis SDK polling GetRecords","B. AWS Lambda with an event source mapping to Kinesis Data Streams — Lambda processes batches from each shard sequentially","C. Amazon ECS tasks polling Kinesis using the KCL","D. Amazon Kinesis Data Firehose consuming from KDS and triggering Lambda"],
+    answer:"B",
+    explanation:"Lambda natively integrates with Kinesis Data Streams via event source mapping. Lambda automatically polls shards, reads batches of records in order, and invokes your function. Each shard's records are processed sequentially (maintaining order). Lambda scales to match the number of shards. You can configure batch size, parallelization factor (multiple Lambda invocations per shard), bisect-on-error, and starting position."
+  },
+  {
+    id:26,
+    text:"What is the purpose of MSK Connect in Amazon MSK?",
+    options:["A. MSK Connect provides a Kafka-compatible API for Kinesis Data Streams consumers","B. MSK Connect is a fully managed Apache Kafka Connect service that runs Kafka connectors to stream data between Kafka and external systems (S3, DynamoDB, databases, etc.)","C. MSK Connect enables cross-region replication of MSK cluster data","D. MSK Connect provides a REST API gateway for Kafka topics without requiring Kafka clients"],
+    answer:"B",
+    explanation:"MSK Connect is a fully managed service that runs Apache Kafka Connect workers. It supports source connectors (pull data INTO Kafka from databases, S3, etc.) and sink connectors (push data FROM Kafka to S3, DynamoDB, OpenSearch, databases, etc.). MSK Connect manages the connector infrastructure — you just supply the connector configuration and plugin JAR. It eliminates the need to self-manage Kafka Connect clusters."
+  },
+  {
+    id:27,
+    text:"A company's Kinesis stream is receiving records with a skewed partition key distribution — 90% of records use the key 'userType=premium'. What problem does this cause and how should it be fixed?",
+    options:["A. No problem — Kinesis automatically rebalances records across shards regardless of partition key","B. A 'hot shard' problem — most records route to one shard, exhausting its 1 MB/s write capacity. Fix: use a more distributed partition key (e.g., user_id, event_id, or append a random suffix)","C. The stream automatically creates additional shards for popular partition keys","D. Kinesis rejects records when a shard reaches 50% utilization to prevent hot shards"],
+    answer:"B",
+    explanation:"Kinesis uses partition key hashing (MD5) to map records to shards. A highly skewed key like 'userType=premium' means most records hash to the same shard, creating a 'hot shard' that exceeds the 1 MB/s write limit. The fix: use high-cardinality partition keys (user_id, device_id, UUID) to distribute records evenly. For artificially skewed data, append a random suffix (key + randomInt(1,100)) to spread across shards."
+  },
+  {
+    id:28,
+    text:"Can records be deleted from a Kinesis Data Stream before the retention period expires?",
+    options:["A. Yes — producers can send a delete command for specific sequence numbers","B. Yes — the AWS console provides a 'purge stream' button to delete all records immediately","C. No — records in KDS cannot be individually deleted; they expire automatically after the retention period","D. Yes — consumers can mark records as deleted, which flags them for immediate removal"],
+    answer:"C",
+    explanation:"Kinesis Data Streams does not support deleting individual records or purging the stream before the retention period expires. Records are immutable and exist in the stream for the full retention window (24 hours to 365 days). This is by design — it supports multiple consumers and replay scenarios. To 'clear' a stream, you must delete and recreate it. This contrasts with SQS where consumers delete messages after processing."
+  },
+  {
+    id:29,
+    text:"Which compression formats does Kinesis Data Firehose support natively for data compressed before delivery to S3?",
+    options:["A. Only GZIP","B. GZIP, Snappy, Zip, and Hadoop-compatible Snappy","C. LZ4 and Zstandard only","D. Compression is only available when using Lambda transformation"],
+    answer:"B",
+    explanation:"Kinesis Firehose natively supports compression for S3 delivery: GZIP, Snappy, Zip, and Hadoop-compatible Snappy. GZIP offers the best compression ratio; Snappy and Zip offer faster compression/decompression. Note: compression is only supported for S3 delivery — not available for Redshift or OpenSearch destinations. For Parquet/ORC format conversion, use Firehose's built-in format conversion feature with a Glue schema."
+  },
+  {
+    id:30,
+    text:"A company streams log data from thousands of servers to Kinesis Data Streams. They need to identify unusual patterns in real-time using machine learning. Which Kinesis Data Analytics feature supports this?",
+    options:["A. Kinesis Data Analytics Random Cut Forest (RCF) algorithm for anomaly detection in SQL applications","B. Kinesis Data Analytics Flink ML with pre-trained SageMaker endpoints","C. Kinesis Data Analytics built-in deep learning models","D. Kinesis Data Analytics does not support ML — you must use SageMaker separately"],
+    answer:"A",
+    explanation:"Kinesis Data Analytics for SQL applications has a built-in RANDOM_CUT_FOREST function that implements the Random Cut Forest unsupervised ML algorithm for real-time anomaly detection. It assigns an anomaly score to each record in a stream based on historical patterns. It also includes HOTSPOTS (spatial anomaly detection). These are SQL functions available directly in Kinesis Data Analytics SQL queries."
+  },
+  {
+    id:31,
+    text:"What happens to records in a Kinesis Data Stream shard when the shard is split into two child shards?",
+    options:["A. Records are evenly redistributed between the two new shards immediately","B. The parent shard becomes read-only — existing records remain readable until they expire; new records go to the child shards based on partition key hash range","C. Records in the parent shard are deleted and must be replayed from the original source","D. The parent shard continues to receive and serve records until all consumers confirm migration"],
+    answer:"B",
+    explanation:"When a shard is split: (1) The parent shard stops accepting new writes and becomes read-only; (2) Existing records remain readable in the parent shard until they expire (retention period); (3) New records are routed to the two child shards based on their partition key hash ranges. Consumers must finish reading the parent shard before reading child shards. KCL handles this transition automatically."
+  },
+  {
+    id:32,
+    text:"A security team requires all data in Kinesis Data Firehose to be encrypted at rest in S3 using a customer-managed KMS key. How is this configured?",
+    options:["A. Firehose does not support SSE-KMS — you must encrypt records with the SDK before sending","B. In the Firehose delivery stream, enable server-side encryption specifying the customer-managed CMK ARN — Firehose applies SSE-KMS on all S3 objects","C. Set the Firehose IAM role to have KMS permissions — encryption is automatic","D. Enable S3 default encryption with the KMS key — Firehose respects the bucket's default encryption setting"],
+    answer:"D",
+    explanation:"Kinesis Firehose uses the destination's encryption settings. For S3, if you enable SSE-KMS as the S3 bucket's default encryption, Firehose will use that KMS key for all objects it writes. You can also explicitly configure server-side encryption in the Firehose delivery stream configuration under 'Amazon S3 destination' settings. The Firehose IAM role needs kms:GenerateDataKey permissions on the specified CMK."
+  },
+  {
+    id:33,
+    text:"What is the maximum number of shards allowed per Kinesis Data Stream in a standard AWS account (before requesting a limit increase)?",
+    options:["A. 10 shards","B. 50 shards","C. 500 shards","D. There is no hard limit — shards auto-scale without a cap"],
+    answer:"C",
+    explanation:"The default Kinesis Data Streams shard quota varies by region but is typically 500 shards per stream (or per account in some regions). This can be increased by submitting a limit increase request via AWS Support. A stream with 500 shards provides 500 MB/s write throughput (500 × 1 MB/s) and 1,000 MB/s read throughput (500 × 2 MB/s). On-demand mode automatically manages shards within allowed limits."
+  },
+  {
+    id:34,
+    text:"How does Kinesis Data Streams consumer position work with the TRIM_HORIZON iterator type?",
+    options:["A. TRIM_HORIZON starts reading from the most recent record in the shard (latest)","B. TRIM_HORIZON starts reading from the oldest available record in the shard — the beginning of the current retention window","C. TRIM_HORIZON starts reading from a specific timestamp provided by the consumer","D. TRIM_HORIZON reads records in reverse chronological order"],
+    answer:"B",
+    explanation:"Kinesis shard iterator types: TRIM_HORIZON = start from the oldest available record (beginning of retention window, up to 365 days back); LATEST = start from new records written after the consumer connects; AT_SEQUENCE_NUMBER / AFTER_SEQUENCE_NUMBER = start from a specific record; AT_TIMESTAMP = start from records at or after a specific timestamp. TRIM_HORIZON is used for replaying all historical data in the stream."
+  },
+  {
+    id:35,
+    text:"A company processes financial transactions using SQS FIFO queues. They want to switch to Kinesis Data Streams. What is a key capability difference they should consider?",
+    options:["A. SQS FIFO provides higher throughput than KDS for all workloads","B. KDS supports multiple simultaneous consumers (fan-out) and replay of past records; SQS FIFO messages are deleted after consumption and only one consumer processes each message","C. KDS provides exactly-once processing; SQS FIFO only provides best-effort delivery","D. SQS FIFO supports unlimited consumer groups; KDS is limited to 5 consumers per stream"],
+    answer:"B",
+    explanation:"Key KDS vs SQS FIFO differences: KDS supports fan-out (multiple independent consumer groups all reading the full stream simultaneously), replay (re-read data from any point within retention), and strict ordering within a shard. SQS FIFO: messages are deleted after processing (no replay), each message is consumed by exactly one consumer (no fan-out), ordering within message groups. SQS FIFO supports up to 3,000 TPS with batching; KDS scales with shards."
+  },
+  {
+    id:36,
+    text:"A company uses Kinesis Data Analytics (Apache Flink) to join a streaming Kinesis source with a reference dataset in S3. Which feature enables this?",
+    options:["A. Kinesis Data Analytics does not support joining streams with static data — both inputs must be streaming","B. Flink applications can read from S3 as a FileSystem source and join it with the Kinesis stream in a single Flink job","C. Use a Kinesis Firehose to buffer the S3 data back into a second KDS stream before joining","D. Kinesis Data Analytics SQL applications support joining via the REFERENCE DATA SOURCE option backed by S3"],
+    answer:"D",
+    explanation:"Kinesis Data Analytics SQL applications support a REFERENCE DATA SOURCE feature: you create a reference table backed by an S3 object (CSV/JSON). SQL queries can join the streaming in-application table with this reference table (e.g., enriching events with product catalog data from S3). The reference data is loaded into memory at application start. For Apache Flink applications, you can read from S3 as a static or streaming source using the Flink FileSystem connector."
+  },
+  {
+    id:37,
+    text:"What is the purpose of Kinesis Data Streams sequence numbers?",
+    options:["A. Sequence numbers are user-defined IDs that producers assign to control record ordering","B. Sequence numbers are unique, monotonically increasing identifiers assigned by KDS to each record within a shard — used for checkpointing and resuming from a specific position","C. Sequence numbers replace partition keys and are used to determine which shard a record goes to","D. Sequence numbers are used by KDS to deduplicate records sent by producers"],
+    answer:"B",
+    explanation:"Sequence numbers are unique identifiers assigned by KDS to each record as it is written to a shard. They are monotonically increasing within a shard (not globally across shards). Consumers use sequence numbers for checkpointing — storing the last processed sequence number so processing can resume after a failure. The KCL stores these in DynamoDB. Sequence numbers cannot be set by producers — they are generated by the Kinesis service."
+  },
+  {
+    id:38,
+    text:"A startup wants to build a real-time leaderboard for a gaming platform, ingesting player score events at high velocity, performing windowed aggregations (top 100 players per minute), and displaying results with low latency. Which combination of AWS streaming services is BEST suited?",
+    options:["A. SQS → Lambda → DynamoDB (polling architecture for real-time leaderboard)","B. Kinesis Data Streams (ingest) → Kinesis Data Analytics/Flink (windowed aggregations) → Lambda → DynamoDB (store results)","C. Kinesis Data Firehose → S3 → Athena (query on demand for leaderboard data)","D. MSK → Kafka Streams → RDS (for transactional leaderboard updates)"],
+    answer:"B",
+    explanation:"The optimal architecture: KDS ingests high-velocity score events with low latency; Kinesis Data Analytics (Flink) performs real-time windowed aggregations (e.g., tumbling 1-minute windows to find top 100 players); results are pushed to Lambda which writes to DynamoDB; the leaderboard API reads from DynamoDB. Firehose (Option C) has 60-second minimum latency — unsuitable for real-time leaderboards. This KDS → KDA → Lambda → DynamoDB pattern is a classic streaming architecture."
+  }
+];
+
+let cur=0, answered={}, flagged={}, timerLeft, timerInterval, submitted=false;
+
+function init(){
+  document.getElementById('total-qs').textContent=questions.length;
+  document.getElementById('hdr-count').textContent=questions.length;
+  document.getElementById('live-total').textContent=0;
+  document.getElementById('prog-total').textContent=questions.length;
+  document.getElementById('res-total').textContent=questions.length;
+  buildNav();
+  goQ(0);
+  timerLeft=questions.length*60;
+  updateTimer();
+  timerInterval=setInterval(()=>{
+    timerLeft--;
+    updateTimer();
+    if(timerLeft<=0){clearInterval(timerInterval);showResults();}
+  },1000);
+}
+
+function buildNav(){
+  const nav=document.getElementById('q-nav');
+  nav.innerHTML='';
+  questions.forEach((_,i)=>{
+    const b=document.createElement('button');
+    b.className='q-dot';
+    b.textContent=i+1;
+    b.onclick=()=>goQ(i);
+    nav.appendChild(b);
+  });
+}
+
+function updateNav(){
+  document.querySelectorAll('.q-dot').forEach((b,i)=>{
+    b.className='q-dot';
+    if(submitted){
+      if(answered[i]!==undefined){
+        b.classList.add(answered[i]===questions[i].answer?'correct':'wrong');
+      }
+    } else {
+      if(flagged[i]) b.classList.add('flagged');
+      else if(answered[i]!==undefined) b.classList.add('answered');
+    }
+    if(i===cur) b.classList.add('current');
+  });
+  const done=Object.keys(answered).length;
+  document.getElementById('prog-fill').style.width=(done/questions.length*100)+'%';
+  document.getElementById('prog-text').textContent=done+' of '+questions.length+' answered';
+}
+
+function goQ(idx){
+  if(idx<0||idx>=questions.length) return;
+  cur=idx;
+  const q=questions[cur];
+  document.getElementById('q-counter').textContent='Question '+(cur+1)+' of '+questions.length;
+  document.getElementById('q-text').textContent=q.text;
+  const flagBtn=document.getElementById('q-flag');
+  flagBtn.className='q-flag'+(flagged[cur]?' flagged':'');
+  const ol=document.getElementById('opts-list');
+  ol.innerHTML='';
+  q.options.forEach(opt=>{
+    const key=opt.charAt(0);
+    const div=document.createElement('div');
+    div.className='opt';
+    if(answered[cur]===key) div.classList.add('selected');
+    if(submitted&&answered[cur]!==undefined){
+      if(key===q.answer) div.classList.add('correct');
+      else if(answered[cur]===key) div.classList.add('wrong');
+    }
+    div.innerHTML='<span class="opt-key">'+key+'</span><span>'+opt.substring(3)+'</span>';
+    if(!submitted) div.onclick=()=>selectOpt(key);
+    ol.appendChild(div);
+  });
+  const exp=document.getElementById('exp-box');
+  if(submitted&&answered[cur]!==undefined){
+    exp.style.display='block';
+    exp.textContent='Explanation: '+q.explanation;
+  } else {
+    exp.style.display='none';
+  }
+  document.getElementById('btn-prev').style.display=cur===0?'none':'flex';
+  document.getElementById('btn-next').style.display=cur===questions.length-1?'none':'flex';
+  document.getElementById('btn-submit').style.display=(cur===questions.length-1&&!submitted)?'flex':'none';
+  updateNav();
+}
+
+function selectOpt(key){
+  if(submitted) return;
+  answered[cur]=key;
+  const correct=Object.values(answered).filter((v,i)=>v===questions[i].answer).length;
+  document.getElementById('live-score').textContent=correct;
+  document.getElementById('live-total').textContent=Object.keys(answered).length;
+  goQ(cur);
+}
+
+function toggleFlag(){
+  flagged[cur]=!flagged[cur];
+  const btn=document.getElementById('q-flag');
+  btn.className='q-flag'+(flagged[cur]?' flagged':'');
+  updateNav();
+}
+
+function updateTimer(){
+  const m=Math.floor(timerLeft/60).toString().padStart(2,'0');
+  const s=(timerLeft%60).toString().padStart(2,'0');
+  const box=document.getElementById('timer-box');
+  box.textContent=m+':'+s;
+  box.className='';
+  if(timerLeft<=300) box.classList.add('warn');
+  if(timerLeft<=60) box.classList.add('danger');
+}
+
+function showResults(){
+  submitted=true;
+  clearInterval(timerInterval);
+  const correct=Object.values(answered).filter((v,i)=>v===questions[i].answer).length;
+  const wrong=Object.values(answered).filter((v,i)=>v!==questions[i].answer).length;
+  const skip=questions.length-Object.keys(answered).length;
+  const pct=Math.round(correct/questions.length*100);
+  document.getElementById('main').style.display='none';
+  document.getElementById('results').style.display='block';
+  document.getElementById('res-score').textContent=pct+'%';
+  document.getElementById('res-correct').textContent=correct;
+  document.getElementById('res-wrong').textContent=wrong;
+  document.getElementById('res-skip').textContent=skip;
+  let grade='';
+  if(pct>=85) grade='Excellent! Exam ready. 🎉';
+  else if(pct>=72) grade='Good — review flagged topics.';
+  else if(pct>=60) grade='Passing — but more study needed.';
+  else grade='Keep studying — review the notes.';
+  document.getElementById('res-grade').textContent=grade;
+}
+
+function retryTest(){
+  answered={};flagged={};submitted=false;cur=0;
+  document.getElementById('main').style.display='flex';
+  document.getElementById('results').style.display='none';
+  document.getElementById('live-score').textContent=0;
+  document.getElementById('live-total').textContent=0;
+  timerLeft=questions.length*60;
+  updateTimer();
+  clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{timerLeft--;updateTimer();if(timerLeft<=0){clearInterval(timerInterval);showResults();}},1000);
+  goQ(0);
+}
+
+window.onload=init;
+</script>
+</body>
+</html>

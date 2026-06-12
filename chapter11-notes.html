@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 11 Notes — SQS, SNS &amp; Messaging | AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1b2a;color:#c9d8e8;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+.hdr{position:sticky;top:0;z-index:100;background:#0f1923;border-bottom:3px solid #f59e0b;padding:12px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hdr-left{display:flex;align-items:center;gap:14px}
+.back-btn{background:#0d1b2a;border:1px solid #2a3850;color:#8ba4bf;padding:7px 14px;border-radius:8px;font-size:0.8rem;font-weight:600;text-decoration:none;white-space:nowrap;transition:all .2s}
+.back-btn:hover{color:#fff;border-color:#8ba4bf}
+.hdr-info .cnum{font-size:0.68rem;color:#8ba4bf;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.hdr-info h1{font-size:1.2rem;font-weight:800;color:#fff;margin-top:1px}
+.domain-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.4);color:#f59e0b;font-size:0.7rem;font-weight:700;padding:2px 10px;border-radius:20px;margin-top:4px}
+.hdr-right{display:flex;gap:8px;flex-wrap:wrap}
+.pill{padding:5px 14px;border-radius:20px;font-size:0.75rem;font-weight:700;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#fbbf24;cursor:pointer;transition:all .2s;text-decoration:none}
+.pill:hover{background:rgba(245,158,11,0.25);border-color:#f59e0b}
+.main{max-width:1100px;margin:0 auto;padding:32px 20px 80px}
+h2{font-size:1.25rem;font-weight:800;color:#fff;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.section{margin-bottom:48px}
+.arch-box{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:28px;margin-bottom:20px;overflow-x:auto}
+.arch-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;margin-bottom:20px}
+.arch-svg-wrap{display:flex;justify-content:center}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.ccard{background:#0f1923;border:1px solid #1e3044;border-radius:12px;padding:20px;border-top:3px solid #f59e0b}
+.ccard.green{border-top-color:#10b981}
+.ccard.blue{border-top-color:#3b82f6}
+.ccard.red{border-top-color:#ef4444}
+.ccard.purple{border-top-color:#a855f7}
+.cc-title{font-size:0.9rem;font-weight:800;color:#fff;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.cc-body{font-size:0.83rem;color:#9ab4cc;line-height:1.65}
+.cc-body ul{padding-left:16px;margin-top:6px}
+.cc-body ol{padding-left:16px;margin-top:6px}
+.cc-body li{margin-bottom:4px}
+.cc-body strong{color:#c9d8e8}
+.cc-body code{background:#0d1b2a;padding:1px 5px;border-radius:4px;font-size:0.82rem;color:#a5f3fc;font-family:monospace}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:0.68rem;font-weight:700;margin-left:6px;vertical-align:middle}
+.tag.amber{background:rgba(245,158,11,0.2);color:#fbbf24;border:1px solid rgba(245,158,11,0.3)}
+.tag.green{background:rgba(16,185,129,0.2);color:#34d399;border:1px solid rgba(16,185,129,0.3)}
+.tag.red{background:rgba(239,68,68,0.2);color:#f87171;border:1px solid rgba(239,68,68,0.3)}
+.tag.blue{background:rgba(59,130,246,0.2);color:#60a5fa;border:1px solid rgba(59,130,246,0.3)}
+.tbl-wrap{overflow-x:auto;border-radius:12px;border:1px solid #1e3044;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;font-size:0.83rem}
+thead tr{background:#0d1b2a}
+thead th{padding:12px 16px;text-align:left;font-size:0.72rem;text-transform:uppercase;letter-spacing:.08em;color:#8ba4bf;font-weight:700;border-bottom:1px solid #1e3044}
+tbody tr{border-bottom:1px solid #1a2d42}
+tbody tr:last-child{border-bottom:none}
+tbody tr:nth-child(even){background:rgba(245,158,11,0.02)}
+tbody td{padding:11px 16px;color:#9ab4cc;vertical-align:top;line-height:1.55}
+tbody td:first-child{color:#c9d8e8;font-weight:600}
+.tick{color:#10b981;font-weight:800}
+.cross{color:#ef4444;font-weight:800}
+.partial{color:#f59e0b;font-weight:700}
+.tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.tip{background:#0f1923;border:1px solid #1e3044;border-left:4px solid #f59e0b;border-radius:0 10px 10px 0;padding:14px 16px}
+.tip.green{border-left-color:#10b981}
+.tip.blue{border-left-color:#3b82f6}
+.tip.red{border-left-color:#ef4444}
+.tip.purple{border-left-color:#a855f7}
+.tip-lbl{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#f59e0b;margin-bottom:5px}
+.tip.green .tip-lbl{color:#10b981}
+.tip.blue .tip-lbl{color:#60a5fa}
+.tip.red .tip-lbl{color:#ef4444}
+.tip.purple .tip-lbl{color:#a855f7}
+.tip p{font-size:0.83rem;color:#9ab4cc;line-height:1.6}
+.tip strong{color:#c9d8e8}
+.mnem-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.mnem{background:#0f1923;border:1px solid rgba(245,158,11,0.3);border-radius:12px;padding:18px;text-align:center}
+.mnem-word{font-size:2rem;font-weight:900;color:#f59e0b;letter-spacing:.12em;margin-bottom:10px}
+.mnem-rows{display:flex;flex-direction:column;gap:5px}
+.mnem-row{font-size:0.78rem;color:#9ab4cc;display:flex;gap:8px;text-align:left}
+.mnem-letter{font-weight:900;color:#fbbf24;min-width:16px}
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.qr{background:#0f1923;border:1px solid #1e3044;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.qr-val{font-size:1.1rem;font-weight:900;color:#f59e0b;line-height:1.3}
+.qr-key{font-size:0.72rem;color:#8ba4bf;line-height:1.4}
+.trigger-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.tr-row{background:#0f1923;border:1px solid #1e3044;border-radius:9px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}
+.tr-kw{font-size:0.82rem;font-weight:700;color:#fbbf24;min-width:170px;flex-shrink:0}
+.tr-ans{font-size:0.8rem;color:#9ab4cc;line-height:1.5}
+.divider{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#f59e0b;margin:32px 0 16px;padding-bottom:8px;border-bottom:1px solid rgba(245,158,11,0.2)}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <a href="index.html" class="back-btn">← Index</a>
+    <div class="hdr-info">
+      <div class="cnum">Chapter 11 — Key Notes</div>
+      <h1>SQS, SNS &amp; Messaging</h1>
+      <span class="domain-badge">📨 Domain 3 — High-Performing Architectures (24%)</span>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <a href="#sqs" class="pill">SQS</a>
+    <a href="#sns" class="pill">SNS</a>
+    <a href="#patterns" class="pill">Patterns</a>
+    <a href="#compare" class="pill">Compare</a>
+    <a href="#tips" class="pill">Exam Tips</a>
+    <a href="#quickref" class="pill">Quick Ref</a>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ── DIAGRAM 1: SQS Message Lifecycle ── -->
+  <div class="arch-box">
+    <div class="arch-title">SQS — Message Lifecycle &amp; Key Concepts</div>
+    <div class="arch-svg-wrap">
+      <svg viewBox="0 0 900 240" xmlns="http://www.w3.org/2000/svg" style="max-width:900px;width:100%">
+        <rect width="900" height="240" fill="#0d1b2a" rx="10"/>
+
+        <!-- Producer -->
+        <rect x="20" y="90" width="100" height="60" rx="8" fill="#1e3044" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="70" y="115" text-anchor="middle" fill="#fbbf24" font-size="9" font-weight="700">PRODUCER</text>
+        <text x="70" y="130" text-anchor="middle" fill="#8ba4bf" font-size="8">App / Lambda</text>
+        <text x="70" y="143" text-anchor="middle" fill="#8ba4bf" font-size="8">API GW</text>
+
+        <!-- Arrow to Queue -->
+        <line x1="120" y1="120" x2="200" y2="120" stroke="#f59e0b" stroke-width="1.5"/>
+        <polygon points="200,120 192,116 192,124" fill="#f59e0b"/>
+        <text x="160" y="112" text-anchor="middle" fill="#8ba4bf" font-size="8">SendMessage</text>
+
+        <!-- SQS Queue -->
+        <rect x="200" y="60" width="280" height="120" rx="10" fill="rgba(245,158,11,0.08)" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="340" y="85" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700">SQS QUEUE</text>
+
+        <!-- Messages inside queue -->
+        <rect x="220" y="95" width="36" height="28" rx="4" fill="#f59e0b"/>
+        <text x="238" y="114" text-anchor="middle" fill="#000" font-size="9" font-weight="800">M1</text>
+        <rect x="262" y="95" width="36" height="28" rx="4" fill="#f59e0b"/>
+        <text x="280" y="114" text-anchor="middle" fill="#000" font-size="9" font-weight="800">M2</text>
+        <rect x="304" y="95" width="36" height="28" rx="4" fill="rgba(245,158,11,0.4)" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="322" y="114" text-anchor="middle" fill="#fbbf24" font-size="8">invisible</text>
+        <rect x="346" y="95" width="36" height="28" rx="4" fill="#f59e0b"/>
+        <text x="364" y="114" text-anchor="middle" fill="#000" font-size="9" font-weight="800">M4</text>
+        <rect x="388" y="95" width="36" height="28" rx="4" fill="#f59e0b"/>
+        <text x="406" y="114" text-anchor="middle" fill="#000" font-size="9" font-weight="800">M5</text>
+
+        <!-- Retention label -->
+        <text x="340" y="155" text-anchor="middle" fill="#8ba4bf" font-size="8">Retention: 1 min – 14 days (default 4 days)</text>
+        <text x="340" y="168" text-anchor="middle" fill="#8ba4bf" font-size="8">Max size: 256 KB | Delay: 0 – 900 s</text>
+
+        <!-- Arrow to Consumer -->
+        <line x1="480" y1="120" x2="555" y2="120" stroke="#f59e0b" stroke-width="1.5"/>
+        <polygon points="555,120 547,116 547,124" fill="#f59e0b"/>
+        <text x="517" y="112" text-anchor="middle" fill="#8ba4bf" font-size="8">ReceiveMessage</text>
+        <text x="517" y="135" text-anchor="middle" fill="#8ba4bf" font-size="7">(max 10 per call)</text>
+
+        <!-- Consumer -->
+        <rect x="555" y="90" width="100" height="60" rx="8" fill="#1e3044" stroke="#10b981" stroke-width="1.5"/>
+        <text x="605" y="115" text-anchor="middle" fill="#34d399" font-size="9" font-weight="700">CONSUMER</text>
+        <text x="605" y="130" text-anchor="middle" fill="#8ba4bf" font-size="8">EC2 / Lambda</text>
+        <text x="605" y="143" text-anchor="middle" fill="#8ba4bf" font-size="8">ECS / App</text>
+
+        <!-- Visibility timeout arc -->
+        <path d="M480 90 Q490 40 605 80" stroke="#a855f7" stroke-width="1.5" stroke-dasharray="4,3" fill="none"/>
+        <text x="545" y="38" text-anchor="middle" fill="#d8b4fe" font-size="8" font-weight="700">Visibility Timeout</text>
+        <text x="545" y="50" text-anchor="middle" fill="#8ba4bf" font-size="7">(0 – 12h, default 30s)</text>
+
+        <!-- Delete arrow -->
+        <line x1="655" y1="120" x2="720" y2="120" stroke="#10b981" stroke-width="1.5"/>
+        <polygon points="720,120 712,116 712,124" fill="#10b981"/>
+        <rect x="720" y="98" width="100" height="44" rx="8" fill="rgba(16,185,129,0.1)" stroke="#10b981" stroke-width="1.5"/>
+        <text x="770" y="118" text-anchor="middle" fill="#34d399" font-size="9" font-weight="700">DELETE</text>
+        <text x="770" y="132" text-anchor="middle" fill="#8ba4bf" font-size="8">After processing</text>
+
+        <!-- DLQ below -->
+        <rect x="340" y="198" width="160" height="36" rx="8" fill="rgba(239,68,68,0.1)" stroke="#ef4444" stroke-width="1.5"/>
+        <text x="420" y="216" text-anchor="middle" fill="#f87171" font-size="9" font-weight="700">DEAD LETTER QUEUE</text>
+        <text x="420" y="228" text-anchor="middle" fill="#8ba4bf" font-size="8">After maxReceiveCount failures</text>
+        <line x1="340" y1="180" x2="340" y2="198" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="330" y="192" text-anchor="end" fill="#f87171" font-size="7">N retries</text>
+
+        <!-- Long Polling label -->
+        <rect x="20" y="170" width="160" height="36" rx="8" fill="rgba(59,130,246,0.08)" stroke="#3b82f6" stroke-width="1" stroke-dasharray="3,2"/>
+        <text x="100" y="188" text-anchor="middle" fill="#60a5fa" font-size="8" font-weight="700">LONG POLLING</text>
+        <text x="100" y="200" text-anchor="middle" fill="#8ba4bf" font-size="7">WaitTimeSeconds ≤ 20s</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ── DIAGRAM 2: SNS Fan-Out + Filter ── -->
+  <div class="arch-box">
+    <div class="arch-title">SNS — Fan-Out Pattern &amp; Message Filtering</div>
+    <div class="arch-svg-wrap">
+      <svg viewBox="0 0 900 220" xmlns="http://www.w3.org/2000/svg" style="max-width:900px;width:100%">
+        <rect width="900" height="220" fill="#0d1b2a" rx="10"/>
+
+        <!-- Publisher -->
+        <rect x="20" y="80" width="110" height="60" rx="8" fill="#1e3044" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="75" y="105" text-anchor="middle" fill="#fbbf24" font-size="9" font-weight="700">PUBLISHER</text>
+        <text x="75" y="120" text-anchor="middle" fill="#8ba4bf" font-size="8">Publishes message</text>
+        <text x="75" y="133" text-anchor="middle" fill="#8ba4bf" font-size="8">with attributes</text>
+
+        <!-- Arrow to SNS -->
+        <line x1="130" y1="110" x2="200" y2="110" stroke="#f59e0b" stroke-width="1.5"/>
+        <polygon points="200,110 192,106 192,114" fill="#f59e0b"/>
+
+        <!-- SNS Topic -->
+        <rect x="200" y="70" width="120" height="80" rx="10" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="2"/>
+        <text x="260" y="98" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="800">SNS</text>
+        <text x="260" y="114" text-anchor="middle" fill="#fbbf24" font-size="9" font-weight="700">TOPIC</text>
+        <text x="260" y="130" text-anchor="middle" fill="#8ba4bf" font-size="8">Push-based</text>
+        <text x="260" y="143" text-anchor="middle" fill="#8ba4bf" font-size="8">≤256 KB</text>
+
+        <!-- Subscribers -->
+        <!-- SQS 1 (filter: status=shipped) -->
+        <line x1="320" y1="90" x2="400" y2="60" stroke="#f59e0b" stroke-width="1.5"/>
+        <polygon points="400,60 392,58 393,67" fill="#f59e0b"/>
+        <rect x="400" y="30" width="130" height="54" rx="7" fill="#1e3044" stroke="#f59e0b" stroke-width="1"/>
+        <text x="465" y="52" text-anchor="middle" fill="#fbbf24" font-size="8" font-weight="700">SQS Queue (Warehouse)</text>
+        <text x="465" y="66" text-anchor="middle" fill="#60a5fa" font-size="7">Filter: status = "shipped"</text>
+        <line x1="530" y1="57" x2="580" y2="57" stroke="#8ba4bf" stroke-width="1"/>
+        <polygon points="580,57 572,53 572,61" fill="#8ba4bf"/>
+        <rect x="580" y="40" width="70" height="34" rx="6" fill="#1e3044" stroke="#10b981" stroke-width="1"/>
+        <text x="615" y="61" text-anchor="middle" fill="#34d399" font-size="8" font-weight="700">Warehouse λ</text>
+
+        <!-- SQS 2 (filter: status=completed) -->
+        <line x1="320" y1="110" x2="400" y2="110" stroke="#f59e0b" stroke-width="1.5"/>
+        <polygon points="400,110 392,106 392,114" fill="#f59e0b"/>
+        <rect x="400" y="85" width="130" height="54" rx="7" fill="#1e3044" stroke="#f59e0b" stroke-width="1"/>
+        <text x="465" y="107" text-anchor="middle" fill="#fbbf24" font-size="8" font-weight="700">SQS Queue (Billing)</text>
+        <text x="465" y="121" text-anchor="middle" fill="#60a5fa" font-size="7">Filter: status = "completed"</text>
+        <line x1="530" y1="112" x2="580" y2="112" stroke="#8ba4bf" stroke-width="1"/>
+        <polygon points="580,112 572,108 572,116" fill="#8ba4bf"/>
+        <rect x="580" y="95" width="70" height="34" rx="6" fill="#1e3044" stroke="#10b981" stroke-width="1"/>
+        <text x="615" y="116" text-anchor="middle" fill="#34d399" font-size="8" font-weight="700">Billing λ</text>
+
+        <!-- SQS 3 (no filter) -->
+        <line x1="320" y1="130" x2="400" y2="160" stroke="#f59e0b" stroke-width="1.5"/>
+        <polygon points="400,160 393,152 401,151" fill="#f59e0b"/>
+        <rect x="400" y="138" width="130" height="54" rx="7" fill="#1e3044" stroke="#f59e0b" stroke-width="1"/>
+        <text x="465" y="160" text-anchor="middle" fill="#fbbf24" font-size="8" font-weight="700">SQS Queue (Analytics)</text>
+        <text x="465" y="174" text-anchor="middle" fill="#34d399" font-size="7">No filter — receives ALL</text>
+        <line x1="530" y1="165" x2="580" y2="165" stroke="#8ba4bf" stroke-width="1"/>
+        <polygon points="580,165 572,161 572,169" fill="#8ba4bf"/>
+        <rect x="580" y="148" width="70" height="34" rx="6" fill="#1e3044" stroke="#10b981" stroke-width="1"/>
+        <text x="615" y="169" text-anchor="middle" fill="#34d399" font-size="8" font-weight="700">Analytics λ</text>
+
+        <!-- Subscriber types label -->
+        <rect x="660" y="30" width="225" height="155" rx="8" fill="#0f1923" stroke="#2a4a6e" stroke-width="1"/>
+        <text x="772" y="52" text-anchor="middle" fill="#8ba4bf" font-size="8" font-weight="700">SNS SUBSCRIBER TYPES</text>
+        <text x="680" y="70" fill="#9ab4cc" font-size="8">• SQS Queue</text>
+        <text x="680" y="85" fill="#9ab4cc" font-size="8">• Lambda Function</text>
+        <text x="680" y="100" fill="#9ab4cc" font-size="8">• HTTP / HTTPS endpoint</text>
+        <text x="680" y="115" fill="#9ab4cc" font-size="8">• Email / Email-JSON</text>
+        <text x="680" y="130" fill="#9ab4cc" font-size="8">• SMS (mobile text)</text>
+        <text x="680" y="145" fill="#9ab4cc" font-size="8">• Mobile Push (APNs, GCM)</text>
+        <text x="680" y="160" fill="#9ab4cc" font-size="8">• Kinesis Data Firehose</text>
+        <text x="680" y="175" fill="#34d399" font-size="7" font-weight="700">SNS FIFO: SQS FIFO only</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- SQS Cards -->
+  <div class="divider" id="sqs">📦 SQS Key Concepts</div>
+  <div class="cards-grid">
+
+    <div class="ccard">
+      <div class="cc-title">⏱️ Visibility Timeout</div>
+      <div class="cc-body">
+        Period during which SQS hides a received message from other consumers.
+        <ul>
+          <li><strong>Default:</strong> 30 seconds</li>
+          <li><strong>Range:</strong> 0 seconds – 12 hours</li>
+          <li>If consumer doesn't delete before expiry → message becomes visible again (at-least-once)</li>
+          <li>Extend mid-processing with <code>ChangeMessageVisibility</code></li>
+        </ul>
+        <strong>For Lambda ESM:</strong> set ≥ <strong>6× Lambda timeout</strong> to prevent re-queuing during active processing.
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">🔁 Standard vs FIFO Queue</div>
+      <div class="cc-body">
+        <strong>Standard:</strong>
+        <ul>
+          <li>Unlimited throughput</li>
+          <li>Best-effort ordering (may reorder)</li>
+          <li>At-least-once delivery (duplicates possible)</li>
+          <li>Suffix: none (e.g., <code>my-queue</code>)</li>
+        </ul>
+        <strong>FIFO:</strong>
+        <ul>
+          <li>300 TPS (3,000 with batching; 30,000 with High Throughput Mode)</li>
+          <li>Strict first-in-first-out per group</li>
+          <li>Exactly-once delivery (5-min deduplication)</li>
+          <li>Suffix: <code>.fifo</code> required</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard red">
+      <div class="cc-title">💀 Dead Letter Queue (DLQ)</div>
+      <div class="cc-body">
+        Receives messages that failed processing N times (set via <code>maxReceiveCount</code>).
+        <ul>
+          <li>Isolates poison messages without blocking the main queue</li>
+          <li>DLQ must be <strong>same type</strong> as source (Standard → Standard, FIFO → FIFO)</li>
+          <li>DLQ redrive: replay DLQ messages back to source queue after fixing bug</li>
+          <li>Set DLQ retention longer than source queue to allow debugging</li>
+        </ul>
+        CloudWatch alarm on <code>ApproximateNumberOfMessagesVisible</code> on DLQ for alerting.
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">🔍 Long Polling</div>
+      <div class="cc-body">
+        <strong>Short Polling (default):</strong> ReceiveMessage returns immediately — even if queue is empty. Wastes API calls.
+        <br><br>
+        <strong>Long Polling:</strong> waits up to <code>WaitTimeSeconds</code> (max 20s) for messages.
+        <ul>
+          <li>Reduces empty responses → lower cost</li>
+          <li>Lower latency (messages delivered as soon as they arrive)</li>
+          <li>Enable at queue level or per-request</li>
+        </ul>
+        Always prefer Long Polling for cost-efficiency.
+      </div>
+    </div>
+
+    <div class="ccard amber">
+      <div class="cc-title">⏰ Delay Queue &amp; Message Timer</div>
+      <div class="cc-body">
+        <strong>Delay Queue</strong> — all new messages invisible for default delay:
+        <ul>
+          <li>Range: 0 – 900 seconds (15 min)</li>
+          <li>Default: 0 (no delay)</li>
+          <li>FIFO queues: can set per-message delay (not queue-level)</li>
+        </ul>
+        <strong>Message Timer</strong> — per-message <code>DelaySeconds</code> overrides queue default for individual messages.
+        <br><br>
+        Use case: delay order processing to allow cancellation window.
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">🔑 FIFO Deduplication &amp; Group IDs</div>
+      <div class="cc-body">
+        <strong>Deduplication (5-minute window):</strong>
+        <ul>
+          <li><strong>Content-based:</strong> SHA-256 hash of message body (enable on queue)</li>
+          <li><strong>Explicit:</strong> <code>MessageDeduplicationId</code> set by sender</li>
+        </ul>
+        <strong>Message Group ID:</strong>
+        <ul>
+          <li>Groups messages processed in strict order within the group</li>
+          <li>Different groups processed in parallel (high throughput)</li>
+          <li>Example: group = <code>order_id</code> or <code>customer_id</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">📏 SQS Limits</div>
+      <div class="cc-body">
+        <ul>
+          <li><strong>Max message size:</strong> 256 KB (use S3 + Extended Client for larger)</li>
+          <li><strong>Max retention:</strong> 14 days (default 4 days, min 1 min)</li>
+          <li><strong>Visibility timeout:</strong> 0 – 12 hours</li>
+          <li><strong>Long poll wait:</strong> up to 20 seconds</li>
+          <li><strong>Max messages per receive:</strong> 10</li>
+          <li><strong>Delay range:</strong> 0 – 900 seconds</li>
+          <li><strong>In-flight messages (standard):</strong> 120,000 max</li>
+          <li><strong>In-flight messages (FIFO):</strong> 20,000 max</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard blue">
+      <div class="cc-title">📊 Key CloudWatch Metrics</div>
+      <div class="cc-body">
+        <ul>
+          <li><code>ApproximateNumberOfMessagesVisible</code> — messages available to consume; used for Auto Scaling triggers</li>
+          <li><code>ApproximateNumberOfMessagesNotVisible</code> — in-flight (being processed)</li>
+          <li><code>ApproximateAgeOfOldestMessage</code> — age of oldest unprocessed message; alerts on stuck consumers</li>
+          <li><code>NumberOfMessagesSent/Deleted</code> — throughput metrics</li>
+        </ul>
+        Trigger EC2/ECS <strong>target tracking</strong> on <code>ApproximateNumberOfMessages</code> per instance.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SNS Cards -->
+  <div class="divider" id="sns">📢 SNS Key Concepts</div>
+  <div class="cards-grid">
+
+    <div class="ccard">
+      <div class="cc-title">📬 SNS Basics</div>
+      <div class="cc-body">
+        <strong>Push-based pub/sub:</strong> publish once → all subscribers receive immediately.
+        <ul>
+          <li>Max message size: <strong>256 KB</strong></li>
+          <li>Up to <strong>12,500,000 subscriptions</strong> per topic</li>
+          <li>Up to <strong>100,000 topics</strong> per account</li>
+          <li>Messages not persisted — if subscriber unavailable, retry policy applies</li>
+        </ul>
+        <strong>Subscriber types:</strong> SQS, Lambda, HTTP/S, Email, SMS, Mobile Push, Kinesis Firehose.
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">🔍 Message Filtering</div>
+      <div class="cc-body">
+        JSON filter policies attached to subscriptions (not topics):
+        <ul>
+          <li>Subscriber only receives messages matching its filter on <strong>message attributes</strong></li>
+          <li>No filter = receives ALL messages</li>
+          <li>Filters on: string exact match, prefix, anything-but, numeric range</li>
+        </ul>
+        <strong>Example:</strong>
+        <code style="display:block;margin-top:6px;padding:8px;background:#0d1b2a;border-radius:6px;font-size:0.78rem">{"status": ["shipped"]}</code>
+        Eliminates need for multiple redundant topics.
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">📡 SNS FIFO Topics</div>
+      <div class="cc-body">
+        <ul>
+          <li>Strict message ordering (like SQS FIFO)</li>
+          <li>Exactly-once delivery via deduplication</li>
+          <li><strong>Can only fan-out to SQS FIFO queues</strong> (not standard SQS, not Lambda directly)</li>
+          <li>Name must end in <code>.fifo</code></li>
+          <li>Lower throughput than standard SNS</li>
+        </ul>
+        Use for: ordered financial fan-out, inventory updates across multiple systems that must all see events in the same order.
+      </div>
+    </div>
+
+    <div class="ccard amber">
+      <div class="cc-title">🔄 SNS Retry Policies</div>
+      <div class="cc-body">
+        For <strong>HTTP/HTTPS</strong> subscribers, SNS retries with exponential backoff:
+        <ol>
+          <li>Immediate retries: 3 attempts</li>
+          <li>20-second backoff: 2 attempts</li>
+          <li>Exponential backoff: 10 attempts</li>
+          <li>Linear (20s spacing): 100,000 attempts</li>
+        </ol>
+        <strong>Total: ~100,015 attempts over 23 days.</strong>
+        <br><br>
+        For <strong>SQS/Lambda</strong>: retries handled by those services (SQS visibility timeout, Lambda retry).
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Patterns Section -->
+  <div class="divider" id="patterns">🔗 Key Messaging Patterns</div>
+  <div class="cards-grid">
+
+    <div class="ccard green">
+      <div class="cc-title">🌐 SNS + SQS Fan-Out</div>
+      <div class="cc-body">
+        <strong>Pattern:</strong> Producer → SNS Topic → N × SQS queues → N × consumers
+        <ul>
+          <li>All queues receive the same message simultaneously</li>
+          <li>Each consumer is independent and decoupled</li>
+          <li>SQS provides durability + retry for each subscriber</li>
+          <li>Add new consumers by adding new SQS subscriptions — zero changes to producer</li>
+        </ul>
+        <strong>Use case:</strong> order created → notify warehouse + email + update analytics all at once.
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">🔁 API Decoupling (Async)</div>
+      <div class="cc-body">
+        Decouple fast API from slow backend:
+        <ul>
+          <li>API → Lambda → <strong>SQS</strong> → processor</li>
+          <li>API responds <strong>202 Accepted</strong> immediately</li>
+          <li>Processor scales independently via queue depth</li>
+          <li>SQS provides backpressure — queue builds up if processor is slow</li>
+          <li>Auto Scaling consumers based on <code>ApproximateNumberOfMessages</code></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard purple">
+      <div class="cc-title">🏢 Amazon MQ</div>
+      <div class="cc-body">
+        Managed message broker for <strong>Apache ActiveMQ</strong> and <strong>RabbitMQ</strong>.
+        <ul>
+          <li>Supports open protocols: <strong>JMS, AMQP, STOMP, MQTT, OpenWire</strong></li>
+          <li>Use when migrating on-premises messaging with minimal code changes</li>
+          <li>Runs on dedicated broker instances (not serverless)</li>
+          <li>HA via Multi-AZ with failover</li>
+        </ul>
+        <strong>Choose SQS/SNS for new cloud-native apps.</strong><br>
+        <strong>Choose Amazon MQ for legacy protocol migration.</strong>
+      </div>
+    </div>
+
+    <div class="ccard blue">
+      <div class="cc-title">🔀 EventBridge vs SNS</div>
+      <div class="cc-body">
+        <strong>Use EventBridge when:</strong>
+        <ul>
+          <li>Complex event pattern matching (nested JSON, numeric ranges)</li>
+          <li>SaaS partner event sources (Datadog, Zendesk, Salesforce)</li>
+          <li>Event archiving and replay needed</li>
+          <li>Cross-account event routing</li>
+          <li>Cron/scheduled events</li>
+        </ul>
+        <strong>Use SNS when:</strong>
+        <ul>
+          <li>Simple fan-out to multiple subscribers</li>
+          <li>Mobile push / SMS notifications</li>
+          <li>High-throughput pub/sub at lower cost</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">⚡ SQS + Auto Scaling</div>
+      <div class="cc-body">
+        Scale EC2/ECS consumers based on queue depth:
+        <ul>
+          <li>Target Tracking: target N messages per instance</li>
+          <li>Step Scaling: scale aggressively at high queue depth</li>
+          <li>Scale-in: reduce when queue drains</li>
+        </ul>
+        <strong>Formula:</strong> desired instances = <code>ApproximateNumberOfMessages / target_per_instance</code>
+        <br><br>
+        Combined with <strong>SQS batch processing</strong> (batch size + batch window) to optimize Lambda or EC2 throughput per invocation.
+      </div>
+    </div>
+
+    <div class="ccard red">
+      <div class="cc-title">🆚 SQS vs Kinesis</div>
+      <div class="cc-body">
+        <strong>SQS:</strong>
+        <ul>
+          <li>Task queue — one consumer processes each message</li>
+          <li>Message deleted after successful consumption</li>
+          <li>No replay capability</li>
+          <li>Up to 14-day retention</li>
+          <li>Best for: job queues, task decoupling</li>
+        </ul>
+        <strong>Kinesis Data Streams:</strong>
+        <ul>
+          <li>Multiple consumers can read the same stream</li>
+          <li>Data retained 1–365 days, full replay</li>
+          <li>Ordered per shard</li>
+          <li>Best for: real-time analytics, event sourcing, audit logs</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- COMPARISON TABLES -->
+  <div class="section" id="compare">
+    <h2>⚖️ Comparison Tables</h2>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">SQS Standard vs FIFO vs Kinesis</p>
+    <div class="tbl-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Feature</th><th>SQS Standard</th><th>SQS FIFO</th><th>Kinesis Data Streams</th></tr></thead>
+        <tbody>
+          <tr><td>Delivery</td><td>At-least-once</td><td>Exactly-once</td><td>At-least-once</td></tr>
+          <tr><td>Ordering</td><td>Best-effort</td><td>Strict per group</td><td>Strict per shard</td></tr>
+          <tr><td>Throughput</td><td>Unlimited</td><td>300–30,000 TPS</td><td>1 MB/s per shard</td></tr>
+          <tr><td>Message replay</td><td><span class="cross">✗</span></td><td><span class="cross">✗</span></td><td><span class="tick">✓</span> 1–365 days</td></tr>
+          <tr><td>Multiple consumers</td><td><span class="cross">✗</span> One consumer</td><td><span class="cross">✗</span> One consumer</td><td><span class="tick">✓</span> Many</td></tr>
+          <tr><td>Retention</td><td>1 min – 14 days</td><td>1 min – 14 days</td><td>1 – 365 days</td></tr>
+          <tr><td>Best for</td><td>Task queues</td><td>Ordered transactions</td><td>Streaming analytics</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">SNS vs SQS vs EventBridge vs Amazon MQ</p>
+    <div class="tbl-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Feature</th><th>SNS</th><th>SQS</th><th>EventBridge</th><th>Amazon MQ</th></tr></thead>
+        <tbody>
+          <tr><td>Model</td><td>Push pub/sub</td><td>Pull queue</td><td>Event bus</td><td>Broker (AMQP/JMS)</td></tr>
+          <tr><td>Message persistence</td><td><span class="cross">✗</span></td><td><span class="tick">✓</span> 14 days</td><td><span class="partial">◑</span> Archive</td><td><span class="tick">✓</span></td></tr>
+          <tr><td>Multiple consumers</td><td><span class="tick">✓</span> All subscribers</td><td><span class="cross">✗</span> One consumer</td><td><span class="tick">✓</span> Rules → targets</td><td><span class="tick">✓</span></td></tr>
+          <tr><td>Ordering</td><td>FIFO option</td><td>FIFO option</td><td><span class="cross">✗</span></td><td><span class="tick">✓</span></td></tr>
+          <tr><td>SaaS integrations</td><td><span class="cross">✗</span></td><td><span class="cross">✗</span></td><td><span class="tick">✓</span> 200+ partners</td><td><span class="cross">✗</span></td></tr>
+          <tr><td>Serverless</td><td><span class="tick">✓</span></td><td><span class="tick">✓</span></td><td><span class="tick">✓</span></td><td><span class="cross">✗</span> Dedicated broker</td></tr>
+          <tr><td>Best for</td><td>Fan-out</td><td>Task decoupling</td><td>Complex routing</td><td>Legacy migration</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">SQS Key Limits Summary</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Parameter</th><th>Standard Queue</th><th>FIFO Queue</th></tr></thead>
+        <tbody>
+          <tr><td>Max message size</td><td>256 KB</td><td>256 KB</td></tr>
+          <tr><td>Retention period</td><td>1 min – 14 days</td><td>1 min – 14 days</td></tr>
+          <tr><td>Visibility timeout</td><td>0 – 12 hours</td><td>0 – 12 hours</td></tr>
+          <tr><td>Max receive / call</td><td>10 messages</td><td>10 messages</td></tr>
+          <tr><td>Delay range</td><td>0 – 900 s</td><td>0 – 900 s (per-message only)</td></tr>
+          <tr><td>Throughput</td><td>Unlimited</td><td>300 TPS / 30,000 (High Throughput)</td></tr>
+          <tr><td>In-flight max</td><td>120,000 messages</td><td>20,000 messages</td></tr>
+          <tr><td>Deduplication window</td><td>N/A</td><td>5 minutes</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- EXAM TIPS -->
+  <div class="section" id="tips">
+    <h2>🎓 Exam Tips</h2>
+    <div class="tips-grid">
+      <div class="tip">
+        <div class="tip-lbl">Ordering + No Duplicates</div>
+        <p><strong>Exactly-once processing with strict order → SQS FIFO.</strong> Standard queues cannot guarantee either. FIFO uses MessageDeduplicationId (explicit) or content-based dedup with a 5-minute window.</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">Visibility Timeout Rule</div>
+        <p><strong>SQS + Lambda: set visibility timeout ≥ 6× Lambda timeout.</strong> If the timeout expires before Lambda deletes the message, SQS re-queues it — causing duplicate processing. This is the most commonly tested SQS integration rule.</p>
+      </div>
+      <div class="tip green">
+        <div class="tip-lbl">Fan-Out Architecture</div>
+        <p><strong>One event → multiple independent processors = SNS → SQS fan-out.</strong> Never call multiple services synchronously from one Lambda. Use SNS to broadcast, SQS queues per subscriber for durability and retry.</p>
+      </div>
+      <div class="tip blue">
+        <div class="tip-lbl">Long Polling Default</div>
+        <p><strong>Always enable Long Polling</strong> (WaitTimeSeconds=20) to reduce empty API responses and costs. Short polling wastes calls when queues are empty. Can be set at queue level or per ReceiveMessage call.</p>
+      </div>
+      <div class="tip red">
+        <div class="tip-lbl">DLQ Same Type Rule</div>
+        <p><strong>DLQ must be the same type as the source queue.</strong> A Standard SQS queue can only use a Standard DLQ. A FIFO queue must use a FIFO DLQ. Mixing types is not supported and will fail at configuration time.</p>
+      </div>
+      <div class="tip purple">
+        <div class="tip-lbl">Amazon MQ Trigger</div>
+        <p><strong>Any question mentioning JMS, AMQP, STOMP, MQTT, ActiveMQ, or RabbitMQ = Amazon MQ.</strong> SQS/SNS use AWS-proprietary APIs. MQ is the only service that supports industry-standard messaging protocols for lift-and-shift migrations.</p>
+      </div>
+      <div class="tip">
+        <div class="tip-lbl">SNS Filter vs Multiple Topics</div>
+        <p><strong>Use SNS Message Filter Policies instead of creating multiple topics</strong> for different subscriber needs. Filters are attached per-subscription and evaluated against message attributes — one topic serves all consumers with selective delivery.</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">SQS vs Kinesis</div>
+        <p><strong>Replay needed = Kinesis. Task queue = SQS.</strong> SQS deletes messages after consumption (no replay). Kinesis retains data 1–365 days and allows multiple independent consumers to read the same records at their own pace.</p>
+      </div>
+      <div class="tip green">
+        <div class="tip-lbl">SNS FIFO Subscribers</div>
+        <p><strong>SNS FIFO can ONLY deliver to SQS FIFO queues.</strong> It cannot deliver to Lambda, HTTP endpoints, email, or SMS — unlike standard SNS topics. If you need ordered fan-out, you must use SQS FIFO queues as intermediaries.</p>
+      </div>
+      <div class="tip blue">
+        <div class="tip-lbl">Auto Scaling Trigger</div>
+        <p>Use <strong>ApproximateNumberOfMessagesVisible</strong> (not CPU or network) to scale consumers based on SQS queue depth. This directly measures backlog and enables proportional scaling: desired = queue_depth / target_messages_per_instance.</p>
+      </div>
+      <div class="tip red">
+        <div class="tip-lbl">Poison Messages</div>
+        <p>A message that always causes processing failure will reach <code>maxReceiveCount</code> and move to the DLQ. <strong>Without a DLQ, the message retries forever</strong>, blocking the queue or exhausting consumer capacity. Always configure a DLQ with a redrive policy.</p>
+      </div>
+      <div class="tip">
+        <div class="tip-lbl">EventBridge for Schedules</div>
+        <p><strong>Scheduled Lambda invocations → EventBridge Scheduler (or EventBridge Rule with cron).</strong> CloudWatch Events is the old name for EventBridge. Both support cron expressions and rate expressions for time-based triggers.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MNEMONICS -->
+  <div class="section" id="mnemonics">
+    <h2>🧠 Mnemonics</h2>
+    <div class="mnem-grid">
+      <div class="mnem">
+        <div class="mnem-word">FORD</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">F</span><span>FIFO = exactly-once + strict order</span></div>
+          <div class="mnem-row"><span class="mnem-letter">O</span><span>Order: FIFO → .fifo suffix required</span></div>
+          <div class="mnem-row"><span class="mnem-letter">R</span><span>Replay = Kinesis (not SQS)</span></div>
+          <div class="mnem-row"><span class="mnem-letter">D</span><span>DLQ = same type as source queue</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">SLAP</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">S</span><span>SNS = push to all subscribers</span></div>
+          <div class="mnem-row"><span class="mnem-letter">L</span><span>Long Polling = WaitTimeSeconds ≤ 20s</span></div>
+          <div class="mnem-row"><span class="mnem-letter">A</span><span>ActiveMQ/RabbitMQ = Amazon MQ</span></div>
+          <div class="mnem-row"><span class="mnem-letter">P</span><span>Poison message → DLQ (maxReceiveCount)</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">FVDS</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">F</span><span>Fan-out = SNS → multiple SQS queues</span></div>
+          <div class="mnem-row"><span class="mnem-letter">V</span><span>Visibility timeout ≥ 6× Lambda timeout</span></div>
+          <div class="mnem-row"><span class="mnem-letter">D</span><span>Dedup window = 5 minutes (FIFO)</span></div>
+          <div class="mnem-row"><span class="mnem-letter">S</span><span>SNS FIFO → SQS FIFO only</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">CASE</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">C</span><span>CloudWatch metric → ApproxMsgsVisible (scaling)</span></div>
+          <div class="mnem-row"><span class="mnem-letter">A</span><span>At-least-once = Standard queue</span></div>
+          <div class="mnem-row"><span class="mnem-letter">S</span><span>SQS pulls; SNS pushes</span></div>
+          <div class="mnem-row"><span class="mnem-letter">E</span><span>EventBridge = complex routing + SaaS + cron</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK REF -->
+  <div class="section" id="quickref">
+    <h2>⚡ Quick Reference Values</h2>
+    <div class="qr-grid">
+      <div class="qr"><div class="qr-val">256 KB</div><div class="qr-key">Max SQS &amp; SNS message size</div></div>
+      <div class="qr"><div class="qr-val">14 days</div><div class="qr-key">Max SQS message retention</div></div>
+      <div class="qr"><div class="qr-val">4 days</div><div class="qr-key">Default SQS message retention</div></div>
+      <div class="qr"><div class="qr-val">30 s</div><div class="qr-key">Default SQS visibility timeout</div></div>
+      <div class="qr"><div class="qr-val">0 – 12 h</div><div class="qr-key">Visibility timeout range</div></div>
+      <div class="qr"><div class="qr-val">20 s</div><div class="qr-key">Max Long Polling WaitTimeSeconds</div></div>
+      <div class="qr"><div class="qr-val">10</div><div class="qr-key">Max messages per ReceiveMessage call</div></div>
+      <div class="qr"><div class="qr-val">900 s</div><div class="qr-key">Max SQS Delay Queue period (15 min)</div></div>
+      <div class="qr"><div class="qr-val">5 min</div><div class="qr-key">FIFO deduplication window</div></div>
+      <div class="qr"><div class="qr-val">300 TPS</div><div class="qr-key">FIFO throughput (3,000 with batching)</div></div>
+      <div class="qr"><div class="qr-val">30,000 TPS</div><div class="qr-key">FIFO High Throughput Mode max</div></div>
+      <div class="qr"><div class="qr-val">≥ 6×</div><div class="qr-key">SQS visibility timeout vs Lambda timeout</div></div>
+      <div class="qr"><div class="qr-val">120,000</div><div class="qr-key">Max in-flight messages (Standard queue)</div></div>
+      <div class="qr"><div class="qr-val">20,000</div><div class="qr-key">Max in-flight messages (FIFO queue)</div></div>
+      <div class="qr"><div class="qr-val">100,015</div><div class="qr-key">SNS HTTP retry attempts max (23 days)</div></div>
+      <div class="qr"><div class="qr-val">.fifo</div><div class="qr-key">Required suffix for FIFO queue names</div></div>
+    </div>
+  </div>
+
+  <!-- TRIGGER WORDS -->
+  <div class="section" id="triggers">
+    <h2>🎯 Exam Trigger Words → Answer</h2>
+    <div class="trigger-grid">
+      <div class="tr-row"><span class="tr-kw">Strict order + no duplicates</span><span class="tr-ans">SQS FIFO queue with deduplication</span></div>
+      <div class="tr-row"><span class="tr-kw">Financial transactions in order</span><span class="tr-ans">SQS FIFO queue (exactly-once, ordered)</span></div>
+      <div class="tr-row"><span class="tr-kw">Poison message blocks queue</span><span class="tr-ans">DLQ with redrive policy (maxReceiveCount)</span></div>
+      <div class="tr-row"><span class="tr-kw">Message reappears / duplicates</span><span class="tr-ans">Visibility timeout too short → increase to ≥ 6× Lambda timeout</span></div>
+      <div class="tr-row"><span class="tr-kw">High API call costs / empty polls</span><span class="tr-ans">Enable Long Polling (WaitTimeSeconds=20)</span></div>
+      <div class="tr-row"><span class="tr-kw">Payload &gt; 256 KB in SQS</span><span class="tr-ans">SQS Extended Client Library (stores body in S3)</span></div>
+      <div class="tr-row"><span class="tr-kw">One event → multiple consumers</span><span class="tr-ans">SNS topic → multiple SQS queue subscriptions (fan-out)</span></div>
+      <div class="tr-row"><span class="tr-kw">Only some subscribers get events</span><span class="tr-ans">SNS Message Filter Policy per subscription</span></div>
+      <div class="tr-row"><span class="tr-kw">Ordered fan-out to multiple teams</span><span class="tr-ans">SNS FIFO topic → SQS FIFO queues</span></div>
+      <div class="tr-row"><span class="tr-kw">JMS / AMQP / ActiveMQ migration</span><span class="tr-ans">Amazon MQ (managed ActiveMQ/RabbitMQ)</span></div>
+      <div class="tr-row"><span class="tr-kw">Replay events / audit log</span><span class="tr-ans">Kinesis Data Streams (not SQS — SQS deletes after consume)</span></div>
+      <div class="tr-row"><span class="tr-kw">Decouple API from slow backend</span><span class="tr-ans">API → Lambda → SQS → consumer (202 Accepted immediately)</span></div>
+      <div class="tr-row"><span class="tr-kw">Scale consumers by queue depth</span><span class="tr-ans">Auto Scaling on ApproximateNumberOfMessagesVisible</span></div>
+      <div class="tr-row"><span class="tr-kw">Delay order processing 5 minutes</span><span class="tr-ans">SQS Delay Queue or per-message DelaySeconds</span></div>
+      <div class="tr-row"><span class="tr-kw">Complex event pattern matching</span><span class="tr-ans">Amazon EventBridge (not SNS)</span></div>
+      <div class="tr-row"><span class="tr-kw">SaaS events (Datadog, Salesforce)</span><span class="tr-ans">Amazon EventBridge Partner Event Bus</span></div>
+      <div class="tr-row"><span class="tr-kw">Scheduled Lambda / cron job</span><span class="tr-ans">EventBridge Scheduler (cron expression)</span></div>
+      <div class="tr-row"><span class="tr-kw">SNS → S3/Redshift analytics</span><span class="tr-ans">SNS → Kinesis Data Firehose subscription</span></div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:40px">
+    <a href="chapter11.html" style="display:inline-flex;align-items:center;gap:8px;background:#f59e0b;color:#000;padding:12px 28px;border-radius:10px;font-weight:700;font-size:0.95rem;text-decoration:none">📨 Take Mock Test — Chapter 11</a>
+    &nbsp;&nbsp;
+    <a href="index.html" style="display:inline-flex;align-items:center;gap:8px;background:#0f1923;color:#8ba4bf;border:1px solid #2a3850;padding:12px 28px;border-radius:10px;font-weight:700;font-size:0.95rem;text-decoration:none">← Back to Index</a>
+  </div>
+
+</div>
+</body>
+</html>

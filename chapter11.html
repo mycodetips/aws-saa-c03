@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 11: SQS, SNS &amp; Messaging — AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1b2a;color:#c9d8e8;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+.hdr{background:#0f1923;border-bottom:3px solid #f59e0b;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:50}
+.back-btn{background:#0d1b2a;border:1px solid #2a3850;color:#8ba4bf;padding:7px 14px;border-radius:8px;font-size:0.8rem;font-weight:600;text-decoration:none;white-space:nowrap}
+.back-btn:hover{color:#fff;border-color:#8ba4bf}
+.hinfo .cnum{font-size:0.68rem;color:#8ba4bf;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.hinfo h1{font-size:1.15rem;font-weight:800;color:#fff;margin-top:2px}
+.domain-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#f59e0b;font-size:0.68rem;font-weight:700;padding:2px 9px;border-radius:20px;margin-top:4px}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.timer-box{background:#0d1b2a;border:1px solid #2a3850;border-radius:8px;padding:6px 14px;text-align:center}
+.timer-lbl{font-size:0.6rem;color:#8ba4bf;text-transform:uppercase;letter-spacing:.1em}
+.timer-val{font-size:1.2rem;font-weight:800;color:#f59e0b;font-variant-numeric:tabular-nums}
+.timer-val.warn{color:#f59e0b}
+.timer-val.danger{color:#ef4444}
+.progress-wrap{display:flex;align-items:center;gap:8px;font-size:0.8rem;color:#8ba4bf}
+.progress-bar{width:120px;height:6px;background:#1e3044;border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:#f59e0b;border-radius:3px;transition:width .3s}
+.main{max-width:980px;margin:0 auto;padding:24px 16px 60px;display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:start}
+@media(max-width:700px){.main{grid-template-columns:1fr}}
+.qmap-card{background:#0f1923;border:1px solid #1e3044;border-radius:12px;padding:16px;position:sticky;top:90px}
+.qmap-title{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;margin-bottom:12px}
+#qmap{display:flex;flex-wrap:wrap;gap:6px}
+.qbtn{width:34px;height:34px;border-radius:6px;border:1px solid #2a3850;background:#0d1b2a;color:#8ba4bf;font-size:0.75rem;font-weight:700;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center}
+.qbtn.active{border-color:#f59e0b;color:#f59e0b;background:rgba(245,158,11,0.12)}
+.qbtn.answered{background:#f59e0b;border-color:#f59e0b;color:#000}
+.qbtn.flagged{background:#ef4444;border-color:#ef4444;color:#fff}
+.qmap-legend{margin-top:12px;display:flex;flex-direction:column;gap:5px}
+.leg-row{display:flex;align-items:center;gap:7px;font-size:0.72rem;color:#8ba4bf}
+.leg-dot{width:12px;height:12px;border-radius:3px}
+.q-panel{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:28px}
+.q-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:8px}
+.q-num{font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#f59e0b}
+.q-type-badge{font-size:0.68rem;font-weight:700;padding:3px 10px;border-radius:12px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);color:#fbbf24}
+.flag-btn{background:none;border:1px solid #2a3850;color:#8ba4bf;padding:5px 12px;border-radius:8px;font-size:0.75rem;cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .2s}
+.flag-btn:hover,.flag-btn.on{border-color:#ef4444;color:#ef4444;background:rgba(239,68,68,0.08)}
+.q-text{font-size:1rem;font-weight:600;color:#e2eaf2;line-height:1.65;margin-bottom:22px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:flex-start;gap:12px;padding:13px 16px;border-radius:10px;border:1.5px solid #1e3044;background:#0d1b2a;cursor:pointer;transition:all .2s;text-align:left;width:100%}
+.opt:hover:not(:disabled){border-color:#f59e0b;background:rgba(245,158,11,0.06)}
+.opt-letter{width:26px;height:26px;border-radius:50%;background:#1e3044;border:1px solid #2a3850;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:800;color:#8ba4bf;flex-shrink:0;transition:all .2s}
+.opt-text{font-size:0.9rem;color:#9ab4cc;line-height:1.55;flex:1}
+.opt.selected{border-color:#f59e0b;background:rgba(245,158,11,0.08)}
+.opt.selected .opt-letter{background:#f59e0b;border-color:#f59e0b;color:#000}
+.opt.selected .opt-text{color:#c9d8e8}
+.opt.correct{border-color:#10b981;background:rgba(16,185,129,0.08)}
+.opt.correct .opt-letter{background:#10b981;border-color:#10b981;color:#fff}
+.opt.correct .opt-text{color:#c9d8e8}
+.opt.wrong{border-color:#ef4444;background:rgba(239,68,68,0.08)}
+.opt.wrong .opt-letter{background:#ef4444;border-color:#ef4444;color:#fff}
+.opt.wrong .opt-text{color:#c9d8e8}
+.opt:disabled{cursor:default}
+.explanation{margin-top:18px;padding:14px 16px;background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.2);border-radius:10px;font-size:0.85rem;color:#9ab4cc;line-height:1.65;display:none}
+.explanation.show{display:block}
+.explanation strong{color:#fbbf24}
+.q-nav{display:flex;align-items:center;justify-content:space-between;margin-top:24px;flex-wrap:wrap;gap:10px}
+.nav-btn{padding:9px 20px;border-radius:9px;font-size:0.85rem;font-weight:700;cursor:pointer;transition:all .2s;border:1.5px solid #2a3850;background:#0d1b2a;color:#8ba4bf}
+.nav-btn:hover:not(:disabled){border-color:#f59e0b;color:#f59e0b}
+.nav-btn:disabled{opacity:.35;cursor:default}
+.submit-btn{padding:10px 26px;border-radius:9px;font-size:0.88rem;font-weight:800;cursor:pointer;background:#f59e0b;color:#000;border:none;transition:background .2s}
+.submit-btn:hover{background:#d97706}
+#results{display:none;max-width:760px;margin:0 auto;padding:32px 16px 60px}
+.res-card{background:#0f1923;border:1px solid #1e3044;border-radius:16px;padding:32px;text-align:center;margin-bottom:24px}
+.res-score{font-size:3.5rem;font-weight:900;color:#f59e0b;line-height:1}
+.res-sub{font-size:1rem;color:#8ba4bf;margin-top:8px}
+.res-grade{font-size:1.3rem;font-weight:800;margin-top:14px}
+.grade-pass{color:#10b981}
+.grade-fail{color:#ef4444}
+.stats-row{display:flex;gap:16px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.stat-box{background:#0d1b2a;border:1px solid #1e3044;border-radius:10px;padding:14px 20px;min-width:100px}
+.stat-val{font-size:1.4rem;font-weight:900}
+.stat-lbl{font-size:0.72rem;color:#8ba4bf;margin-top:3px}
+.correct-val{color:#10b981}
+.wrong-val{color:#ef4444}
+.skip-val{color:#8ba4bf}
+.review-list{display:flex;flex-direction:column;gap:14px;margin-bottom:24px}
+.rev-item{background:#0f1923;border:1px solid #1e3044;border-radius:12px;padding:18px}
+.rev-q{font-size:0.88rem;font-weight:600;color:#e2eaf2;margin-bottom:10px}
+.rev-ans{font-size:0.82rem;padding:6px 12px;border-radius:7px;margin-bottom:6px;display:flex;align-items:flex-start;gap:8px}
+.rev-correct{background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#34d399}
+.rev-wrong{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#f87171}
+.rev-exp{font-size:0.8rem;color:#8ba4bf;padding:8px 12px;background:#0d1b2a;border-radius:7px;line-height:1.6}
+.res-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.res-btn{padding:11px 24px;border-radius:10px;font-size:0.88rem;font-weight:700;cursor:pointer;transition:all .2s;text-decoration:none;display:inline-block}
+.res-btn-primary{background:#f59e0b;color:#000;border:none}
+.res-btn-primary:hover{background:#d97706}
+.res-btn-secondary{background:#0d1b2a;color:#8ba4bf;border:1.5px solid #2a3850}
+.res-btn-secondary:hover{border-color:#f59e0b;color:#f59e0b}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <a href="index.html" class="back-btn">← Index</a>
+  <div class="hinfo">
+    <div class="cnum">Chapter 11 of 20</div>
+    <h1>SQS, SNS &amp; Messaging</h1>
+    <span class="domain-badge">📨 Domain 3 — High-Performing Architectures (24%)</span>
+  </div>
+  <div class="hdr-right">
+    <div class="timer-box">
+      <div class="timer-lbl">Time Remaining</div>
+      <div class="timer-val" id="timer">30:00</div>
+    </div>
+    <div class="progress-wrap">
+      Progress: <span id="prog-done">0</span> / <span id="prog-total"></span>
+      <div class="progress-bar"><div class="progress-fill" id="prog-bar" style="width:0%"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="main" id="quiz-main">
+  <div class="qmap-card">
+    <div class="qmap-title">Question Navigator</div>
+    <div id="qmap"></div>
+    <div class="qmap-legend">
+      <div class="leg-row"><div class="leg-dot" style="background:#f59e0b"></div>Answered</div>
+      <div class="leg-row"><div class="leg-dot" style="background:#ef4444"></div>Flagged</div>
+      <div class="leg-row"><div class="leg-dot" style="background:#1e3044;border:1px solid #2a3850"></div>Remaining</div>
+    </div>
+  </div>
+
+  <div class="q-panel">
+    <div class="q-meta">
+      <span class="q-num" id="q-num">Question 1</span>
+      <span class="q-type-badge" id="q-type">Knowledge</span>
+      <button class="flag-btn" id="flag-btn" onclick="toggleFlag()">🚩 Flag</button>
+    </div>
+    <div class="q-text" id="q-text"></div>
+    <div class="opts" id="opts"></div>
+    <div class="explanation" id="explanation"></div>
+    <div class="q-nav">
+      <button class="nav-btn" id="prev-btn" onclick="navigate(-1)" disabled>← Previous</button>
+      <button class="submit-btn" onclick="submitQuiz()">Submit Test</button>
+      <button class="nav-btn" id="next-btn" onclick="navigate(1)">Next →</button>
+    </div>
+  </div>
+</div>
+
+<div id="results">
+  <div class="res-card">
+    <div class="res-score"><span id="res-score">0</span> / <span id="res-total"></span></div>
+    <div class="res-sub">Questions Correct</div>
+    <div class="res-grade" id="res-grade"></div>
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-val correct-val" id="st-correct">0</div><div class="stat-lbl">Correct</div></div>
+      <div class="stat-box"><div class="stat-val wrong-val" id="st-wrong">0</div><div class="stat-lbl">Incorrect</div></div>
+      <div class="stat-box"><div class="stat-val skip-val" id="st-skip">0</div><div class="stat-lbl">Skipped</div></div>
+    </div>
+  </div>
+  <div class="review-list" id="review-list"></div>
+  <div class="res-actions">
+    <button class="res-btn res-btn-primary" onclick="restartQuiz()">Retake Test</button>
+    <a href="index.html" class="res-btn res-btn-secondary">← Back to Index</a>
+  </div>
+</div>
+
+<script>
+const questions = [
+  // ── SQS Core ──
+  {type:"Knowledge",q:"What is the default visibility timeout for an Amazon SQS message?",
+   opts:["0 seconds","30 seconds","5 minutes","12 hours"],
+   ans:1,exp:"The default visibility timeout is 30 seconds (range: 0 – 12 hours). When a consumer receives a message, SQS hides it for this duration. If the consumer doesn't delete it before timeout expires, the message becomes visible again for re-processing."},
+
+  {type:"Knowledge",q:"What is the maximum message retention period for SQS?",
+   opts:["24 hours","4 days","14 days","30 days"],
+   ans:2,exp:"SQS retains messages for a minimum of 1 minute and a maximum of 14 days. The default retention period is 4 days. Messages not consumed within the retention period are automatically deleted."},
+
+  {type:"Knowledge",q:"What is the maximum size of an SQS message?",
+   opts:["64 KB","256 KB","1 MB","10 MB"],
+   ans:1,exp:"SQS supports messages up to 256 KB. For larger payloads, use the SQS Extended Client Library which stores the message body in S3 and sends a pointer in the SQS message. Alternatively, store large data in S3/DynamoDB and pass the reference."},
+
+  {type:"Knowledge",q:"What is the difference between SQS Standard and SQS FIFO queues?",
+   opts:["Standard is cheaper; FIFO supports larger messages","Standard: best-effort ordering, at-least-once delivery, unlimited throughput. FIFO: exactly-once processing, strict ordering, 300 TPS (3,000 with batching)","Standard supports dead-letter queues; FIFO does not","FIFO queues are only available in us-east-1"],
+   ans:1,exp:"Standard queues offer maximum throughput, best-effort ordering, and at-least-once delivery (duplicates possible). FIFO queues guarantee first-in-first-out ordering, exactly-once processing (deduplication), and support up to 300 API calls/sec (3,000 with batching). Use FIFO for financial transactions, order processing."},
+
+  {type:"Scenario",q:"A financial application must process payment transactions in the exact order they are received, with no duplicate processing. Which SQS queue type should be used?",
+   opts:["SQS Standard with message deduplication logic in the application","SQS FIFO queue with content-based deduplication","SQS Standard with visibility timeout set to 0","SQS Standard queue with a DLQ for duplicates"],
+   ans:1,exp:"SQS FIFO queues guarantee exactly-once processing and strict FIFO ordering within message groups. Content-based deduplication (hash of message body) or a MessageDeduplicationId prevents duplicates within a 5-minute window."},
+
+  {type:"Knowledge",q:"What is a Dead Letter Queue (DLQ) in SQS?",
+   opts:["A queue that automatically retries failed messages indefinitely","A separate queue to which SQS moves messages that fail processing after a configured maximum number of receive attempts (maxReceiveCount)","A queue that stores expired messages after retention period","A queue that holds messages rejected by Lambda functions"],
+   ans:1,exp:"A DLQ receives messages that exceed the maxReceiveCount threshold on the source queue's redrive policy. It isolates problematic messages for analysis without blocking processing of healthy messages. DLQs must be the same type as their source queue (Standard → Standard DLQ, FIFO → FIFO DLQ)."},
+
+  {type:"Knowledge",q:"What is SQS Long Polling?",
+   opts:["Extending the visibility timeout for long-running consumers","A receive request that waits up to 20 seconds for messages to arrive, reducing empty responses and API costs","Polling SQS from multiple regions simultaneously","Configuring SQS to push messages to consumers instead of pull"],
+   ans:1,exp:"Long Polling (WaitTimeSeconds up to 20s) makes ReceiveMessage wait until a message arrives or the timeout elapses. This reduces empty responses, lowers API call costs (fewer wasted polls), and decreases latency. Short polling (default) returns immediately even if queue is empty."},
+
+  {type:"Scenario",q:"A consumer application is polling SQS too frequently, causing high API costs and empty responses. What is the simplest fix?",
+   opts:["Switch from Standard to FIFO queue","Enable Long Polling by setting WaitTimeSeconds to 20 on ReceiveMessage calls","Increase the visibility timeout to 24 hours","Use SNS to push messages instead of polling"],
+   ans:1,exp:"Enabling Long Polling (WaitTimeSeconds=20) reduces the number of empty ReceiveMessage responses. Instead of returning immediately when the queue is empty, SQS waits up to 20 seconds for messages to arrive — reducing API calls and costs significantly."},
+
+  {type:"Knowledge",q:"What is the SQS message deduplication window for FIFO queues?",
+   opts:["1 minute","5 minutes","15 minutes","1 hour"],
+   ans:1,exp:"FIFO queues deduplicate messages within a 5-minute window. If a message with the same MessageDeduplicationId (explicit) or the same content hash (content-based deduplication) is sent within 5 minutes, SQS discards the duplicate. After 5 minutes, the same ID can be reused."},
+
+  {type:"Knowledge",q:"What is a Message Group ID in SQS FIFO queues?",
+   opts:["A tag applied to messages for CloudWatch metrics grouping","An identifier that groups related messages to be processed in order within that group while allowing parallelism across groups","A deduplication ID that prevents duplicate messages","A batch ID for grouping up to 10 messages in one API call"],
+   ans:1,exp:"MessageGroupId groups related messages. Messages with the same group ID are processed one at a time, in order. Different group IDs can be processed in parallel, enabling high throughput while maintaining per-group ordering. Example: one group per order_id or customer_id."},
+
+  {type:"Knowledge",q:"What happens to SQS messages when the visibility timeout expires before a consumer deletes them?",
+   opts:["The message is sent to the DLQ","The message is permanently deleted","The message becomes visible again in the queue and can be received by another consumer","The message is archived in S3"],
+   ans:2,exp:"If a consumer receives a message but doesn't delete it before the visibility timeout expires (e.g., consumer crashes), SQS makes the message visible again. Another consumer (or the same one if restarted) can then receive and reprocess it. This is the at-least-once delivery mechanism."},
+
+  // ── SNS Core ──
+  {type:"Knowledge",q:"What is the delivery model used by Amazon SNS?",
+   opts:["Pull (polling) — consumers poll the topic for messages","Push — SNS actively pushes messages to all subscribers when published","Store-and-forward — messages are queued until subscribers are available","Request-reply — SNS waits for subscriber confirmation before marking delivery"],
+   ans:1,exp:"SNS uses a push-based pub/sub model. When a message is published to a topic, SNS immediately pushes it to ALL subscribers. Subscribers can be: SQS queues, Lambda functions, HTTP/S endpoints, email, SMS, mobile push notifications, Kinesis Firehose."},
+
+  {type:"Knowledge",q:"What is the maximum message size for Amazon SNS?",
+   opts:["64 KB","256 KB","1 MB","10 MB"],
+   ans:1,exp:"SNS supports messages up to 256 KB. For larger payloads, use SNS + S3: store the payload in S3, publish the S3 reference to SNS. Subscribers then retrieve the full payload from S3."},
+
+  {type:"Knowledge",q:"What is SNS Message Filtering?",
+   opts:["Filtering messages by their encryption state","A subscription filter policy (JSON) that determines which SNS messages are delivered to a specific subscriber based on message attributes","Blocking specific IP addresses from publishing to a topic","Filtering duplicate messages before delivery"],
+   ans:1,exp:"SNS Message Filter Policies are JSON documents attached to subscriptions (not topics). Each subscriber only receives messages matching its filter policy based on message attributes. Without a filter, a subscriber receives ALL messages. This avoids multiple redundant topics."},
+
+  {type:"Scenario",q:"An e-commerce platform publishes order events to one SNS topic. The warehouse team needs only 'shipped' events; the billing team needs only 'completed' events; the analytics team needs all events. How should this be designed?",
+   opts:["Create three separate SNS topics, one per team","Use one SNS topic; apply filter policies to warehouse (status=shipped) and billing (status=completed) subscriptions; analytics subscription has no filter","Create three SQS queues and use S3 event notifications","Use EventBridge with three separate event buses"],
+   ans:1,exp:"SNS Message Filter Policies allow selective delivery from a single topic. Warehouse SQS subscription filters for status=shipped; Billing SQS filters for status=completed; Analytics SQS has no filter (receives all). This fan-out pattern with filtering avoids maintaining multiple topics."},
+
+  {type:"Knowledge",q:"What is the SNS Fan-Out pattern?",
+   opts:["Publishing the same message to multiple SNS topics simultaneously","Publishing a single message to one SNS topic that has multiple SQS queue subscribers, so all queues receive the message simultaneously","Using SNS to distribute messages across multiple AWS regions","Scaling SNS throughput by adding parallel publishers"],
+   ans:1,exp:"Fan-out: one SNS topic → multiple SQS queues (or Lambda functions). Each subscriber gets a copy of the message and processes it independently. This decouples producers from multiple consumers, enables parallel processing, and provides persistence via SQS. Classic pattern for microservices."},
+
+  {type:"Knowledge",q:"What is SNS FIFO?",
+   opts:["SNS that supports encryption of messages in a specific order","An SNS topic type that guarantees strict message ordering and exactly-once delivery; can only fan-out to SQS FIFO queues","An SNS feature that retries failed deliveries in order","SNS message deduplication using content-based hashing"],
+   ans:1,exp:"SNS FIFO topics guarantee strict ordering and deduplication (like SQS FIFO). They can ONLY deliver to SQS FIFO queues (not email, SMS, Lambda directly). Use for ordered fan-out: banking transactions, inventory updates that must be processed in order across multiple consumers."},
+
+  // ── SQS + SNS Patterns ──
+  {type:"Scenario",q:"A system processes images uploaded to S3. The processing Lambda function sometimes fails. Messages must not be lost and failed images must be retried up to 3 times before being moved to a DLQ for manual review. What is the best architecture?",
+   opts:["S3 → Lambda directly with Lambda DLQ","S3 → SNS → SQS (standard) → Lambda; configure DLQ on SQS with maxReceiveCount=3","S3 → EventBridge → Step Functions → Lambda","S3 → SQS FIFO → Lambda with filter policy"],
+   ans:1,exp:"S3 → SNS (for fan-out extensibility) → SQS (for durability, retry control) → Lambda. The SQS DLQ with maxReceiveCount=3 moves messages to DLQ after 3 failed Lambda invocations. SQS provides persistence (Lambda async invocation alone has a 2-retry limit with no per-message retry count)."},
+
+  {type:"Scenario",q:"A company needs to send an email notification AND write to an audit DynamoDB table whenever a new user registers. The registration Lambda should not wait for these operations. What pattern achieves this with minimal coupling?",
+   opts:["Registration Lambda calls email Lambda and DynamoDB synchronously before returning","Registration Lambda publishes to SNS topic; email Lambda and DynamoDB-writer Lambda subscribe separately","Registration Lambda writes to SQS FIFO; one consumer handles both email and DynamoDB","Registration Lambda calls Step Functions to orchestrate email and DynamoDB in parallel"],
+   ans:1,exp:"SNS fan-out decouples the registration Lambda from downstream operations. Publishing to SNS is a fast single call. Two Lambda subscribers (or SQS queues backed by Lambdas) process email and DynamoDB writes independently and in parallel. Adding new downstream actions requires zero changes to the registration service."},
+
+  // ── Amazon MQ / Kinesis context ──
+  {type:"Knowledge",q:"A company is migrating an on-premises application that uses Apache ActiveMQ with JMS. They want a managed AWS service with minimal code changes. Which service should they use?",
+   opts:["Amazon SQS with JMS SDK","Amazon SNS with HTTP subscriptions","Amazon MQ","Amazon Kinesis Data Streams"],
+   ans:2,exp:"Amazon MQ is a managed message broker for Apache ActiveMQ and RabbitMQ. It supports industry-standard protocols: JMS, AMQP, STOMP, MQTT, and OpenWire — enabling lift-and-shift of on-premises messaging applications with minimal code changes. SQS/SNS use AWS-proprietary APIs requiring code rewrites."},
+
+  {type:"Knowledge",q:"What is the key difference between Amazon SQS and Amazon Kinesis Data Streams for message processing?",
+   opts:["SQS supports ordering; Kinesis does not","Kinesis retains data for up to 1 year and allows multiple consumers to replay the same data stream; SQS messages are deleted after successful consumption and cannot be replayed","SQS is better for real-time analytics; Kinesis is for task queues","Kinesis only supports Lambda as a consumer; SQS supports any service"],
+   ans:1,exp:"Kinesis Data Streams retains data for 1–365 days and allows multiple independent consumers to read the same data (replay capability). SQS messages are deleted after a consumer successfully processes them — no replay. Kinesis is designed for streaming analytics with multiple readers; SQS is designed for task-queue decoupling with single consumers."},
+
+  {type:"Knowledge",q:"Which SQS feature allows you to delay the delivery of new messages to a queue for a specific duration?",
+   opts:["Visibility Timeout","Message Timer (per-message delay)","Delay Queue (queue-level delay)","Long Polling WaitTime"],
+   ans:2,exp:"A Delay Queue sets a default delivery delay for ALL new messages (0–900 seconds, default 0). Messages are invisible to consumers for the delay period. For per-message delay, use the DelaySeconds parameter on individual SendMessage calls (overrides queue default). Use case: schedule order processing after a review window."},
+
+  {type:"Knowledge",q:"What is the maximum number of messages that can be received in a single SQS ReceiveMessage call?",
+   opts:["1","10","100","1,000"],
+   ans:1,exp:"A single ReceiveMessage call can return up to 10 messages (MaxNumberOfMessages=1–10). To process more, call ReceiveMessage in a loop. For batch operations, SendMessageBatch and DeleteMessageBatch also support up to 10 messages per call."},
+
+  {type:"Scenario",q:"An SQS queue processes order events. Some orders fail validation and get retried repeatedly, consuming all consumer capacity. What is the best way to prevent poison messages from blocking the queue?",
+   opts:["Increase the visibility timeout to 12 hours","Set a redrive policy with maxReceiveCount=5 to move poison messages to a DLQ after 5 failures","Delete the messages manually via the console","Switch to FIFO queue which prevents duplicate processing"],
+   ans:1,exp:"A redrive policy with maxReceiveCount moves messages to a DLQ after N failed processing attempts. This isolates poison messages from the main queue, allowing healthy messages to continue processing. The DLQ holds failed messages for analysis and optional reprocessing via the DLQ redrive feature."},
+
+  {type:"Knowledge",q:"What is the SQS Extended Client Library used for?",
+   opts:["Extending SQS message retention beyond 14 days","Sending SQS messages larger than 256 KB by storing the payload in S3 and placing a reference in the SQS message","Adding encryption to SQS messages beyond server-side encryption","Enabling cross-region SQS queue replication"],
+   ans:1,exp:"The SQS Extended Client Library (Java) handles messages larger than 256 KB by automatically: 1) Uploading the payload to S3, 2) Storing the S3 reference in the SQS message, 3) Downloading from S3 on receive. Useful for large event payloads, video metadata, bulk records."},
+
+  {type:"Knowledge",q:"Which SNS subscription type is used for fan-out to a Kinesis Data Firehose delivery stream?",
+   opts:["SQS","Lambda","Kinesis Data Firehose (direct subscription)","HTTP/S with Firehose endpoint"],
+   ans:2,exp:"SNS supports Kinesis Data Firehose as a direct subscription target. This enables the SNS → Kinesis Firehose → S3/Redshift/Elasticsearch fan-out pattern for analytics without a Lambda intermediary. SNS supports: SQS, Lambda, HTTP/S, Email, SMS, Mobile Push, Kinesis Firehose."},
+
+  {type:"Knowledge",q:"What does SNS Message Delivery Retry mean for HTTP/HTTPS endpoints?",
+   opts:["SNS retries delivery once after 1 minute","SNS implements an exponential backoff retry policy, retrying failed HTTP deliveries up to 100,015 times over 23 days","HTTP/HTTPS subscribers must poll SNS for retries","Retries only apply to SQS and Lambda subscribers, not HTTP"],
+   ans:1,exp:"For HTTP/HTTPS subscribers, SNS retries with backoff: immediate (3 retries) → 20-second delay (2 retries) → exponential backoff (10 retries) → 20-second spacing (100,000 retries). Total: up to ~100,015 attempts over 23 days. For SQS and Lambda subscribers, retries are handled by those services."},
+
+  // ── EventBridge ──
+  {type:"Knowledge",q:"What is the key difference between Amazon SNS and Amazon EventBridge for routing events?",
+   opts:["SNS supports more AWS service integrations than EventBridge","EventBridge supports complex event pattern matching, schema registry, third-party SaaS event sources, and event archiving/replay; SNS is simpler push-based pub/sub with basic filter policies","SNS can route to more target services than EventBridge","EventBridge only works with AWS services; SNS works with external applications"],
+   ans:1,exp:"EventBridge offers advanced routing: complex JSON pattern matching, content-based routing, schema registry, event archiving and replay, cross-account buses, and 200+ SaaS partner integrations (Datadog, Salesforce, etc.). SNS is simpler and cheaper for straightforward fan-out with basic attribute filtering. Choose EventBridge for complex event-driven architectures."},
+
+  {type:"Scenario",q:"A company wants to automatically trigger a Lambda function every weekday at 8:00 AM UTC to generate a daily report. Which service should be used?",
+   opts:["SQS with a delay of 24 hours","Amazon EventBridge Scheduler with a cron expression","SNS with a scheduled publication rule","CloudWatch Metrics with a threshold alarm"],
+   ans:1,exp:"EventBridge Scheduler (or EventBridge Rules with cron expressions) triggers targets on a schedule. Cron: cron(0 8 ? * MON-FRI *). Targets include Lambda, Step Functions, SQS, SNS, and 200+ AWS services. This is the standard AWS pattern for scheduled serverless jobs."},
+
+  // ── Cross-service integration ──
+  {type:"Scenario",q:"An application writes 10,000 messages/second to SQS. A Lambda function processes them. Lambda is scaling but some messages are taking too long, causing the queue depth to grow. What is the most effective solution?",
+   opts:["Switch to SNS to use push instead of pull","Increase Lambda memory to process faster and reduce duration","Increase the SQS batch size for Lambda event source mapping to process more messages per invocation","Add a DLQ to handle overflow messages"],
+   ans:2,exp:"Increasing the batch size (up to 10,000 for SQS standard) means each Lambda invocation processes more messages in one execution, increasing effective throughput. Combined with larger batch windows (BatchingWindow up to 300s) for accumulating messages, this reduces per-message overhead. For Lambda ESM, concurrency scales with active message batches."},
+
+  {type:"Knowledge",q:"Which feature of SQS FIFO queues ensures that the same message is not processed more than once?",
+   opts:["Message Group ID","Visibility Timeout","MessageDeduplicationId with a 5-minute deduplication window","Content encryption with KMS"],
+   ans:2,exp:"SQS FIFO deduplication uses MessageDeduplicationId (explicit, set by sender) or content-based deduplication (SHA-256 hash of message body, enabled on queue). If a message with the same deduplication ID is sent within 5 minutes, SQS accepts it but does not deliver the duplicate. This ensures exactly-once processing."},
+
+  {type:"Scenario",q:"A serverless application needs to decouple a web API from a slow backend processor. The API should respond immediately while the backend processes asynchronously. Processed results must be stored. Which design is correct?",
+   opts:["API Gateway → Lambda → direct synchronous call to processor Lambda","API Gateway → Lambda → SQS → processor Lambda → DynamoDB","API Gateway → S3 upload → processor Lambda → SNS notification","API Gateway → SNS → email notification → manual processing"],
+   ans:1,exp:"API Gateway → Lambda (enqueues job, returns 202 Accepted) → SQS → processor Lambda (async, event source mapping) → DynamoDB. SQS decouples the API from the processor: the API responds immediately without waiting for processing. SQS provides durability, retry on failure, and backpressure control via queue depth."},
+
+  {type:"Knowledge",q:"What is the purpose of the SQS ApproximateNumberOfMessages CloudWatch metric?",
+   opts:["Counting messages currently invisible (being processed)","Estimating the number of messages available for retrieval from the queue — used for Auto Scaling triggers","Measuring the average time messages spend in the queue","Tracking the number of DLQ messages"],
+   ans:1,exp:"ApproximateNumberOfMessages reports the approximate count of messages available in the queue (not in-flight). This metric is commonly used to trigger Auto Scaling: scale out EC2/ECS consumers when queue depth rises, scale in when depth falls. Combine with ApproximateNumberOfMessagesNotVisible for total in-flight messages."},
+
+  {type:"Knowledge",q:"What is a FIFO queue's maximum throughput with high throughput mode enabled?",
+   opts:["300 TPS","3,000 TPS","30,000 TPS","Unlimited"],
+   ans:2,exp:"Standard FIFO: 300 API calls/sec (3,000 with batching). With High Throughput Mode enabled: up to 30,000 messages/sec for publishes and 30,000 messages/sec for receives. High Throughput Mode relaxes per-message-group ordering guarantees to achieve higher throughput."},
+];
+
+// ── State ──
+let current=0,answers=new Array(questions.length).fill(null),flags=new Array(questions.length).fill(false),revealed=new Array(questions.length).fill(false),timerSec=30*60,timerInterval;
+
+window.onload=()=>{
+  document.getElementById('prog-total').textContent=questions.length;
+  document.getElementById('res-total').textContent=questions.length;
+  buildMap();renderQ(0);startTimer();
+};
+
+function startTimer(){
+  timerInterval=setInterval(()=>{
+    timerSec--;
+    const m=Math.floor(timerSec/60).toString().padStart(2,'0'),s=(timerSec%60).toString().padStart(2,'0');
+    const el=document.getElementById('timer');
+    el.textContent=`${m}:${s}`;
+    el.className='timer-val'+(timerSec<300?' danger':timerSec<600?' warn':'');
+    if(timerSec<=0){clearInterval(timerInterval);submitQuiz();}
+  },1000);
+}
+
+function buildMap(){
+  const map=document.getElementById('qmap');map.innerHTML='';
+  questions.forEach((_,i)=>{
+    const b=document.createElement('button');
+    b.className='qbtn'+(i===current?' active':'');
+    b.textContent=i+1;
+    if(flags[i])b.classList.add('flagged');
+    else if(answers[i]!==null)b.classList.add('answered');
+    b.onclick=()=>{current=i;renderQ(i);};
+    map.appendChild(b);
+  });
+}
+
+function renderQ(i){
+  const q=questions[i];
+  document.getElementById('q-num').textContent=`Question ${i+1} of ${questions.length}`;
+  document.getElementById('q-type').textContent=q.type;
+  document.getElementById('q-text').textContent=q.q;
+  const fb=document.getElementById('flag-btn');
+  fb.className='flag-btn'+(flags[i]?' on':'');
+  fb.textContent=flags[i]?'🚩 Flagged':'🚩 Flag';
+  const opts=document.getElementById('opts');opts.innerHTML='';
+  const L=['A','B','C','D'];
+  q.opts.forEach((opt,j)=>{
+    const btn=document.createElement('button');btn.className='opt';
+    if(revealed[i]){
+      btn.disabled=true;
+      if(j===q.ans)btn.classList.add('correct');
+      else if(j===answers[i])btn.classList.add('wrong');
+    } else if(answers[i]===j)btn.classList.add('selected');
+    btn.innerHTML=`<span class="opt-letter">${L[j]}</span><span class="opt-text">${opt}</span>`;
+    btn.onclick=()=>selectOpt(i,j);
+    opts.appendChild(btn);
+  });
+  const exp=document.getElementById('explanation');
+  exp.innerHTML=`<strong>Explanation:</strong> ${q.exp}`;
+  exp.className='explanation'+(revealed[i]?' show':'');
+  document.getElementById('prev-btn').disabled=(i===0);
+  document.getElementById('next-btn').disabled=(i===questions.length-1);
+  updateProgress();buildMap();
+}
+
+function selectOpt(qi,oi){if(revealed[qi])return;answers[qi]=oi;revealed[qi]=true;buildMap();renderQ(qi);}
+function toggleFlag(){flags[current]=!flags[current];buildMap();renderQ(current);}
+function navigate(dir){const n=current+dir;if(n>=0&&n<questions.length){current=n;renderQ(n);}}
+
+function updateProgress(){
+  const done=answers.filter(a=>a!==null).length;
+  document.getElementById('prog-done').textContent=done;
+  document.getElementById('prog-bar').style.width=(done/questions.length*100)+'%';
+}
+
+function submitQuiz(){
+  clearInterval(timerInterval);
+  document.getElementById('quiz-main').style.display='none';
+  const res=document.getElementById('results');res.style.display='block';
+  let correct=0,wrong=0,skip=0;
+  questions.forEach((q,i)=>{
+    if(answers[i]===null)skip++;
+    else if(answers[i]===q.ans)correct++;
+    else wrong++;
+  });
+  const pct=Math.round(correct/questions.length*100);
+  document.getElementById('res-score').textContent=correct;
+  document.getElementById('st-correct').textContent=correct;
+  document.getElementById('st-wrong').textContent=wrong;
+  document.getElementById('st-skip').textContent=skip;
+  const grade=document.getElementById('res-grade');
+  if(pct>=72){grade.textContent=`${pct}% — PASS ✓`;grade.className='res-grade grade-pass';}
+  else{grade.textContent=`${pct}% — Needs Review`;grade.className='res-grade grade-fail';}
+  const rl=document.getElementById('review-list');rl.innerHTML='';
+  questions.forEach((q,i)=>{
+    const div=document.createElement('div');div.className='rev-item';
+    const ua=answers[i],isOk=ua===q.ans;
+    const L=['A','B','C','D'];
+    div.innerHTML=`<div class="rev-q">${i+1}. ${q.q}</div>
+      <div class="rev-ans ${isOk?'rev-correct':'rev-wrong'}">${isOk?'✓':'✗'} Your answer: ${ua!==null?L[ua]+'. '+q.opts[ua]:'Skipped'}</div>
+      ${!isOk?`<div class="rev-ans rev-correct">✓ Correct: ${L[q.ans]}. ${q.opts[q.ans]}</div>`:''}
+      <div class="rev-exp">${q.exp}</div>`;
+    rl.appendChild(div);
+  });
+  window.scrollTo(0,0);
+}
+
+function restartQuiz(){
+  answers=new Array(questions.length).fill(null);
+  flags=new Array(questions.length).fill(false);
+  revealed=new Array(questions.length).fill(false);
+  current=0;timerSec=30*60;
+  document.getElementById('results').style.display='none';
+  document.getElementById('quiz-main').style.display='grid';
+  buildMap();renderQ(0);startTimer();
+}
+</script>
+</body>
+</html>

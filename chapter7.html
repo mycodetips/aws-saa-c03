@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 07 — Elastic Load Balancing | AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1b2a;color:#c9d8e8;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+a{color:inherit;text-decoration:none}
+.hdr{background:#0f1923;border-bottom:3px solid #3b82f6;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.hdr-left{display:flex;align-items:center;gap:16px}
+.hdr-info .cnum{font-size:0.7rem;color:#8ba4bf;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.hdr-info h1{font-size:1.3rem;font-weight:800;color:#fff;margin-top:2px}
+.hdr-info .domain{display:inline-flex;align-items:center;gap:6px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.4);color:#3b82f6;font-size:0.72rem;font-weight:700;padding:2px 10px;border-radius:20px;margin-top:5px}
+.back-btn{background:#0d1b2a;border:1px solid #2a3850;color:#8ba4bf;padding:8px 14px;border-radius:8px;font-size:0.82rem;font-weight:600;white-space:nowrap;transition:all .2s}
+.back-btn:hover{color:#fff;border-color:#8ba4bf}
+.hdr-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.timer-box{background:#0d1b2a;border:1px solid #2a3850;border-radius:8px;padding:7px 16px;display:flex;flex-direction:column;align-items:center}
+.timer-lbl{font-size:0.6rem;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf}
+#timer{font-size:1.1rem;font-weight:800;color:#3b82f6;font-variant-numeric:tabular-nums}
+#timer.warn{color:#f59e0b}
+#timer.crit{color:#ef4444}
+.prog-box{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.prog-lbl{font-size:0.7rem;color:#8ba4bf}
+.prog-bar{width:140px;height:6px;background:#1e3044;border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;background:#3b82f6;border-radius:3px;transition:width .4s}
+.main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+.qmap-wrap{background:#0f1923;border:1px solid #1e3044;border-radius:12px;padding:18px 20px;margin-bottom:28px}
+.qmap-title{font-size:0.7rem;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;font-weight:700;margin-bottom:12px}
+#qmap{display:flex;flex-wrap:wrap;gap:6px}
+.qmap-btn{width:34px;height:34px;border-radius:7px;border:1.5px solid #2a3850;background:#0d1b2a;color:#8ba4bf;font-size:0.78rem;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center}
+.qmap-btn.answered{background:rgba(59,130,246,0.15);border-color:#3b82f6;color:#3b82f6}
+.qmap-btn.flagged{background:rgba(245,158,11,0.15);border-color:#f59e0b;color:#f59e0b}
+.qmap-btn.active{background:#3b82f6;border-color:#3b82f6;color:#fff}
+.qmap-legend{display:flex;gap:16px;margin-top:12px;flex-wrap:wrap}
+.ql-item{display:flex;align-items:center;gap:6px;font-size:0.72rem;color:#8ba4bf}
+.ql-dot{width:10px;height:10px;border-radius:3px}
+.ql-dot.ans{background:rgba(59,130,246,0.5);border:1px solid #3b82f6}
+.ql-dot.flag{background:rgba(245,158,11,0.5);border:1px solid #f59e0b}
+.ql-dot.rem{background:#0d1b2a;border:1px solid #2a3850}
+.qcard{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:28px 30px;margin-bottom:20px;border-top:3px solid #3b82f6;display:none}
+.qcard.active{display:block}
+.qhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.qnum{font-size:0.72rem;font-weight:700;color:#3b82f6;text-transform:uppercase;letter-spacing:.1em}
+.qhead-right{display:flex;align-items:center;gap:10px}
+.qbadge{font-size:0.68rem;padding:3px 10px;border-radius:12px;font-weight:600}
+.scenario{background:rgba(59,130,246,0.15);color:#3b82f6;border:1px solid rgba(59,130,246,0.3)}
+.knowledge{background:rgba(16,185,129,0.15);color:#10b981;border:1px solid rgba(16,185,129,0.3)}
+.flag-btn{background:none;border:1.5px solid #2a3850;color:#8ba4bf;padding:4px 10px;border-radius:7px;font-size:0.75rem;cursor:pointer;transition:all .2s}
+.flag-btn.flagged{border-color:#f59e0b;color:#f59e0b;background:rgba(245,158,11,0.1)}
+.qtext{font-size:1rem;font-weight:600;color:#e2eaf3;line-height:1.7;margin-bottom:22px}
+.opts{list-style:none;display:flex;flex-direction:column;gap:9px}
+.opt{padding:13px 16px;border-radius:10px;border:2px solid #1e3044;background:#0d1b2a;display:flex;align-items:flex-start;gap:12px;cursor:pointer;transition:all .2s}
+.opt:hover{border-color:#3b82f6;background:rgba(59,130,246,0.05)}
+.opt.selected{border-color:#3b82f6;background:rgba(59,130,246,0.1)}
+.opt.correct{border-color:#22c55e;background:rgba(34,197,94,0.08);cursor:default}
+.opt.wrong{border-color:#ef4444;background:rgba(239,68,68,0.06);cursor:default;opacity:.7}
+.opt.revealed:not(.correct):not(.wrong){cursor:default}
+.ol{font-weight:800;font-size:0.82rem;min-width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:50%;flex-shrink:0;margin-top:1px;background:#1e3044;color:#8ba4bf;transition:all .2s}
+.opt.selected .ol{background:#3b82f6;color:#fff}
+.opt.correct .ol{background:#22c55e;color:#fff}
+.opt.wrong .ol{background:#ef4444;color:#fff}
+.ot{flex:1;font-size:0.92rem;line-height:1.55;color:#9ab4cc}
+.opt.correct .ot{color:#86efac;font-weight:500}
+.opt.wrong .ot{color:#fca5a5}
+.ctag{background:#22c55e;color:#fff;padding:2px 8px;border-radius:10px;font-size:0.68rem;font-weight:700;white-space:nowrap;margin-left:auto;flex-shrink:0}
+.exp{margin-top:18px;padding:14px 18px;background:rgba(59,130,246,0.07);border-left:4px solid #3b82f6;border-radius:0 8px 8px 0;display:none}
+.exp.show{display:block}
+.explbl{font-size:0.7rem;font-weight:700;color:#60a5fa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.exp p{font-size:0.88rem;color:#93c5fd;line-height:1.65}
+.submit-btn{width:100%;padding:14px;background:#3b82f6;color:#fff;border:none;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;margin-top:8px;transition:background .2s}
+.submit-btn:hover{background:#2563eb}
+.submit-btn:disabled{background:#1e3044;color:#4b6280;cursor:not-allowed}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:22px;gap:12px;flex-wrap:wrap}
+.nav-btn{background:#0d1b2a;border:1.5px solid #2a3850;color:#8ba4bf;padding:10px 22px;border-radius:9px;font-size:0.88rem;font-weight:600;cursor:pointer;transition:all .2s}
+.nav-btn:hover:not(:disabled){border-color:#3b82f6;color:#3b82f6}
+.nav-btn:disabled{opacity:.35;cursor:not-allowed}
+.nav-info{font-size:0.82rem;color:#8ba4bf}
+#results{display:none;background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:36px;text-align:center}
+.res-score{font-size:3.5rem;font-weight:900;margin:12px 0 4px}
+.res-score.pass{color:#10b981}
+.res-score.fail{color:#ef4444}
+.res-label{font-size:1rem;color:#8ba4bf;margin-bottom:24px}
+.res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin:24px 0}
+.res-stat{background:#0d1b2a;border:1px solid #1e3044;border-radius:10px;padding:16px;text-align:center}
+.res-stat .rv{font-size:1.6rem;font-weight:800;color:#fff}
+.res-stat .rl{font-size:0.72rem;color:#8ba4bf;text-transform:uppercase;letter-spacing:.08em;margin-top:4px}
+.res-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+.rbtn{padding:11px 24px;border-radius:9px;font-size:0.9rem;font-weight:700;cursor:pointer;border:none;transition:all .2s}
+.rbtn.primary{background:#3b82f6;color:#fff}
+.rbtn.primary:hover{background:#2563eb}
+.rbtn.secondary{background:#0d1b2a;color:#8ba4bf;border:1.5px solid #2a3850}
+.rbtn.secondary:hover{border-color:#8ba4bf;color:#fff}
+.filter-btns{display:flex;gap:8px;justify-content:center;margin:16px 0;flex-wrap:wrap}
+.fbtn{padding:7px 16px;border-radius:7px;font-size:0.8rem;font-weight:600;cursor:pointer;border:1.5px solid #2a3850;background:#0d1b2a;color:#8ba4bf;transition:all .2s}
+.fbtn.active{background:#3b82f6;border-color:#3b82f6;color:#fff}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <a href="index.html" class="back-btn">← Index</a>
+    <div class="hdr-info">
+      <div class="cnum">Chapter 07 of 20</div>
+      <h1>Elastic Load Balancing (ELB)</h1>
+      <span class="domain">⚖️ Domain 2 — Resilient Architectures (26%)</span>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="timer-box">
+      <span class="timer-lbl">Time Remaining</span>
+      <span id="timer">30:00</span>
+    </div>
+    <div class="prog-box">
+      <span class="prog-lbl">Progress: <span id="prog-text">0 / 28</span></span>
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="qmap-wrap">
+    <div class="qmap-title">Question Navigator</div>
+    <div id="qmap"></div>
+    <div class="qmap-legend">
+      <div class="ql-item"><div class="ql-dot ans"></div>Answered</div>
+      <div class="ql-item"><div class="ql-dot flag"></div>Flagged</div>
+      <div class="ql-item"><div class="ql-dot rem"></div>Remaining</div>
+    </div>
+  </div>
+  <div id="quiz-area"></div>
+  <div id="results"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    type:'knowledge',
+    q:'Which AWS Elastic Load Balancer type operates at OSI Layer 7 and supports content-based routing (path-based and host-based)?',
+    opts:[
+      'Network Load Balancer (NLB) — operates at Layer 4 (TCP/UDP).',
+      'Application Load Balancer (ALB) — operates at Layer 7 (HTTP/HTTPS) with content-based routing.',
+      'Gateway Load Balancer (GWLB) — operates at Layer 3 for network appliances.',
+      'Classic Load Balancer (CLB) — legacy, supports both Layer 4 and 7 but no content routing.'
+    ],
+    ans:1,
+    exp:'ALB (Application Load Balancer) operates at Layer 7 (HTTP/HTTPS/HTTP2/WebSocket). It supports: path-based routing (/api/* → target group A), host-based routing (api.example.com → target group B), HTTP header/method-based routing, and query string routing. NLB operates at Layer 4 (TCP/UDP/TLS) for ultra-high performance. GWLB operates at Layer 3 for routing traffic through third-party virtual network appliances like firewalls and IDS/IPS.'
+  },
+  {
+    type:'scenario',
+    q:'A company runs a microservices application where /api/* requests should go to the API service and /static/* requests should go to the CDN origin service — all on the same domain. Which ELB type and feature handles this BEST?',
+    opts:[
+      'NLB with TCP listener rules routing by port number.',
+      'ALB with path-based routing rules directing /api/* and /static/* to different target groups.',
+      'GWLB with route table entries for each microservice path.',
+      'CLB with sticky sessions enabled for each service path.'
+    ],
+    ans:1,
+    exp:'ALB path-based routing lets you define listener rules that match the URL path and forward to different target groups. Rule priority matters — more specific rules should be placed before generic ones. This is ideal for microservices: one ALB can route to dozens of services based on path, host header, HTTP method, query string, or custom headers. No separate load balancer per service needed.'
+  },
+  {
+    type:'knowledge',
+    q:'Which ELB type provides the HIGHEST performance with support for millions of requests per second, ultra-low latency, and a static IP address per Availability Zone?',
+    opts:[
+      'Application Load Balancer — optimized for HTTP/HTTPS at high scale.',
+      'Classic Load Balancer — legacy, highest throughput for TCP.',
+      'Network Load Balancer — Layer 4, millions of RPS, static IP per AZ, ultra-low latency.',
+      'Gateway Load Balancer — designed for firewall throughput, not general traffic.'
+    ],
+    ans:2,
+    exp:'NLB (Network Load Balancer) operates at Layer 4 (TCP/UDP/TLS). Key features: (1) Handles millions of requests per second. (2) Ultra-low latency (~100ms vs ~400ms for ALB). (3) Static IP address per AZ — ideal for whitelisting. (4) Elastic IPs supported. (5) Preserves source IP address to targets. (6) Supports TLS termination. NLB is ideal for gaming, financial trading, IoT, and any app requiring static IPs or extreme throughput.'
+  },
+  {
+    type:'scenario',
+    q:'A financial services company needs to deploy a third-party firewall appliance in AWS to inspect all inbound and outbound traffic to their VPC. Which ELB type is designed for this use case?',
+    opts:[
+      'ALB — configure WAF rules to pass traffic through the firewall.',
+      'NLB — configure TCP passthrough to the firewall appliance.',
+      'Gateway Load Balancer (GWLB) — transparently routes traffic through virtual network appliances.',
+      'CLB — classic pass-through mode routes traffic to any target.'
+    ],
+    ans:2,
+    exp:'GWLB (Gateway Load Balancer) operates at Layer 3 and uses the GENEVE protocol (port 6081). It is specifically designed to deploy, scale, and manage third-party virtual network appliances (firewalls, IDS/IPS, deep packet inspection). GWLB acts as a transparent bump-in-the-wire — traffic is sent to appliances, inspected, then returned to GWLB, which forwards to the destination. Combined with Gateway Load Balancer Endpoints in a VPC, all traffic can be inspected before reaching its target.'
+  },
+  {
+    type:'knowledge',
+    q:'What is the purpose of an ELB Target Group?',
+    opts:[
+      'A Target Group is a security group applied to all ELB targets for inbound traffic rules.',
+      'A Target Group is a logical grouping of targets (EC2, Lambda, IPs, containers) that the load balancer routes requests to.',
+      'A Target Group defines the SSL certificate associated with a listener.',
+      'A Target Group is an auto scaling policy that determines when to add targets.'
+    ],
+    ans:1,
+    exp:'A Target Group is a logical grouping of registered targets (EC2 instances, ECS containers, Lambda functions, or IP addresses). Each target group has: health check settings, load balancing algorithm (round-robin, least outstanding requests), stickiness settings, and deregistration delay. ALB and NLB route traffic to target groups; one listener rule can forward to one or more target groups (weighted routing). A single target can be in multiple target groups.'
+  },
+  {
+    type:'scenario',
+    q:'Users are complaining that they are losing their shopping cart session data when requests are routed to different EC2 instances behind an ALB. The application stores session data in memory on each instance. What is the QUICKEST fix without changing the application?',
+    opts:[
+      'Enable ALB Sticky Sessions (Session Affinity) to bind a user to a specific target.',
+      'Deploy ElastiCache for Redis and store sessions centrally.',
+      'Add more EC2 instances to the target group to reduce the chance of switching.',
+      'Enable cross-zone load balancing to keep users on the same AZ.'
+    ],
+    ans:0,
+    exp:'Sticky Sessions (Session Affinity) uses a cookie (AWSALB for ALB, AWSELB for CLB) to bind a client to a specific target for the duration of the session. For ALB, the stickiness duration can be set from 1 second to 7 days. This is the quickest fix without changing application code. However, the better long-term solution is to store sessions in a shared cache (ElastiCache) or database (DynamoDB) to maintain stickiness even if the target fails. Stickiness can cause uneven load distribution.'
+  },
+  {
+    type:'knowledge',
+    q:'What does "Cross-Zone Load Balancing" do in ELB?',
+    opts:[
+      'Routes traffic between VPCs in different regions.',
+      'Distributes incoming requests evenly across all registered targets in all enabled Availability Zones, regardless of which AZ received the request.',
+      'Replicates target groups across AZs for redundancy.',
+      'Allows targets in different AWS accounts to be added to the same target group.'
+    ],
+    ans:1,
+    exp:'Without cross-zone load balancing: each load balancer node distributes traffic only to targets in its own AZ. If AZ-A has 2 targets and AZ-B has 8 targets, AZ-A targets each get 25% of traffic while AZ-B targets each get 6.25%. With cross-zone load balancing: traffic is distributed evenly across ALL targets regardless of AZ, so each of the 10 targets gets 10%. ALB: always on, no charge. NLB/GWLB: disabled by default, inter-AZ data transfer charges apply when enabled.'
+  },
+  {
+    type:'scenario',
+    q:'An application running behind an ALB needs to redirect all HTTP traffic (port 80) to HTTPS (port 443) automatically. What is the BEST way to implement this?',
+    opts:[
+      'Configure the EC2 instances to detect HTTP requests and redirect to HTTPS in the application code.',
+      'Add an ALB listener rule on port 80 with a Redirect action to HTTPS.',
+      'Use a WAF rule on the ALB to block HTTP and redirect to HTTPS.',
+      'Deploy a separate NLB to handle HTTP and redirect traffic to the ALB HTTPS endpoint.'
+    ],
+    ans:1,
+    exp:'ALB supports native redirect actions in listener rules. Configure: Port 80 listener → Default rule: Redirect to port 443, protocol HTTPS, status code 301 (permanent redirect). This is handled entirely by the ALB without involving the application. It is the cleanest, most efficient approach. You do not need application-level redirects, WAF rules, or separate load balancers. The redirect can also modify path, query string, and host as needed.'
+  },
+  {
+    type:'knowledge',
+    q:'An ALB is deployed in a VPC. EC2 instances in private subnets are targets. The security group on the EC2 instances should allow inbound traffic from which source?',
+    opts:[
+      'The public internet (0.0.0.0/0) on the application port.',
+      'The ALB\'s security group — restrict instances to accept traffic only from the ALB.',
+      'The Elastic IP addresses of each ALB node.',
+      'The VPC CIDR block — allow all internal VPC traffic.'
+    ],
+    ans:1,
+    exp:'Best practice: EC2 security group should reference the ALB security group as the inbound source, not a CIDR. This means "allow inbound on port X from any resource that has ALB-SG attached." This is more secure than allowing the entire VPC CIDR because it restricts traffic to only the ALB, not any other VPC resource. If using NLB (which has no security group), targets must allow traffic from the NLB IP addresses or client IPs (since NLB preserves source IP).'
+  },
+  {
+    type:'scenario',
+    q:'A company wants to use a single ALB to serve multiple domains: app1.example.com and app2.example.com — each routing to a different target group. What feature enables this?',
+    opts:[
+      'Path-based routing — match /app1/* and /app2/* path prefixes.',
+      'Host-based routing — match the Host header (app1.example.com vs app2.example.com) and forward to different target groups.',
+      'Multiple ALBs — one per domain, each with its own DNS record.',
+      'Listener port routing — use port 8080 for app1 and port 8081 for app2.'
+    ],
+    ans:1,
+    exp:'Host-based routing (also called host header-based routing) examines the HTTP Host header to determine which target group to forward the request to. A single ALB can serve many domains using host conditions: IF host = app1.example.com → forward to Target Group A; IF host = app2.example.com → forward to Target Group B. Each domain needs its own DNS CNAME pointing to the ALB DNS name. This is commonly used for multi-tenant applications and microservices.'
+  },
+  {
+    type:'knowledge',
+    q:'Which ELB listener protocol is used when you need end-to-end encryption where the load balancer does NOT decrypt the traffic (SSL passthrough)?',
+    opts:[
+      'ALB HTTPS listener with SSL termination at the ALB.',
+      'NLB TCP or TLS listener — NLB TLS passes encrypted traffic directly to targets (or terminates at NLB for offloading).',
+      'ALB HTTP listener with X-Forwarded-Proto header.',
+      'GWLB GENEVE listener with TLS passthrough.'
+    ],
+    ans:1,
+    exp:'NLB supports SSL/TLS passthrough: use a TCP listener (not TLS), and the encrypted traffic passes directly to the targets without decryption at the NLB. The EC2 instances/containers handle TLS termination themselves. This preserves end-to-end encryption but requires certificate management on each target. Alternatively, NLB TLS listener terminates TLS at the NLB and forwards decrypted traffic to targets. ALB always terminates SSL — it cannot do passthrough. GWLB uses GENEVE protocol, not TLS.'
+  },
+  {
+    type:'scenario',
+    q:'An application behind an ALB needs to know the original client IP address. The ALB terminates connections, so the EC2 instance sees the ALB IP. How does the application get the real client IP?',
+    opts:[
+      'Enable Proxy Protocol on the ALB to forward the original client IP.',
+      'Read the X-Forwarded-For HTTP header added by the ALB — contains the original client IP.',
+      'Use ALB access logs to look up client IPs after the fact.',
+      'Enable Preserve Client IP on the ALB security group.'
+    ],
+    ans:1,
+    exp:'ALB adds standard HTTP headers to forwarded requests: X-Forwarded-For: <client-ip> (original client IP, or comma-separated list if behind multiple proxies), X-Forwarded-Port: <original-port>, X-Forwarded-Proto: http|https. Applications read X-Forwarded-For to get the real client IP. NLB (in IP mode) preserves the client source IP directly at the network level — the application sees the real client IP without a special header. Proxy Protocol (v1/v2) is available for NLB and CLB for non-HTTP protocols.'
+  },
+  {
+    type:'knowledge',
+    q:'What is the Deregistration Delay (Connection Draining) setting on a target group?',
+    opts:[
+      'The time the ELB waits before starting to send traffic to a newly registered target.',
+      'The time the ELB continues to send in-flight requests to a deregistering target before stopping traffic completely.',
+      'The health check interval before a target is removed from the target group.',
+      'The timeout for establishing a TCP connection between the ELB and a target.'
+    ],
+    ans:1,
+    exp:'Deregistration Delay (called "Connection Draining" on CLB) is the time ELB gives a deregistering target to complete in-flight requests before it stops sending new requests to that target. Default: 300 seconds. Range: 0–3600 seconds. Setting to 0 disables it (immediate deregistration). Use a shorter value for stateless apps with quick requests; use a longer value for long-running requests (video uploads, analytics). During this time, the target receives no new requests but existing connections finish.'
+  },
+  {
+    type:'scenario',
+    q:'A company uses an NLB in front of EC2 instances. They notice the instances are receiving traffic from the NLB IP addresses instead of the actual client IP addresses. What must be enabled to preserve client IP addresses?',
+    opts:[
+      'Enable X-Forwarded-For header on the NLB listener.',
+      'Enable Proxy Protocol v2 on the NLB target group, or use IP target type with Client IP Preservation enabled.',
+      'Add a WAF rule to translate NLB IPs to client IPs.',
+      'Switch to ALB which always preserves client IPs.'
+    ],
+    ans:1,
+    exp:'NLB client IP preservation depends on target type: (1) Instance target type: client IP is preserved by default (targets see real client IP). (2) IP target type: client IP is NOT preserved by default — must enable "Preserve Client IP" on the target group. (3) Lambda target type: does not support client IP preservation. Alternatively, enable Proxy Protocol v2 on the target group — NLB prepends a header with connection metadata including source IP. Targets must parse the Proxy Protocol header to extract the client IP.'
+  },
+  {
+    type:'knowledge',
+    q:'How does an ELB health check work and what happens when a target fails health checks?',
+    opts:[
+      'ELB sends ICMP pings to targets; failed targets are terminated by Auto Scaling.',
+      'ELB periodically sends requests to targets on the health check port and path; unhealthy targets are removed from rotation until they pass again.',
+      'ELB monitors CloudWatch metrics; if CPU > 80% the target is marked unhealthy.',
+      'ELB checks if the EC2 instance is in the "running" state; stopped instances are removed.'
+    ],
+    ans:1,
+    exp:'ELB health checks send HTTP/HTTPS/TCP requests to a specified port and path (e.g., GET /health on port 80). Key settings: interval (how often — default 30s), timeout (wait time — default 5s), healthy threshold (consecutive successes to become healthy — default 3), unhealthy threshold (consecutive failures to become unhealthy — default 3). Unhealthy targets are removed from rotation (no new traffic). They remain registered and are re-added when health checks pass again. ELB does NOT terminate unhealthy instances — that is Auto Scaling\'s responsibility.'
+  },
+  {
+    type:'scenario',
+    q:'A web application uses an ALB with HTTPS. SSL certificates are stored and renewed automatically. The team wants zero-downtime certificate renewal with no code changes. Which AWS service should manage the certificates?',
+    opts:[
+      'IAM Certificate Store — upload certificates manually and assign to ALB.',
+      'AWS Certificate Manager (ACM) — provisions and renews SSL/TLS certificates automatically, integrates natively with ALB.',
+      'AWS Secrets Manager — stores and rotates SSL certificates on a schedule.',
+      'CloudFront — manages SSL certificates for all downstream ALB deployments.'
+    ],
+    ans:1,
+    exp:'AWS Certificate Manager (ACM) provisions, manages, and renews SSL/TLS certificates at no cost for use with AWS services. ACM integrates natively with ALB, NLB, CloudFront, and API Gateway. Certificates are auto-renewed before expiry with zero downtime. The certificate is attached to the ALB listener, and ACM handles all renewal operations. You cannot export ACM certificates for use outside AWS — for on-premises or other uses, import a certificate into ACM.'
+  },
+  {
+    type:'knowledge',
+    q:'What is SNI (Server Name Indication) in the context of ELB and why is it important?',
+    opts:[
+      'SNI is a load balancing algorithm that routes requests to the server with the least number of connections.',
+      'SNI allows one ALB or NLB to serve multiple SSL/TLS certificates for different domains on the same listener port.',
+      'SNI is a security feature that encrypts the HTTP headers between client and ALB.',
+      'SNI is the health check protocol used to verify SSL certificate validity on targets.'
+    ],
+    ans:1,
+    exp:'SNI (Server Name Indication) is a TLS extension that allows the client to specify the hostname during the TLS handshake, enabling the server (or load balancer) to select the correct certificate. ALB and NLB support multiple SSL certificates per listener using SNI — you can attach up to 25 certificates per listener (default, can be raised). The load balancer automatically selects the right certificate based on the hostname in the client request. CLB does not support SNI — it only supports one certificate per listener.'
+  },
+  {
+    type:'scenario',
+    q:'A company runs an ECS Fargate application behind an ALB. The application containers run on dynamic ports assigned by ECS. How does the ALB know which port to send traffic to for each container?',
+    opts:[
+      'ALB uses a fixed port 8080 for all ECS containers.',
+      'ECS integrates with ALB via dynamic port mapping — ECS registers each container as a target with its specific host port in the target group.',
+      'Containers must use port 80 only when running behind an ALB.',
+      'ALB scans all ports on each EC2 host and discovers container ports automatically.'
+    ],
+    ans:1,
+    exp:'ECS dynamic port mapping allows multiple containers to run on the same EC2 host (or Fargate) with different dynamically assigned host ports. When ECS starts a task, it registers the container with the ALB target group at the specific port assigned. When the task stops, it deregisters. This enables multiple containers per host, each on different ports, all behind one ALB. The security group on the ECS instances must allow traffic from the ALB security group on the full ephemeral port range (1024-65535 for dynamic ports).'
+  },
+  {
+    type:'knowledge',
+    q:'Which ELB feature allows you to send a fixed percentage of traffic to a new version of your application for A/B testing or canary deployments?',
+    opts:[
+      'ALB Sticky Sessions — bind a percentage of users to the new version.',
+      'ALB Weighted Target Groups — specify traffic weights across multiple target groups in a forward action.',
+      'NLB Target Group Health Checks — mark old version unhealthy to gradually shift traffic.',
+      'CLB Connection Draining — use deregistration to slowly shift traffic between versions.'
+    ],
+    ans:1,
+    exp:'ALB Weighted Target Groups allows a single listener rule to forward traffic to multiple target groups with specified weights. Example: 90% → v1 target group, 10% → v2 target group. This enables canary deployments (small initial rollout), A/B testing, blue/green deployments, and gradual traffic shifting. Weights range from 0–999. Setting a target group weight to 0 stops all traffic to it without deleting the rule. This is much simpler than DNS-based traffic weighting (Route 53 weighted records).'
+  },
+  {
+    type:'scenario',
+    q:'A Lambda function needs to be invoked when users submit a specific form at the path /submit. The Lambda should handle these requests as a backend target. What ELB type supports Lambda functions as targets?',
+    opts:[
+      'NLB — Lambda is supported as an IP target type.',
+      'ALB — Lambda functions can be registered as targets in a target group.',
+      'GWLB — Lambda handles all backend inspection for network appliances.',
+      'CLB — Lambda is the only target type supported in classic mode.'
+    ],
+    ans:1,
+    exp:'ALB supports Lambda functions as targets in a target group. When a request matches a listener rule, ALB invokes the Lambda function synchronously with the request details as a JSON event (including headers, path, query string, body). The Lambda function returns a response with statusCode, headers, and body. This is useful for serverless backends, especially for specific paths or features. NLB does NOT natively support Lambda as a target. One Lambda per target group, and request/response payloads must be under 1 MB.'
+  },
+  {
+    type:'knowledge',
+    q:'What is the difference between an ALB Access Log and an ALB Request Tracing?',
+    opts:[
+      'Access Logs capture every request; Request Tracing adds a unique X-Amzn-Trace-Id header to each request for end-to-end tracing.',
+      'Request Tracing stores logs in S3; Access Logs forward to CloudWatch.',
+      'Access Logs are for NLB; Request Tracing is for ALB only.',
+      'There is no difference — both are the same feature with different names.'
+    ],
+    ans:0,
+    exp:'ALB Access Logs: captured every 5 or 60 minutes, stored in S3, contain request details (timestamp, client IP, request, target, response code, latency). Useful for compliance, auditing, traffic analysis. Access logs are disabled by default. ALB Request Tracing: adds an X-Amzn-Trace-Id header to each request. This unique trace ID flows through all downstream services (Lambda, EC2, ECS). Used with AWS X-Ray for distributed tracing and debugging. The trace ID helps correlate logs across multiple services for a single user request.'
+  },
+  {
+    type:'scenario',
+    q:'A company wants to protect their ALB-fronted application against common web exploits like SQL injection and XSS. Which service integrates directly with ALB for this purpose?',
+    opts:[
+      'AWS Shield Advanced — protects against DDoS attacks, not application-layer exploits.',
+      'AWS WAF (Web Application Firewall) — attach to the ALB to filter malicious HTTP requests.',
+      'Amazon Inspector — scans EC2 instances for vulnerabilities behind the ALB.',
+      'AWS Network Firewall — deployed as a separate GWLB endpoint for layer 7 inspection.'
+    ],
+    ans:1,
+    exp:'AWS WAF integrates natively with ALB (and CloudFront, API Gateway, AppSync). WAF inspects HTTP/HTTPS requests and applies rules to allow, block, or rate-limit based on: IP addresses, geographic location, HTTP headers/body, URI strings, query parameters, SQL injection patterns, XSS patterns, size constraints, and managed rule groups (AWS Managed Rules, AWS Marketplace rules). WAF can be attached directly to the ALB. AWS Shield provides DDoS protection. Network Firewall is VPC-level, not ALB-specific.'
+  },
+  {
+    type:'knowledge',
+    q:'An ALB is configured with two listeners: port 80 (HTTP) and port 443 (HTTPS). The default rule for port 443 forwards to a target group. What is the purpose of "Listener Rules" and their evaluation order?',
+    opts:[
+      'Listener rules are evaluated in random order; the first matching rule wins.',
+      'Listener rules are evaluated in priority order (lowest number first); the first matching rule action is applied. The default rule is a catch-all evaluated last.',
+      'Listener rules are evaluated alphabetically by condition type.',
+      'All matching rules are applied simultaneously to a single request.'
+    ],
+    ans:1,
+    exp:'ALB listener rules have numeric priorities (1–50000). Rules are evaluated from lowest to highest priority number. The first rule whose conditions match the request is applied — evaluation stops immediately (no fall-through). The default rule has no conditions (matches everything) and is always evaluated last as the catch-all. Actions can be: Forward (to target group), Redirect, Fixed Response (return custom HTTP response), or Authenticate (OIDC/Cognito). Each listener must have exactly one default rule.'
+  },
+  {
+    type:'scenario',
+    q:'An application needs to authenticate users via a corporate SAML identity provider before they can access the content behind an ALB. What ALB feature supports this natively?',
+    opts:[
+      'Attach a Lambda authorizer to the ALB listener to validate SAML tokens.',
+      'Configure ALB authenticate-oidc or authenticate-cognito action on the listener rule — ALB handles OIDC/Cognito authentication before forwarding.',
+      'Deploy API Gateway in front of the ALB with a custom authorizer.',
+      'Use Route 53 Resolver to intercept DNS queries and redirect unauthenticated users.'
+    ],
+    ans:1,
+    exp:'ALB supports native authentication via two listener rule actions: (1) authenticate-cognito: uses Amazon Cognito user pools (supports SAML, OIDC, social identity providers via Cognito federation). (2) authenticate-oidc: directly integrates with any OIDC-compliant IdP (Okta, Auth0, Google, etc.). When authentication succeeds, ALB forwards the request with user claims in HTTP headers. If unauthenticated, ALB redirects to the IdP login page. This offloads authentication from the application entirely.'
+  },
+  {
+    type:'knowledge',
+    q:'What is the purpose of the ELB "slow start" mode on a target group?',
+    opts:[
+      'Slow Start delays health checks for newly registered targets for a configured period.',
+      'Slow Start gradually ramps up traffic to a newly registered target, giving it time to warm up before receiving its full share of requests.',
+      'Slow Start limits the deregistration rate to avoid sudden traffic drops.',
+      'Slow Start mode reduces the ALB polling frequency to save costs.'
+    ],
+    ans:1,
+    exp:'Slow Start mode gives a newly registered target a warm-up period before it receives its full share of requests. During the slow start period (30–900 seconds), the target receives a linearly increasing percentage of traffic. After the period ends, the target receives traffic equal to other healthy targets. This is useful for targets that need time to initialize caches, JVM warm-up, or preload application data before handling full production load. Slow start is configured per target group, not per target.'
+  },
+  {
+    type:'scenario',
+    q:'A company needs an ELB solution that can handle both HTTP and non-HTTP workloads (TCP, UDP) from the same set of clients, routing HTTP to a web tier and UDP game traffic to a game server tier. Which architecture is BEST?',
+    opts:[
+      'Deploy an ALB for both — ALB supports HTTP and any TCP port.',
+      'Deploy an NLB — it supports TCP, UDP, and TLS listeners on different ports, and can route to different target groups per listener.',
+      'Deploy a CLB — CLB handles all protocol types including UDP.',
+      'Deploy separate ALB for HTTP and a separate NLB for UDP — cannot be combined.'
+    ],
+    ans:1,
+    exp:'NLB supports multiple listener protocols on different ports: TCP (any port), UDP (any port), TLS, and TCP_UDP. Each port/protocol can forward to a different target group. Example: port 80 TCP → web servers, port 9000 UDP → game servers. NLB can also expose Elastic IPs per AZ for whitelisting. ALB only supports HTTP, HTTPS, and WebSocket — it cannot handle UDP traffic. Separating into two load balancers works but NLB alone is sufficient and simpler for mixed protocol requirements.'
+  },
+  {
+    type:'knowledge',
+    q:'What is an ELB "connection timeout" and what happens when it is reached?',
+    opts:[
+      'The connection timeout is how long ELB waits for a health check response before marking a target unhealthy.',
+      'The idle connection timeout is how long ELB keeps a connection open with no data activity; when reached, the connection is closed.',
+      'The connection timeout is the maximum duration a single HTTP request can take end-to-end.',
+      'The connection timeout is the TTL for DNS records pointing to the ELB.'
+    ],
+    ans:1,
+    exp:'ALB has an idle timeout (default 60 seconds, range 1–4000 seconds). If no data is sent over a connection for the idle timeout period, ALB closes the connection. For long-running requests (uploads, streaming, WebSocket), increase the idle timeout. The application servers should also have a matching or longer timeout. NLB has a default idle timeout of 350 seconds for TCP (cannot be changed) and 120 seconds for UDP. If the request takes longer than the timeout, the client receives a 504 Gateway Timeout error from ALB.'
+  },
+  {
+    type:'scenario',
+    q:'An organization needs to expose an internal service (running behind an NLB in their VPC) to other AWS customers privately, without traversing the public internet. What feature enables this?',
+    opts:[
+      'VPC Peering — peer the provider VPC with consumer VPCs.',
+      'AWS PrivateLink (VPC Endpoint Service) — expose the NLB as a service; consumers create Interface VPC Endpoints to connect privately.',
+      'Direct Connect — the provider installs physical connections to each customer.',
+      'Transit Gateway — attach both VPCs to a transit gateway for private routing.'
+    ],
+    ans:1,
+    exp:'AWS PrivateLink (VPC Endpoint Service) allows a service provider to expose their service (backed by an NLB) to consumer VPCs privately. The provider creates a VPC Endpoint Service pointing to their NLB. Consumers create Interface VPC Endpoints in their VPC, which creates an ENI with a private IP in their VPC subnet. Traffic never leaves the AWS network. This is the architecture behind many AWS services themselves (SSM, Secrets Manager, etc.). It does not require VPC peering, no overlapping CIDR issues, and the provider controls which AWS accounts can access the service.'
+  },
+  {
+    type:'knowledge',
+    q:'Which ELB type does NOT have a Security Group associated with it?',
+    opts:[
+      'ALB — always requires a security group.',
+      'NLB — does not support security groups; traffic filtering is done at the target\'s security group or NACLs.',
+      'GWLB — uses a separate GWLB endpoint security group.',
+      'CLB — Classic Load Balancer always has a security group in VPC deployments.'
+    ],
+    ans:1,
+    exp:'NLB does not have a security group. Traffic from NLB reaches targets with the source IP preserved (for instance targets), so targets must explicitly allow traffic from client IPs or NLB node IPs in their security groups. This is different from ALB where you reference the ALB security group in the target security group. For NLB, update target security groups to allow traffic from the NLB subnet CIDR or specific client IP ranges. This is a common exam trap — remember NLB has no security group.'
+  },
+  {
+    type:'scenario',
+    q:'A legacy application requires a static IP address for DNS allowlisting. The company is migrating to AWS and needs the same fixed IP. However, they also need HTTP content-based routing. Which architecture achieves BOTH requirements?',
+    opts:[
+      'Use an ALB — request a static IP using an Elastic IP attachment.',
+      'Use an NLB with static Elastic IPs per AZ, then configure ALB as a target behind the NLB for HTTP routing.',
+      'Use a CLB with an Elastic IP — CLB supports both static IPs and content routing.',
+      'Use Route 53 with a static IP ALIAS record pointing to the ALB DNS name.'
+    ],
+    ans:1,
+    exp:'ALB does not support static IPs (its DNS name resolves to changing IPs). NLB supports static Elastic IPs per AZ. To get both static IPs AND HTTP content-based routing: register the ALB DNS name as a target in an NLB target group (ALB as NLB target — supported since 2021). The NLB provides static IPs; traffic flows NLB → ALB → application. This "NLB in front of ALB" pattern is used for: firewall allowlisting with static IPs, PrivateLink with ALB features, or regulatory requirements for fixed IPs.'
+  }
+];
+
+let current = 0;
+let answers = new Array(questions.length).fill(-1);
+let flagged = new Array(questions.length).fill(false);
+let revealed = new Array(questions.length).fill(false);
+let timeLeft = 30 * 60;
+let timerInterval;
+let submitted = false;
+
+function buildUI(){
+  const qa = document.getElementById('quiz-area');
+  qa.innerHTML = '';
+  questions.forEach((q,i) => {
+    const d = document.createElement('div');
+    d.className = 'qcard' + (i===0?' active':'');
+    d.id = 'q'+i;
+    d.innerHTML = `
+      <div class="qhead">
+        <span class="qnum">Question ${i+1} of ${questions.length}</span>
+        <div class="qhead-right">
+          <span class="qbadge ${q.type}">${q.type.charAt(0).toUpperCase()+q.type.slice(1)}</span>
+          <button class="flag-btn" onclick="toggleFlag(${i})" id="flag-${i}">🚩 Flag</button>
+        </div>
+      </div>
+      <p class="qtext">${q.q}</p>
+      <ul class="opts" id="opts-${i}">
+        ${q.opts.map((o,j)=>`<li class="opt" id="opt-${i}-${j}" onclick="selectOpt(${i},${j})">
+          <span class="ol">${String.fromCharCode(65+j)}</span>
+          <span class="ot">${o}</span>
+        </li>`).join('')}
+      </ul>
+      <div class="exp" id="exp-${i}">
+        <div class="explbl">Explanation</div>
+        <p>${q.exp}</p>
+      </div>`;
+    qa.appendChild(d);
+  });
+  const nav = document.createElement('div');
+  nav.innerHTML = `
+    <button class="submit-btn" id="submit-btn" onclick="submitQuiz()">Submit Quiz</button>
+    <div class="nav">
+      <button class="nav-btn" id="prev-btn" onclick="goTo(current-1)" disabled>← Previous</button>
+      <span class="nav-info" id="nav-info">Question 1 of ${questions.length}</span>
+      <button class="nav-btn" id="next-btn" onclick="goTo(current+1)">Next →</button>
+    </div>`;
+  qa.appendChild(nav);
+}
+
+function buildMap(){
+  const m = document.getElementById('qmap');
+  m.innerHTML = '';
+  questions.forEach((_,i) => {
+    const b = document.createElement('button');
+    b.className = 'qmap-btn'+(i===0?' active':'');
+    b.id = 'qmb-'+i;
+    b.textContent = i+1;
+    b.onclick = ()=>goTo(i);
+    m.appendChild(b);
+  });
+}
+
+function goTo(n){
+  if(n<0||n>=questions.length) return;
+  document.getElementById('q'+current).classList.remove('active');
+  document.getElementById('qmb-'+current).classList.remove('active');
+  current=n;
+  document.getElementById('q'+current).classList.add('active');
+  document.getElementById('qmb-'+current).classList.add('active');
+  document.getElementById('prev-btn').disabled=current===0;
+  document.getElementById('next-btn').disabled=current===questions.length-1;
+  document.getElementById('nav-info').textContent=`Question ${current+1} of ${questions.length}`;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function selectOpt(qi,oi){
+  if(submitted||revealed[qi]) return;
+  answers[qi]=oi; revealed[qi]=true;
+  document.getElementById('opts-'+qi).querySelectorAll('.opt').forEach((el,j)=>{
+    el.onclick=null; el.classList.remove('selected');
+    if(j===questions[qi].ans){el.classList.add('correct'); if(j!==oi) el.innerHTML+='<span class="ctag">✓ Correct</span>';}
+    else if(j===oi) el.classList.add('wrong');
+    else el.classList.add('revealed');
+  });
+  document.getElementById('exp-'+qi).classList.add('show');
+  updateMap(qi); updateProgress();
+}
+
+function toggleFlag(qi){
+  flagged[qi]=!flagged[qi];
+  const btn=document.getElementById('flag-'+qi);
+  btn.classList.toggle('flagged',flagged[qi]);
+  btn.textContent=flagged[qi]?'🚩 Flagged':'🚩 Flag';
+  updateMap(qi);
+}
+
+function updateMap(qi){
+  const b=document.getElementById('qmb-'+qi);
+  b.classList.remove('answered','flagged');
+  if(flagged[qi]) b.classList.add('flagged');
+  else if(answers[qi]!==-1) b.classList.add('answered');
+}
+
+function updateProgress(){
+  const done=answers.filter(a=>a!==-1).length;
+  document.getElementById('prog-text').textContent=`${done} / ${questions.length}`;
+  document.getElementById('prog-fill').style.width=`${(done/questions.length)*100}%`;
+}
+
+function submitQuiz(){
+  if(submitted) return;
+  const done=answers.filter(a=>a!==-1).length;
+  if(done<questions.length && !confirm(`You have ${questions.length-done} unanswered question(s). Submit anyway?`)) return;
+  submitted=true; clearInterval(timerInterval);
+  questions.forEach((q,i)=>{
+    if(answers[i]===-1||revealed[i]) { updateMap(i); return; }
+    revealed[i]=true;
+    document.getElementById('opts-'+i).querySelectorAll('.opt').forEach((el,j)=>{
+      el.onclick=null;
+      if(j===q.ans) el.classList.add('correct');
+      else if(j===answers[i]) el.classList.add('wrong');
+      else el.classList.add('revealed');
+    });
+    document.getElementById('exp-'+i).classList.add('show');
+    updateMap(i);
+  });
+  showResults();
+}
+
+function showResults(){
+  document.getElementById('quiz-area').style.display='none';
+  const correct=answers.filter((a,i)=>a===questions[i].ans).length;
+  const pct=Math.round((correct/questions.length)*100);
+  const pass=pct>=72;
+  const res=document.getElementById('results');
+  res.style.display='block';
+  res.innerHTML=`
+    <div style="font-size:.85rem;color:#8ba4bf;margin-bottom:8px">Quiz Complete</div>
+    <div class="res-score ${pass?'pass':'fail'}">${pct}%</div>
+    <div class="res-label">${pass?'✅ PASSED — Great work!':'❌ Keep Studying — Target ≥ 72%'}</div>
+    <div class="res-grid">
+      <div class="res-stat"><div class="rv" style="color:#10b981">${correct}</div><div class="rl">Correct</div></div>
+      <div class="res-stat"><div class="rv" style="color:#ef4444">${questions.length-correct}</div><div class="rl">Incorrect</div></div>
+      <div class="res-stat"><div class="rv">${questions.length}</div><div class="rl">Total</div></div>
+      <div class="res-stat"><div class="rv" id="res-total">${questions.length}</div><div class="rl">Questions</div></div>
+    </div>
+    <div class="filter-btns">
+      <button class="fbtn active" onclick="filterReview('all',this)">All (${questions.length})</button>
+      <button class="fbtn" onclick="filterReview('correct',this)">✅ Correct (${correct})</button>
+      <button class="fbtn" onclick="filterReview('wrong',this)">❌ Wrong (${questions.length-correct})</button>
+    </div>
+    <div class="res-btns">
+      <button class="rbtn primary" onclick="reviewAnswers()">Review Answers</button>
+      <button class="rbtn secondary" onclick="retakeQuiz()">Retake Quiz</button>
+    </div>`;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function reviewAnswers(){
+  document.getElementById('results').style.display='none';
+  document.getElementById('quiz-area').style.display='block';
+  document.getElementById('submit-btn').style.display='none';
+  goTo(0);
+}
+
+function filterReview(type,btn){
+  document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  questions.forEach((_,i)=>{
+    const card=document.getElementById('q'+i);
+    if(!card) return;
+    const ok=answers[i]===questions[i].ans;
+    card.style.display=(type==='all'||(type==='correct'&&ok)||(type==='wrong'&&!ok))?'block':'none';
+  });
+}
+
+function retakeQuiz(){
+  answers.fill(-1); flagged.fill(false); revealed.fill(false);
+  submitted=false; current=0;
+  document.getElementById('results').style.display='none';
+  document.getElementById('quiz-area').style.display='block';
+  document.getElementById('submit-btn').style.display='block';
+  buildUI(); buildMap(); updateProgress(); startTimer(); goTo(0);
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  timeLeft=30*60;
+  timerInterval=setInterval(()=>{
+    timeLeft--;
+    const m=Math.floor(timeLeft/60), s=timeLeft%60;
+    const t=document.getElementById('timer');
+    t.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    t.className=timeLeft<=300?(timeLeft<=60?'crit':'warn'):'';
+    if(timeLeft<=0){clearInterval(timerInterval);submitQuiz();}
+  },1000);
+}
+
+buildUI(); buildMap(); updateProgress(); startTimer();
+</script>
+</body>
+</html>

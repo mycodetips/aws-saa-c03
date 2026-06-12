@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 18 Notes — Storage Gateway &amp; Migration | AWS SAA-C03</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;line-height:1.6}
+  #hdr{position:sticky;top:0;z-index:100;background:#1e293b;border-bottom:3px solid #10b981;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  #hdr-left{display:flex;align-items:center;gap:16px}
+  #back-btn{background:#10b981;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+  #hdr-info{display:flex;flex-direction:column;gap:2px}
+  #hdr-eyebrow{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+  #hdr-title{font-size:22px;font-weight:800;color:#f1f5f9}
+  #hdr-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;margin-top:4px;width:fit-content}
+  #nav-pills{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{background:#334155;color:#94a3b8;border:none;padding:7px 14px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .2s}
+  .pill:hover{background:#10b981;color:#fff}
+  .content{max-width:1100px;margin:0 auto;padding:32px 20px}
+  .section{margin-bottom:48px}
+  .section-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#10b981;margin-bottom:20px;padding-bottom:8px;border-bottom:1px solid #1e293b}
+  .diagram-box{background:#1e293b;border-radius:12px;padding:24px;border:1px solid #334155;margin-bottom:24px;overflow-x:auto}
+  .diagram-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;margin-bottom:16px;text-align:center}
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-bottom:24px}
+  .card{background:#1e293b;border-radius:10px;padding:20px;border:1px solid #334155;border-top:3px solid #10b981}
+  .card.blue{border-top-color:#3b82f6}
+  .card.amber{border-top-color:#f59e0b}
+  .card.red{border-top-color:#ef4444}
+  .card.purple{border-top-color:#8b5cf6}
+  .card.cyan{border-top-color:#06b6d4}
+  .card-title{font-size:14px;font-weight:700;color:#f1f5f9;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .card-body{font-size:13px;color:#94a3b8;line-height:1.7}
+  .card-body strong{color:#e2e8f0}
+  .card-body code{background:#0f172a;color:#10b981;padding:1px 6px;border-radius:4px;font-size:12px}
+  .card-body ul{margin-left:16px;margin-top:6px}
+  .card-body li{margin-bottom:4px}
+  .card-body ol{margin-left:16px;margin-top:6px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:24px}
+  th{background:#334155;color:#f1f5f9;padding:10px 14px;text-align:left;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  td{padding:10px 14px;border-bottom:1px solid #1e293b;color:#cbd5e1;vertical-align:top}
+  tr:hover td{background:#1e293b}
+  .yes{color:#10b981;font-weight:700}
+  .no{color:#ef4444;font-weight:700}
+  .partial{color:#f59e0b;font-weight:700}
+  .tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;margin-bottom:24px}
+  .tip{background:#1e293b;border-radius:8px;padding:16px;border-left:3px solid #10b981;font-size:13px;color:#cbd5e1;line-height:1.6}
+  .tip strong{color:#6ee7b7}
+  .mnemonic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+  .mnemonic{background:#1e293b;border-radius:10px;padding:18px;border:1px solid #334155}
+  .mnemonic-word{font-size:28px;font-weight:800;color:#10b981;letter-spacing:.08em;margin-bottom:8px;font-family:monospace}
+  .mnemonic-body{font-size:13px;color:#94a3b8;line-height:1.8}
+  .mnemonic-body span{color:#f1f5f9;font-weight:700}
+  .qref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:24px}
+  .qref{background:#1e293b;border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border:1px solid #334155}
+  .qref-label{font-size:12px;color:#94a3b8}
+  .qref-val{font-size:14px;font-weight:700;color:#10b981;text-align:right}
+  .trigger-table td:first-child{color:#fcd34d;font-weight:600;font-family:monospace;font-size:12px}
+  .trigger-table td:last-child{color:#6ee7b7;font-weight:600}
+  .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+  .cta{padding:12px 24px;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;text-align:center;border:none;cursor:pointer}
+  .cta-primary{background:#10b981;color:#fff}
+  .cta-secondary{background:#334155;color:#e2e8f0}
+  @media(max-width:640px){#nav-pills{display:none}.cards-grid{grid-template-columns:1fr}.tips-grid{grid-template-columns:1fr}.qref-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div id="hdr-left">
+    <a href="index.html" id="back-btn">← Index</a>
+    <div id="hdr-info">
+      <div id="hdr-eyebrow">Chapter 18 — Key Notes</div>
+      <div id="hdr-title">Storage Gateway &amp; Migration</div>
+      <div id="hdr-badge">🗄️ Domain 3 — High-Performing Architectures (24%)</div>
+    </div>
+  </div>
+  <nav id="nav-pills">
+    <a href="#storage-gw" class="pill">Storage GW</a>
+    <a href="#snow" class="pill">Snow Family</a>
+    <a href="#datasync" class="pill">DataSync</a>
+    <a href="#dms" class="pill">DMS</a>
+    <a href="#migration" class="pill">Migration</a>
+    <a href="#compare" class="pill">Compare</a>
+    <a href="#exam-tips" class="pill">Exam Tips</a>
+    <a href="#quick-ref" class="pill">Quick Ref</a>
+  </nav>
+</div>
+
+<div class="content">
+
+  <!-- ════════ DIAGRAMS ════════ -->
+  <div class="section">
+
+    <div class="diagram-box">
+      <div class="diagram-title">AWS STORAGE GATEWAY — HYBRID CLOUD STORAGE ARCHITECTURE</div>
+      <svg viewBox="0 0 900 340" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:900px;display:block;margin:0 auto">
+        <rect x="10" y="10" width="880" height="320" rx="10" fill="#0f172a" stroke="#334155"/>
+
+        <!-- On-premises box -->
+        <rect x="30" y="40" width="220" height="260" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="140" y="62" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">ON-PREMISES</text>
+
+        <!-- App boxes -->
+        <rect x="48" y="72" width="184" height="32" rx="5" fill="#0f172a" stroke="#475569"/>
+        <text x="140" y="92" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="600">NFS / SMB Applications</text>
+        <rect x="48" y="113" width="184" height="32" rx="5" fill="#0f172a" stroke="#475569"/>
+        <text x="140" y="133" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="600">iSCSI Block Storage Apps</text>
+        <rect x="48" y="154" width="184" height="32" rx="5" fill="#0f172a" stroke="#475569"/>
+        <text x="140" y="174" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="600">Backup Software (VTL)</text>
+        <rect x="48" y="195" width="184" height="32" rx="5" fill="#0f172a" stroke="#475569"/>
+        <text x="140" y="215" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="600">Windows File Shares (SMB)</text>
+        <rect x="48" y="236" width="184" height="46" rx="5" fill="#0f172a" stroke="#475569"/>
+        <text x="140" y="255" text-anchor="middle" fill="#64748b" font-size="10">Local Cache</text>
+        <text x="140" y="271" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">Low-latency hot data</text>
+
+        <!-- Gateway box -->
+        <rect x="290" y="40" width="200" height="260" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="2"/>
+        <text x="390" y="62" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">AWS STORAGE GATEWAY</text>
+
+        <rect x="308" y="72" width="164" height="36" rx="5" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.4)"/>
+        <text x="390" y="87" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">S3 File Gateway</text>
+        <text x="390" y="101" text-anchor="middle" fill="#94a3b8" font-size="10">NFS v3/v4 · SMB · S3 objects</text>
+
+        <rect x="308" y="117" width="164" height="48" rx="5" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.4)"/>
+        <text x="390" y="132" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">Volume Gateway</text>
+        <text x="390" y="146" text-anchor="middle" fill="#94a3b8" font-size="10">iSCSI · Cached mode</text>
+        <text x="390" y="158" text-anchor="middle" fill="#94a3b8" font-size="10">iSCSI · Stored mode</text>
+
+        <rect x="308" y="174" width="164" height="36" rx="5" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.4)"/>
+        <text x="390" y="189" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">Tape Gateway</text>
+        <text x="390" y="203" text-anchor="middle" fill="#94a3b8" font-size="10">iSCSI VTL · S3 + Glacier</text>
+
+        <rect x="308" y="219" width="164" height="36" rx="5" fill="rgba(59,130,246,0.1)" stroke="rgba(59,130,246,0.4)"/>
+        <text x="390" y="234" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="700">FSx File Gateway</text>
+        <text x="390" y="248" text-anchor="middle" fill="#94a3b8" font-size="10">SMB · AD · Windows ACLs</text>
+
+        <!-- AWS Cloud box -->
+        <rect x="550" y="40" width="320" height="260" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="710" y="62" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">AWS CLOUD</text>
+
+        <rect x="568" y="72" width="130" height="36" rx="5" fill="rgba(16,185,129,0.08)" stroke="rgba(16,185,129,0.3)"/>
+        <text x="633" y="87" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">Amazon S3</text>
+        <text x="633" y="101" text-anchor="middle" fill="#94a3b8" font-size="10">Any storage class</text>
+
+        <rect x="720" y="72" width="130" height="36" rx="5" fill="rgba(16,185,129,0.08)" stroke="rgba(16,185,129,0.3)"/>
+        <text x="785" y="87" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">S3 Glacier</text>
+        <text x="785" y="101" text-anchor="middle" fill="#94a3b8" font-size="10">Archived virtual tapes</text>
+
+        <rect x="568" y="120" width="130" height="36" rx="5" fill="rgba(59,130,246,0.08)" stroke="rgba(59,130,246,0.3)"/>
+        <text x="633" y="135" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="700">EBS Snapshots</text>
+        <text x="633" y="149" text-anchor="middle" fill="#94a3b8" font-size="10">Volume GW backup</text>
+
+        <rect x="720" y="120" width="130" height="36" rx="5" fill="rgba(59,130,246,0.08)" stroke="rgba(59,130,246,0.3)"/>
+        <text x="785" y="135" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="700">FSx for Windows</text>
+        <text x="785" y="149" text-anchor="middle" fill="#94a3b8" font-size="10">FSx File GW backend</text>
+
+        <rect x="568" y="168" width="282" height="36" rx="5" fill="rgba(245,158,11,0.08)" stroke="rgba(245,158,11,0.3)"/>
+        <text x="709" y="183" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">Native AWS Service Access</text>
+        <text x="709" y="197" text-anchor="middle" fill="#94a3b8" font-size="10">Lambda · Athena · EMR · SageMaker can read S3 objects directly</text>
+
+        <rect x="568" y="216" width="282" height="36" rx="5" fill="rgba(139,92,246,0.08)" stroke="rgba(139,92,246,0.3)"/>
+        <text x="709" y="231" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="700">AWS Backup Integration</text>
+        <text x="709" y="245" text-anchor="middle" fill="#94a3b8" font-size="10">Centralised backup policies · Cross-region copies</text>
+
+        <!-- Arrows: on-prem → gateway -->
+        <line x1="232" y1="88" x2="290" y2="90" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="232" y1="129" x2="290" y2="141" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="232" y1="170" x2="290" y2="192" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="232" y1="211" x2="290" y2="237" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+        <!-- Arrows: gateway → AWS -->
+        <line x1="490" y1="90" x2="550" y2="90" stroke="#10b981" stroke-width="1.5" marker-end="url(#arw)"/>
+        <line x1="490" y1="141" x2="550" y2="138" stroke="#10b981" stroke-width="1.5" marker-end="url(#arw)"/>
+        <line x1="490" y1="192" x2="550" y2="90" stroke="#10b981" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#arw)"/>
+        <line x1="490" y1="237" x2="550" y2="138" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arb)"/>
+
+        <defs>
+          <marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#475569"/></marker>
+          <marker id="arw" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#10b981"/></marker>
+          <marker id="arb" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#3b82f6"/></marker>
+        </defs>
+      </svg>
+    </div>
+
+    <div class="diagram-box">
+      <div class="diagram-title">AWS MIGRATION SERVICES — DATA &amp; SERVER MIGRATION PATHWAYS</div>
+      <svg viewBox="0 0 900 280" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:900px;display:block;margin:0 auto">
+        <rect x="10" y="10" width="880" height="260" rx="10" fill="#0f172a" stroke="#334155"/>
+
+        <!-- Source -->
+        <rect x="30" y="30" width="155" height="220" rx="8" fill="#1e293b" stroke="#475569"/>
+        <text x="108" y="52" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">SOURCE</text>
+        <rect x="46" y="62" width="124" height="26" rx="4" fill="#0f172a" stroke="#475569"/>
+        <text x="108" y="79" text-anchor="middle" fill="#cbd5e1" font-size="11">On-premises VMs</text>
+        <rect x="46" y="95" width="124" height="26" rx="4" fill="#0f172a" stroke="#475569"/>
+        <text x="108" y="112" text-anchor="middle" fill="#cbd5e1" font-size="11">Physical servers</text>
+        <rect x="46" y="128" width="124" height="26" rx="4" fill="#0f172a" stroke="#475569"/>
+        <text x="108" y="145" text-anchor="middle" fill="#cbd5e1" font-size="11">On-prem databases</text>
+        <rect x="46" y="161" width="124" height="26" rx="4" fill="#0f172a" stroke="#475569"/>
+        <text x="108" y="178" text-anchor="middle" fill="#cbd5e1" font-size="11">File/Object storage</text>
+        <rect x="46" y="194" width="124" height="26" rx="4" fill="#0f172a" stroke="#475569"/>
+        <text x="108" y="211" text-anchor="middle" fill="#cbd5e1" font-size="11">Tape libraries</text>
+
+        <!-- Migration tools column -->
+        <rect x="220" y="30" width="430" height="220" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+        <text x="435" y="52" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">AWS MIGRATION SERVICES</text>
+
+        <!-- Row 1 -->
+        <rect x="238" y="60" width="126" height="38" rx="5" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.35)"/>
+        <text x="301" y="76" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">AWS MGN</text>
+        <text x="301" y="91" text-anchor="middle" fill="#94a3b8" font-size="10">Lift-and-shift servers</text>
+
+        <rect x="378" y="60" width="126" height="38" rx="5" fill="rgba(59,130,246,0.1)" stroke="rgba(59,130,246,0.35)"/>
+        <text x="441" y="76" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="700">AWS DMS + SCT</text>
+        <text x="441" y="91" text-anchor="middle" fill="#94a3b8" font-size="10">Database migration</text>
+
+        <rect x="518" y="60" width="116" height="38" rx="5" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.35)"/>
+        <text x="576" y="76" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">Snow Family</text>
+        <text x="576" y="91" text-anchor="middle" fill="#94a3b8" font-size="10">Offline bulk data</text>
+
+        <!-- Row 2 -->
+        <rect x="238" y="108" width="126" height="38" rx="5" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.35)"/>
+        <text x="301" y="124" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">AWS DataSync</text>
+        <text x="301" y="138" text-anchor="middle" fill="#94a3b8" font-size="10">Online file transfer</text>
+
+        <rect x="378" y="108" width="126" height="38" rx="5" fill="rgba(139,92,246,0.1)" stroke="rgba(139,92,246,0.35)"/>
+        <text x="441" y="124" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="700">Transfer Family</text>
+        <text x="441" y="138" text-anchor="middle" fill="#94a3b8" font-size="10">SFTP/FTPS/FTP/AS2</text>
+
+        <rect x="518" y="108" width="116" height="38" rx="5" fill="rgba(6,182,212,0.1)" stroke="rgba(6,182,212,0.35)"/>
+        <text x="576" y="124" text-anchor="middle" fill="#67e8f9" font-size="11" font-weight="700">VM Import/Export</text>
+        <text x="576" y="138" text-anchor="middle" fill="#94a3b8" font-size="10">One-time VM import</text>
+
+        <!-- Row 3 -->
+        <rect x="238" y="156" width="126" height="38" rx="5" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.35)"/>
+        <text x="301" y="172" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">App Discovery Svc</text>
+        <text x="301" y="186" text-anchor="middle" fill="#94a3b8" font-size="10">Inventory &amp; assess</text>
+
+        <rect x="378" y="156" width="126" height="38" rx="5" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.35)"/>
+        <text x="441" y="172" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">Migration Hub</text>
+        <text x="441" y="186" text-anchor="middle" fill="#94a3b8" font-size="10">Centralised tracking</text>
+
+        <rect x="518" y="156" width="116" height="38" rx="5" fill="rgba(139,92,246,0.1)" stroke="rgba(139,92,246,0.35)"/>
+        <text x="576" y="172" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="700">VMware Cloud</text>
+        <text x="576" y="186" text-anchor="middle" fill="#94a3b8" font-size="10">on AWS (Relocate)</text>
+
+        <!-- Destination -->
+        <rect x="690" y="30" width="180" height="220" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="780" y="52" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">AWS CLOUD TARGETS</text>
+        <rect x="706" y="62" width="148" height="26" rx="4" fill="#0f172a" stroke="#334155"/>
+        <text x="780" y="79" text-anchor="middle" fill="#6ee7b7" font-size="11">Amazon EC2</text>
+        <rect x="706" y="95" width="148" height="26" rx="4" fill="#0f172a" stroke="#334155"/>
+        <text x="780" y="112" text-anchor="middle" fill="#93c5fd" font-size="11">RDS / Aurora</text>
+        <rect x="706" y="128" width="148" height="26" rx="4" fill="#0f172a" stroke="#334155"/>
+        <text x="780" y="145" text-anchor="middle" fill="#6ee7b7" font-size="11">Amazon S3</text>
+        <rect x="706" y="161" width="148" height="26" rx="4" fill="#0f172a" stroke="#334155"/>
+        <text x="780" y="178" text-anchor="middle" fill="#6ee7b7" font-size="11">Amazon EFS / FSx</text>
+        <rect x="706" y="194" width="148" height="26" rx="4" fill="#0f172a" stroke="#334155"/>
+        <text x="780" y="211" text-anchor="middle" fill="#fcd34d" font-size="11">DynamoDB / Aurora</text>
+
+        <!-- Arrows -->
+        <line x1="185" y1="75" x2="220" y2="75" stroke="#10b981" stroke-width="1.5" marker-end="url(#arw2)"/>
+        <line x1="185" y1="108" x2="220" y2="108" stroke="#10b981" stroke-width="1.5" marker-end="url(#arw2)"/>
+        <line x1="185" y1="141" x2="220" y2="127" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arb2)"/>
+        <line x1="185" y1="174" x2="220" y2="127" stroke="#10b981" stroke-width="1.5" marker-end="url(#arw2)"/>
+        <line x1="185" y1="207" x2="220" y2="175" stroke="#10b981" stroke-width="1.5" marker-end="url(#arw2)"/>
+        <line x1="648" y1="140" x2="690" y2="140" stroke="#10b981" stroke-width="2" marker-end="url(#arw2)"/>
+
+        <defs>
+          <marker id="arw2" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#10b981"/></marker>
+          <marker id="arb2" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#3b82f6"/></marker>
+        </defs>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ════════ STORAGE GATEWAY ════════ -->
+  <div class="section" id="storage-gw">
+    <div class="section-title">Storage Gateway — 5 Gateway Types</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">🗃️ S3 File Gateway</div>
+        <div class="card-body">
+          <strong>Protocol:</strong> NFS v3/v4.1, SMB<br>
+          <strong>Backend:</strong> Files stored as S3 objects (any storage class)<br>
+          <strong>Cache:</strong> Local cache for frequently accessed files — low-latency reads<br>
+          <strong>AWS access:</strong> S3 objects accessible natively by Lambda, Athena, EMR, SageMaker<br>
+          <strong>Use when:</strong> Extending on-premises file shares to S3 or migrating NFS workloads
+          <ul>
+            <li>Supports S3 lifecycle policies on stored objects</li>
+            <li>Supports SSE-S3 and SSE-KMS encryption</li>
+            <li>Maximum 1 writer per file (S3 PUT is atomic)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card blue">
+        <div class="card-title">🪟 FSx File Gateway</div>
+        <div class="card-body">
+          <strong>Protocol:</strong> SMB only<br>
+          <strong>Backend:</strong> Amazon FSx for Windows File Server<br>
+          <strong>Auth:</strong> Active Directory integration — Windows ACLs, NTFS permissions<br>
+          <strong>Cache:</strong> Local cache for frequently accessed files<br>
+          <strong>Use when:</strong> Windows applications require Windows-native file sharing with AD and NTFS ACLs
+          <ul>
+            <li>DFS (Distributed File System) namespace support</li>
+            <li>Preferred over S3 File GW when Windows permission semantics are required</li>
+            <li>VSS (Volume Shadow Copy) for user-initiated restores</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💾 Volume Gateway — Cached Mode</div>
+        <div class="card-body">
+          <strong>Protocol:</strong> iSCSI block storage<br>
+          <strong>Primary data:</strong> Stored in <strong>Amazon S3</strong> (cloud is primary)<br>
+          <strong>Local cache:</strong> Recently accessed blocks cached on-premises (SSD)<br>
+          <strong>Backup:</strong> EBS snapshots stored in S3<br>
+          <strong>Use when:</strong> Migrating primary block storage to cloud while maintaining local cache performance
+          <ul>
+            <li>Minimises on-premises storage footprint</li>
+            <li>Cache miss = gateway fetches block from S3 (slight latency)</li>
+            <li>Snapshots can restore as EBS volumes on EC2</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card amber">
+        <div class="card-title">🖴 Volume Gateway — Stored Mode</div>
+        <div class="card-body">
+          <strong>Protocol:</strong> iSCSI block storage<br>
+          <strong>Primary data:</strong> Full dataset stored <strong>on-premises</strong> (local is primary)<br>
+          <strong>AWS backup:</strong> Async backup as EBS snapshots to S3<br>
+          <strong>Latency:</strong> Full-dataset low-latency local disk access<br>
+          <strong>Use when:</strong> Full dataset must be accessible at local speeds; AWS used for backup only
+          <ul>
+            <li>No dependency on cloud for reads — good for latency-sensitive full-dataset access</li>
+            <li>Larger on-premises storage requirement than Cached mode</li>
+            <li>Snapshots can be used to create EBS volumes for DR in AWS</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card purple">
+        <div class="card-title">📼 Tape Gateway</div>
+        <div class="card-body">
+          <strong>Protocol:</strong> iSCSI Virtual Tape Library (VTL)<br>
+          <strong>VTL (active tapes):</strong> Backed by Amazon S3 Standard<br>
+          <strong>VTS (archived tapes):</strong> Backed by S3 Glacier or S3 Glacier Deep Archive<br>
+          <strong>Compatible with:</strong> Veritas NetBackup, Veeam, Commvault, IBM Spectrum Protect<br>
+          <strong>Use when:</strong> Replacing physical tape infrastructure with no backup software changes
+          <ul>
+            <li>Tape moves from VTL → VTS on eject (mimic offsite tape)</li>
+            <li>Retrieval from Glacier requires restore before access</li>
+            <li>Drop-in replacement for physical tape — zero workflow change</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card cyan">
+        <div class="card-title">⚡ Storage Gateway — Key Shared Facts</div>
+        <div class="card-body">
+          <strong>Deployment:</strong> VM appliance (VMware ESXi, Microsoft Hyper-V, KVM) or hardware appliance<br>
+          <strong>Encryption in transit:</strong> TLS between on-premises gateway and AWS<br>
+          <strong>Encryption at rest:</strong> SSE-S3 or SSE-KMS for stored objects/volumes<br>
+          <strong>Bandwidth throttling:</strong> Configurable to limit network usage during business hours<br>
+          <strong>Protocols summary:</strong>
+          <ul>
+            <li>NFS/SMB → S3 File Gateway, FSx File Gateway</li>
+            <li>iSCSI block → Volume Gateway (Cached / Stored)</li>
+            <li>iSCSI VTL → Tape Gateway</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ SNOW FAMILY ════════ -->
+  <div class="section" id="snow">
+    <div class="section-title">AWS Snow Family — Offline Data Transfer &amp; Edge Compute</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">📦 Snowcone</div>
+        <div class="card-body">
+          <strong>Storage:</strong> 8 TB HDD or 14 TB SSD usable<br>
+          <strong>Compute:</strong> 2 vCPUs, 4 GB RAM<br>
+          <strong>Weight:</strong> ~2 kg — most portable Snow device<br>
+          <strong>Transfer:</strong> Ship device back to AWS <em>or</em> use pre-installed DataSync agent over internet<br>
+          <strong>Use when:</strong> Edge data collection in space-constrained, disconnected, or hostile environments<br>
+          <strong>Power:</strong> Battery or USB-C — no dedicated power required
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📦 Snowball Edge — Storage Optimized</div>
+        <div class="card-body">
+          <strong>Storage:</strong> <code>80 TB HDD</code> usable + 1 TB SSD<br>
+          <strong>Compute:</strong> 40 vCPUs, 80 GiB RAM<br>
+          <strong>Use when:</strong> Large bulk data migration (up to ~80 TB per device)<br>
+          <strong>Block storage:</strong> 1 TB SSD for EC2 AMI storage<br>
+          <strong>Cluster:</strong> 5–10 devices for petabyte-scale migrations
+        </div>
+      </div>
+
+      <div class="card amber">
+        <div class="card-title">📦 Snowball Edge — Compute Optimized</div>
+        <div class="card-body">
+          <strong>Storage:</strong> 42 TB HDD or 28 TB NVMe SSD usable<br>
+          <strong>Compute:</strong> 52 vCPUs, 208 GiB RAM — optional NVIDIA Tesla V100 GPU<br>
+          <strong>Use when:</strong> Edge ML inference, video processing, or compute-intensive local workloads<br>
+          <strong>GPU option:</strong> Available for ML/AI edge workloads<br>
+          <strong>EC2-compatible:</strong> Runs AMIs via AWS IoT Greengrass
+        </div>
+      </div>
+
+      <div class="card red">
+        <div class="card-title">🚛 Snowmobile</div>
+        <div class="card-body">
+          <strong>Capacity:</strong> Up to <code>100 PB</code> per truck<br>
+          <strong>Form factor:</strong> 45-foot ruggedized shipping container<br>
+          <strong>Use when:</strong> Exabyte-scale migrations — AWS recommendation is &gt; 10 PB<br>
+          <strong>Security:</strong> GPS tracking, 24/7 video surveillance, dedicated security personnel, AWS escorts<br>
+          <strong>Transfer:</strong> AWS drives the truck to your data center; high-speed direct connection
+        </div>
+      </div>
+
+      <div class="card cyan">
+        <div class="card-title">🔐 Snow Family — Common Facts</div>
+        <div class="card-body">
+          <strong>Encryption:</strong> 256-bit AES, AWS KMS-managed keys<br>
+          <strong>Tamper-evident:</strong> E-ink display, tamper-resistant enclosure<br>
+          <strong>NIST erasure:</strong> AWS erases device after ingestion per NIST 800-88<br>
+          <strong>Threshold rule:</strong> If network transfer &gt; ~1 week → use Snow family<br>
+          <strong>Edge compute:</strong> All Snowball Edge devices can run EC2 AMIs and Lambda locally<br>
+          <strong>Post-migration sync:</strong> Use <strong>DataSync</strong> for ongoing incremental changes after initial Snow bulk transfer
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ DATASYNC ════════ -->
+  <div class="section" id="datasync">
+    <div class="section-title">AWS DataSync — Automated Data Transfer</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">🔄 DataSync Overview</div>
+        <div class="card-body">
+          <strong>Purpose:</strong> Automated, scheduled, incremental data transfer between on-premises and AWS (or AWS-to-AWS)<br>
+          <strong>Sources:</strong> NFS, SMB, HDFS, self-managed object storage, S3, EFS, FSx<br>
+          <strong>Destinations:</strong> Amazon S3 (any class), EFS, FSx for Windows/Lustre/NetApp ONTAP/OpenZFS<br>
+          <strong>Agent:</strong> Lightweight VM deployed on-premises (VMware, Hyper-V, KVM, or EC2 for cloud-to-cloud)<br>
+          <strong>Transfer:</strong> Works over internet, Direct Connect, or VPN
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚙️ DataSync Key Features</div>
+        <div class="card-body">
+          <strong>Incremental sync:</strong> Detects and transfers only new/changed/deleted files<br>
+          <strong>Scheduling:</strong> Cron-based task scheduling (hourly, daily, weekly)<br>
+          <strong>Bandwidth throttling:</strong> Configurable rate limit (e.g., 0 during business hours)<br>
+          <strong>Metadata preservation:</strong> Preserves file permissions, timestamps, ownership<br>
+          <strong>Integrity checks:</strong> End-to-end checksum verification during and after transfer<br>
+          <strong>Encryption:</strong> TLS 1.2 in transit; respects S3/EFS encryption at rest
+        </div>
+      </div>
+
+      <div class="card blue">
+        <div class="card-title">🔍 DataSync vs Storage Gateway</div>
+        <div class="card-body">
+          <strong>DataSync</strong> = transfer / migration tool
+          <ul>
+            <li>Point-in-time or scheduled data movement</li>
+            <li>Used for migrating data to AWS or ongoing replication</li>
+            <li>Task-oriented: source → destination</li>
+            <li>No local cache, no hybrid access</li>
+          </ul>
+          <strong>Storage Gateway</strong> = hybrid storage integration
+          <ul>
+            <li>Ongoing hybrid access — on-premises apps use cloud storage transparently</li>
+            <li>Local cache for low-latency access</li>
+            <li>Not designed as a one-time migration tool</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ DMS ════════ -->
+  <div class="section" id="dms">
+    <div class="section-title">AWS DMS — Database Migration Service</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">🗄️ DMS Architecture</div>
+        <div class="card-body">
+          Three components:<br>
+          <ol>
+            <li><strong>Source endpoint</strong> — connection to source DB (on-prem or AWS)</li>
+            <li><strong>Replication instance</strong> — managed EC2 that runs DMS software; reads source, writes target</li>
+            <li><strong>Target endpoint</strong> — connection to destination DB</li>
+          </ol>
+          <strong>Supports:</strong> Oracle, SQL Server, MySQL, PostgreSQL, MongoDB, S3, Redshift, DynamoDB, Kafka, and more as source or target
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📋 DMS Migration Modes</div>
+        <div class="card-body">
+          <strong>Full Load:</strong> Copy all existing data — source must remain idle or expect data gap<br>
+          <strong>Full Load + CDC:</strong> Copy existing data, then capture ongoing changes — near-zero downtime<br>
+          <strong>CDC only:</strong> Ongoing replication of changes (source already pre-loaded)<br><br>
+          <strong>CDC source requirements:</strong>
+          <ul>
+            <li>Oracle: ARCHIVELOG mode + supplemental logging (LogMiner)</li>
+            <li>MySQL/Aurora: binary log (binlog) enabled</li>
+            <li>PostgreSQL: WAL (Write-Ahead Log) + logical replication slot</li>
+            <li>SQL Server: MS-CDC or backup enabled</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card blue">
+        <div class="card-title">🔄 AWS SCT — Schema Conversion Tool</div>
+        <div class="card-body">
+          <strong>Purpose:</strong> Convert database schema for heterogeneous migrations<br>
+          <strong>Converts:</strong> Tables, views, stored procedures, functions, triggers, indexes<br>
+          <strong>Required when:</strong> Source and target database engines differ (heterogeneous)<br>
+          <strong>NOT required when:</strong> Same engine (homogeneous) — MySQL → MySQL, Oracle → Oracle<br><br>
+          <strong>Workflow:</strong><br>
+          <code>SCT (schema conversion) → DMS (data migration)</code><br><br>
+          <strong>Examples:</strong>
+          <ul>
+            <li>Oracle → Aurora PostgreSQL: SCT required</li>
+            <li>SQL Server → Aurora MySQL: SCT required</li>
+            <li>MySQL → RDS MySQL: SCT NOT required</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card amber">
+        <div class="card-title">🔁 DMS Replication Instance HA</div>
+        <div class="card-body">
+          <strong>Multi-AZ option:</strong> Provision a standby replication instance in a second AZ for automatic failover<br>
+          <strong>Instance size:</strong> Choose based on data volume and LOB (Large Object Binary) size<br>
+          <strong>Network:</strong> Can be in a VPC with private connectivity to on-premises via Direct Connect or VPN<br>
+          <strong>Cost:</strong> Replication instance runs continuously — decommission after migration cutover<br>
+          <strong>Ongoing replication:</strong> Keep running indefinitely for continuous CDC-based sync
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ MIGRATION SERVICES ════════ -->
+  <div class="section" id="migration">
+    <div class="section-title">Server &amp; Application Migration Services</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">🖥️ AWS MGN — Application Migration Service</div>
+        <div class="card-body">
+          <strong>Purpose:</strong> Lift-and-shift (rehost) server migration to EC2<br>
+          <strong>Method:</strong> Continuous block-level replication via lightweight agent<br>
+          <strong>Process:</strong> Install agent → replication begins → launch Test instance → launch Cutover instance → decommission source<br>
+          <strong>RPO:</strong> Sub-second (continuous replication)<br>
+          <strong>RTO:</strong> Minutes (launch from replicated storage)<br>
+          <strong>Replaced:</strong> AWS Server Migration Service (SMS) — SMS is now end-of-life<br>
+          <strong>Supports:</strong> Physical, VMware, Hyper-V, other cloud providers
+        </div>
+      </div>
+
+      <div class="card blue">
+        <div class="card-title">🔍 AWS Application Discovery Service</div>
+        <div class="card-body">
+          <strong>Purpose:</strong> Discover and inventory on-premises infrastructure before migration<br><br>
+          <strong>Agentless Discovery:</strong>
+          <ul>
+            <li>VMware vCenter connector appliance</li>
+            <li>No agent install required on individual VMs</li>
+            <li>Collects: VM performance, utilization, network connections</li>
+          </ul>
+          <strong>Agent-based Discovery:</strong>
+          <ul>
+            <li>Lightweight agent on OS (Windows/Linux)</li>
+            <li>Collects: detailed OS metrics, running processes, network dependencies</li>
+            <li>Required for physical servers and non-VMware VMs</li>
+          </ul>
+          <strong>Integration:</strong> Data feeds into AWS Migration Hub
+        </div>
+      </div>
+
+      <div class="card amber">
+        <div class="card-title">🗺️ AWS Migration Hub</div>
+        <div class="card-body">
+          <strong>Purpose:</strong> Central console to track migration progress across all applications and tools<br>
+          <strong>Integrates with:</strong> MGN, DMS, Application Discovery Service, partner tools (Carbonite, ATADATA)<br>
+          <strong>Does NOT:</strong> Perform migrations itself — tracking only<br>
+          <strong>Application grouping:</strong> Define logical application groups (multiple servers/DBs)<br>
+          <strong>Phases tracked:</strong> Discover → Assess → Migrate → Test → Cutover<br>
+          <strong>Home region:</strong> Must select one AWS region as the Migration Hub home region
+        </div>
+      </div>
+
+      <div class="card purple">
+        <div class="card-title">📤 AWS Transfer Family</div>
+        <div class="card-body">
+          <strong>Purpose:</strong> Managed SFTP, FTPS, FTP, and AS2 servers fronting S3 or EFS<br>
+          <strong>Use case:</strong> Partner file exchange, B2B data transfer without changing partner tooling<br>
+          <strong>Authentication:</strong> Service-managed, Active Directory, or custom Lambda authorizer<br>
+          <strong>Endpoints:</strong> Public or VPC (private, internet-facing)<br>
+          <strong>DNS:</strong> Custom domain via Route 53 CNAME<br>
+          <strong>Backend:</strong> Files land directly in S3 or EFS — standard IAM permissions apply
+        </div>
+      </div>
+
+      <div class="card cyan">
+        <div class="card-title">🖥️ VM Import/Export</div>
+        <div class="card-body">
+          <strong>Purpose:</strong> Import existing VM images as EC2 AMIs or EBS snapshots<br>
+          <strong>Formats:</strong> VMware VMDK, Microsoft VHD, Citrix XEN<br>
+          <strong>Limitation:</strong> Requires VM to be shutdown for export — <strong>causes downtime</strong><br>
+          <strong>vs MGN:</strong> MGN = live continuous replication, near-zero downtime. VM Import = one-time snapshot, downtime required<br>
+          <strong>Use when:</strong> Simple test/dev VM import, not production lift-and-shift
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📊 Migration Strategies — The 7 Rs</div>
+        <div class="card-body">
+          <ul>
+            <li><strong>Retire</strong> — decommission; application no longer needed</li>
+            <li><strong>Retain</strong> — keep on-premises; too risky or not ready to migrate</li>
+            <li><strong>Relocate</strong> — move VMware workloads to VMware Cloud on AWS (no refactoring)</li>
+            <li><strong>Rehost</strong> — lift-and-shift to EC2 (AWS MGN); no code changes</li>
+            <li><strong>Replatform</strong> — minor optimisation (e.g., move DB to RDS); minimal code changes</li>
+            <li><strong>Repurchase</strong> — move to a SaaS product (e.g., CRM to Salesforce)</li>
+            <li><strong>Refactor / Re-architect</strong> — redesign for cloud-native (microservices, serverless, managed services); most effort, highest reward</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ COMPARISON TABLES ════════ -->
+  <div class="section" id="compare">
+    <div class="section-title">Comparison Tables</div>
+
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px">Table 1 — Storage Gateway Types at a Glance</p>
+    <table>
+      <thead><tr><th>Gateway Type</th><th>Protocol</th><th>Primary Storage</th><th>Use Case</th><th>Backup/Archive</th></tr></thead>
+      <tbody>
+        <tr><td>S3 File GW</td><td>NFS · SMB</td><td>Amazon S3</td><td>File shares → S3; hybrid file access</td><td>S3 lifecycle policies</td></tr>
+        <tr><td>FSx File GW</td><td>SMB only</td><td>FSx for Windows</td><td>Windows AD/ACL file shares</td><td>FSx backups</td></tr>
+        <tr><td>Volume GW Cached</td><td>iSCSI</td><td>Amazon S3 (cloud)</td><td>Migrate block storage to cloud; hot cache local</td><td>EBS snapshots in S3</td></tr>
+        <tr><td>Volume GW Stored</td><td>iSCSI</td><td>On-premises (local)</td><td>Full dataset local; async cloud backup</td><td>EBS snapshots in S3</td></tr>
+        <tr><td>Tape GW</td><td>iSCSI VTL</td><td>Amazon S3 (active)</td><td>Replace physical tape library</td><td>S3 Glacier / Glacier Deep Archive</td></tr>
+      </tbody>
+    </table>
+
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px">Table 2 — Snow Family Device Comparison</p>
+    <table>
+      <thead><tr><th>Device</th><th>Storage</th><th>Compute</th><th>Scale</th><th>Best For</th></tr></thead>
+      <tbody>
+        <tr><td>Snowcone</td><td>8 TB HDD / 14 TB SSD</td><td>2 vCPU, 4 GB RAM</td><td>TB</td><td>Edge, portable, disconnected</td></tr>
+        <tr><td>Snowball Edge Storage Opt.</td><td>80 TB HDD</td><td>40 vCPU, 80 GB RAM</td><td>80 TB each</td><td>Bulk data migration</td></tr>
+        <tr><td>Snowball Edge Compute Opt.</td><td>42 TB HDD / 28 TB NVMe</td><td>52 vCPU, 208 GB RAM ± GPU</td><td>TB</td><td>Edge ML/compute workloads</td></tr>
+        <tr><td>Snowmobile</td><td>100 PB per truck</td><td>N/A</td><td>Exabyte</td><td>Massive data center migration &gt;10 PB</td></tr>
+      </tbody>
+    </table>
+
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px">Table 3 — Migration Tool Selection Guide</p>
+    <table>
+      <thead><tr><th>Scenario</th><th>Right Tool</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Transfer &lt;1 week over network</td><td>AWS DataSync</td><td>Automated, incremental, bandwidth-throttled</td></tr>
+        <tr><td>Transfer &gt;1 week over network</td><td>Snow Family</td><td>Physical transfer faster and less disruptive</td></tr>
+        <tr><td>Lift-and-shift servers to EC2</td><td>AWS MGN</td><td>Continuous replication, near-zero downtime</td></tr>
+        <tr><td>Database engine change (Oracle → Aurora)</td><td>SCT + DMS</td><td>Schema conversion + data migration + CDC</td></tr>
+        <tr><td>Same-engine database migration</td><td>DMS (no SCT)</td><td>Homogeneous — no schema conversion needed</td></tr>
+        <tr><td>Partner SFTP file exchange → S3</td><td>Transfer Family</td><td>Managed SFTP/FTPS endpoint backed by S3</td></tr>
+        <tr><td>VMware workloads — no refactoring</td><td>VMware Cloud on AWS</td><td>Run native VMware on AWS bare-metal (Relocate)</td></tr>
+        <tr><td>Ongoing incremental file sync</td><td>DataSync (scheduled task)</td><td>Detects changed files, cron schedule, throttled</td></tr>
+        <tr><td>On-prem NFS hybrid access to S3</td><td>S3 File Gateway</td><td>NFS interface + local cache + S3 backend</td></tr>
+        <tr><td>Windows SMB + AD + NTFS ACLs</td><td>FSx File Gateway</td><td>Full Windows permission semantics</td></tr>
+      </tbody>
+    </table>
+
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px">Table 4 — DMS Heterogeneous vs Homogeneous Migration</p>
+    <table>
+      <thead><tr><th>Migration Type</th><th>Example</th><th>SCT Required?</th><th>Tools</th></tr></thead>
+      <tbody>
+        <tr><td>Homogeneous</td><td>MySQL → RDS MySQL</td><td class="no">NO</td><td>DMS (Full Load + CDC)</td></tr>
+        <tr><td>Homogeneous</td><td>Oracle → RDS Oracle</td><td class="no">NO</td><td>DMS or native export/import</td></tr>
+        <tr><td>Heterogeneous</td><td>Oracle → Aurora PostgreSQL</td><td class="yes">YES</td><td>SCT then DMS</td></tr>
+        <tr><td>Heterogeneous</td><td>SQL Server → Aurora MySQL</td><td class="yes">YES</td><td>SCT then DMS</td></tr>
+        <tr><td>Heterogeneous</td><td>Oracle → Amazon Redshift</td><td class="yes">YES</td><td>SCT then DMS</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ════════ EXAM TIPS ════════ -->
+  <div class="section" id="exam-tips">
+    <div class="section-title">Exam Tips — High-Yield Distinctions</div>
+    <div class="tips-grid">
+      <div class="tip"><strong>S3 File GW vs FSx File GW:</strong> If the question mentions Windows, Active Directory, NTFS ACLs, or DFS → FSx File GW. If it mentions NFS or S3-native access from AWS services → S3 File GW.</div>
+      <div class="tip"><strong>Volume GW Cached vs Stored:</strong> Cached = cloud is primary, cache is local. Stored = on-premises is primary, cloud is backup. Cached = smaller local footprint; Stored = full dataset locally.</div>
+      <div class="tip"><strong>Tape GW:</strong> Triggered by keywords: virtual tape library, VTL, backup software (Veeam/NetBackup), replace physical tapes, S3 Glacier for tapes. iSCSI VTL → Tape GW.</div>
+      <div class="tip"><strong>Snow family selection:</strong> Network transfer &gt; ~1 week → Snow. Edge/disconnected → Snowcone. Bulk up to 80 TB → Snowball Edge Storage. &gt;10 PB → Snowmobile.</div>
+      <div class="tip"><strong>Snow + DataSync combo:</strong> Snow family for bulk initial migration; DataSync for ongoing incremental delta sync. This two-phase pattern is the standard AWS migration best practice.</div>
+      <div class="tip"><strong>SCT is NOT part of DMS:</strong> SCT is a separate tool (installed on your laptop/server). DMS performs the data movement. Always: SCT first (schema) → DMS second (data) for heterogeneous migrations.</div>
+      <div class="tip"><strong>DMS CDC prerequisites:</strong> Oracle needs ARCHIVELOG mode + supplemental logging. MySQL/Aurora needs binlog. PostgreSQL needs WAL + logical replication. Without these, only Full Load is possible.</div>
+      <div class="tip"><strong>MGN vs DRS:</strong> MGN = permanent migration to AWS (servers stay in AWS after cutover). DRS = DR replication (on-premises stays primary; AWS is standby). Both use continuous block replication.</div>
+      <div class="tip"><strong>Transfer Family:</strong> Triggered by: SFTP, FTPS, FTP, AS2, external partner upload, no client changes required, files land in S3 or EFS. It is a managed protocol endpoint — not a transfer/migration service.</div>
+      <div class="tip"><strong>DataSync vs Storage GW:</strong> DataSync = migration/scheduled transfer (task-oriented). Storage GW = hybrid storage (ongoing on-premises access with local cache). If "ongoing hybrid access" → Storage GW. If "scheduled sync" → DataSync.</div>
+      <div class="tip"><strong>VM Import/Export vs MGN:</strong> VM Import/Export requires VM shutdown → downtime. MGN uses live continuous replication → near-zero downtime. For production migrations, always MGN.</div>
+      <div class="tip"><strong>7 Rs order by effort:</strong> Retire (none) → Retain (none) → Relocate (low) → Rehost (low) → Replatform (medium) → Repurchase (medium) → Refactor (high). Refactor = most effort, highest cloud benefit.</div>
+    </div>
+  </div>
+
+  <!-- ════════ MNEMONICS ════════ -->
+  <div class="section">
+    <div class="section-title">Memory Aids — Mnemonics</div>
+    <div class="mnemonic-grid">
+
+      <div class="mnemonic">
+        <div class="mnemonic-word">CAVE</div>
+        <div class="mnemonic-body">
+          Volume Gateway <strong>Cached</strong> mode:<br>
+          <span>C</span>loud (S3) holds primary data<br>
+          <span>A</span>ccess cache for hot blocks locally<br>
+          <span>V</span>olume iSCSI interface<br>
+          <span>E</span>BS snapshots for EC2 restore
+        </div>
+      </div>
+
+      <div class="mnemonic">
+        <div class="mnemonic-word">SAFE</div>
+        <div class="mnemonic-body">
+          Volume Gateway <strong>Stored</strong> mode:<br>
+          <span>S</span>tored locally — full dataset on-prem<br>
+          <span>A</span>sync backup to S3<br>
+          <span>F</span>ull-dataset local low-latency access<br>
+          <span>E</span>BS snapshots for DR in AWS
+        </div>
+      </div>
+
+      <div class="mnemonic">
+        <div class="mnemonic-word">DISK</div>
+        <div class="mnemonic-body">
+          Snow family selection rule:<br>
+          <span>D</span>ays &gt; 7 to transfer → use Snow<br>
+          <span>I</span>solated/disconnected edge → Snowcone<br>
+          <span>S</span>torage bulk (&lt;100 TB) → Snowball Edge<br>
+          <span>K</span>ilotonne of data (&gt;10 PB) → Snowmobile
+        </div>
+      </div>
+
+      <div class="mnemonic">
+        <div class="mnemonic-word">FLASH</div>
+        <div class="mnemonic-body">
+          DMS heterogeneous migration steps:<br>
+          <span>F</span>irst run SCT (schema conversion)<br>
+          <span>L</span>aunch DMS replication instance<br>
+          <span>A</span>dd source + target endpoints<br>
+          <span>S</span>tart Full Load task<br>
+          <span>H</span>ook up CDC until cutover
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ QUICK REFERENCE ════════ -->
+  <div class="section" id="quick-ref">
+    <div class="section-title">Quick-Reference Values</div>
+    <div class="qref-grid">
+      <div class="qref"><span class="qref-label">Snowcone HDD capacity</span><span class="qref-val">8 TB</span></div>
+      <div class="qref"><span class="qref-label">Snowcone SSD capacity</span><span class="qref-val">14 TB</span></div>
+      <div class="qref"><span class="qref-label">Snowball Edge Storage Opt.</span><span class="qref-val">80 TB HDD</span></div>
+      <div class="qref"><span class="qref-label">Snowball Edge Compute Opt.</span><span class="qref-val">42 TB HDD / 28 TB NVMe</span></div>
+      <div class="qref"><span class="qref-label">Snowmobile capacity</span><span class="qref-val">100 PB per truck</span></div>
+      <div class="qref"><span class="qref-label">Snow encryption</span><span class="qref-val">256-bit AES + KMS</span></div>
+      <div class="qref"><span class="qref-label">Snow → DataSync threshold</span><span class="qref-val">&gt;1 week transfer time</span></div>
+      <div class="qref"><span class="qref-label">Snowmobile recommended at</span><span class="qref-val">&gt;10 PB</span></div>
+      <div class="qref"><span class="qref-label">Tape GW active tapes in</span><span class="qref-val">Amazon S3</span></div>
+      <div class="qref"><span class="qref-label">Tape GW archived tapes in</span><span class="qref-val">S3 Glacier / Deep Archive</span></div>
+      <div class="qref"><span class="qref-label">DMS max retention (PITR)</span><span class="qref-val">35 days (same as RDS)</span></div>
+      <div class="qref"><span class="qref-label">MGN RPO</span><span class="qref-val">Sub-second</span></div>
+      <div class="qref"><span class="qref-label">MGN RTO</span><span class="qref-val">Minutes</span></div>
+      <div class="qref"><span class="qref-label">SCT required for</span><span class="qref-val">Heterogeneous only</span></div>
+      <div class="qref"><span class="qref-label">Transfer Family protocols</span><span class="qref-val">SFTP · FTPS · FTP · AS2</span></div>
+      <div class="qref"><span class="qref-label">DataSync agent deployed as</span><span class="qref-val">VM appliance / EC2</span></div>
+    </div>
+
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px;margin-top:24px">Trigger Words → Service Mapping</p>
+    <table class="trigger-table">
+      <thead><tr><th>Trigger Phrase</th><th>→ AWS Service / Answer</th></tr></thead>
+      <tbody>
+        <tr><td>NFS / SMB → S3, local cache</td><td>S3 File Gateway</td></tr>
+        <tr><td>Windows ACLs / Active Directory file shares</td><td>FSx File Gateway</td></tr>
+        <tr><td>iSCSI block storage, primary in cloud</td><td>Volume Gateway Cached</td></tr>
+        <tr><td>iSCSI block storage, full dataset on-prem</td><td>Volume Gateway Stored</td></tr>
+        <tr><td>Virtual Tape Library / VTL / backup software</td><td>Tape Gateway</td></tr>
+        <tr><td>Replace physical tapes with Glacier</td><td>Tape Gateway</td></tr>
+        <tr><td>Exabyte migration, &gt;10 PB</td><td>AWS Snowmobile</td></tr>
+        <tr><td>Edge computing, disconnected, 2kg device</td><td>AWS Snowcone</td></tr>
+        <tr><td>80 TB bulk offline migration</td><td>Snowball Edge Storage Optimized</td></tr>
+        <tr><td>Scheduled nightly sync, bandwidth throttle</td><td>AWS DataSync</td></tr>
+        <tr><td>SFTP partners upload to S3</td><td>AWS Transfer Family</td></tr>
+        <tr><td>Lift-and-shift servers, near-zero downtime</td><td>AWS MGN</td></tr>
+        <tr><td>Oracle → Aurora PostgreSQL migration</td><td>SCT then DMS</td></tr>
+        <tr><td>MySQL → RDS MySQL migration</td><td>DMS only (no SCT)</td></tr>
+        <tr><td>Discovery vCenter VMs agentless</td><td>Application Discovery Service (agentless)</td></tr>
+        <tr><td>Central migration tracking dashboard</td><td>AWS Migration Hub</td></tr>
+        <tr><td>VMware workloads, no refactoring needed</td><td>VMware Cloud on AWS</td></tr>
+        <tr><td>One-time VM import from VMDK/VHD</td><td>VM Import/Export</td></tr>
+        <tr><td>Microservices, Lambda, managed services redesign</td><td>Refactor / Re-architect</td></tr>
+        <tr><td>Move to RDS with no code change</td><td>Replatform</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ════════ CTA ════════ -->
+  <div class="cta-row">
+    <a href="chapter18.html" class="cta cta-primary">🗄️ Take Mock Test — Chapter 18</a>
+    <a href="index.html" class="cta cta-secondary">← Back to Index</a>
+  </div>
+
+</div>
+</body>
+</html>

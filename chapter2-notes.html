@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 2 — EC2 Key Notes | AWS SAA-C03</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f1923; color: #e2eaf4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; line-height: 1.6; }
+
+  /* ── Header ── */
+  header { background: #0a1520; border-bottom: 3px solid #10b981; padding: 18px 32px; display: flex; align-items: center; gap: 18px; position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
+  .back-btn { background: #1a2840; color: #FF9900; text-decoration: none; padding: 7px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 700; border: 1px solid #2a3850; white-space: nowrap; transition: background 0.2s; }
+  .back-btn:hover { background: #243550; }
+  .hinfo { flex: 1; }
+  .hinfo .htag { font-size: 0.72rem; color: #10b981; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  .hinfo h1 { font-size: 1.25rem; font-weight: 800; color: #fff; margin-top: 2px; }
+  .domain-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(16,185,129,0.12); color: #10b981; border: 1px solid #10b981; padding: 4px 12px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; margin-top: 6px; }
+  .mock-link { background: #10b981; color: #fff; text-decoration: none; padding: 8px 18px; border-radius: 8px; font-size: 0.82rem; font-weight: 800; white-space: nowrap; transition: opacity 0.2s; }
+  .mock-link:hover { opacity: 0.85; }
+
+  /* ── Layout ── */
+  .page-wrap { max-width: 1200px; margin: 0 auto; padding: 36px 32px 80px; }
+
+  /* ── Section headings ── */
+  .section-heading { font-size: 0.72rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 2.5px; margin: 44px 0 18px; display: flex; align-items: center; gap: 10px; }
+  .section-heading::after { content: ''; flex: 1; height: 1px; background: #1e3048; }
+
+  /* ── Pills ── */
+  .pills { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .pill { background: #1a2840; border: 1px solid #2a3850; border-radius: 24px; padding: 8px 18px; font-size: 0.82rem; color: #c9daea; display: flex; align-items: center; gap: 8px; }
+  .pill strong { color: #FF9900; }
+
+  /* ── Cards grid ── */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+  .card { background: #1a2840; border-radius: 14px; border: 1px solid #2a3850; overflow: hidden; }
+  .card-head { padding: 14px 20px 12px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #243350; }
+  .card-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .card-head h3 { font-size: 0.98rem; font-weight: 800; color: #fff; }
+  .card-head .badge { margin-left: auto; font-size: 0.65rem; padding: 2px 8px; border-radius: 10px; font-weight: 800; flex-shrink: 0; }
+  .card-body { padding: 16px 20px; }
+  .card-body ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .card-body ul li { font-size: 0.88rem; color: #c9daea; padding-left: 16px; position: relative; }
+  .card-body ul li::before { content: '›'; position: absolute; left: 0; color: #FF9900; font-weight: 700; }
+  .card-body ul li strong { color: #fff; }
+  .card-body ul li .hl { color: #fbbf24; font-weight: 700; }
+  .card-body ul li .red { color: #f87171; font-weight: 700; }
+  .card-body ul li .green { color: #34d399; font-weight: 700; }
+  .card-body ul li .blue { color: #60a5fa; font-weight: 700; }
+  .card-body ul li code { background: #0d1e2e; color: #a5f3fc; padding: 1px 6px; border-radius: 4px; font-size: 0.82rem; }
+
+  .c-green .card-head  { border-left: 4px solid #10b981; }
+  .c-blue .card-head   { border-left: 4px solid #60a5fa; }
+  .c-yellow .card-head { border-left: 4px solid #fbbf24; }
+  .c-red .card-head    { border-left: 4px solid #f87171; }
+  .c-purple .card-head { border-left: 4px solid #a78bfa; }
+  .c-orange .card-head { border-left: 4px solid #fb923c; }
+  .c-pink .card-head   { border-left: 4px solid #f472b6; }
+  .c-teal .card-head   { border-left: 4px solid #2dd4bf; }
+  .c-indigo .card-head { border-left: 4px solid #818cf8; }
+
+  .badge-green  { background: rgba(16,185,129,0.18); color: #34d399; }
+  .badge-blue   { background: rgba(96,165,250,0.18); color: #60a5fa; }
+  .badge-yellow { background: rgba(251,191,36,0.18); color: #fbbf24; }
+  .badge-red    { background: rgba(239,68,68,0.18); color: #f87171; }
+  .badge-purple { background: rgba(167,139,250,0.18); color: #a78bfa; }
+  .badge-orange { background: rgba(251,146,60,0.18); color: #fb923c; }
+
+  /* ── Instance family grid ── */
+  .family-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .family-card { background: #142030; border-radius: 10px; padding: 14px 16px; border: 1px solid #1e3048; border-top: 3px solid var(--fc, #FF9900); }
+  .family-name { font-size: 1rem; font-weight: 800; color: var(--fc, #FF9900); margin-bottom: 4px; }
+  .family-type { font-size: 0.68rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; font-weight: 700; }
+  .family-instances { font-size: 0.82rem; color: #c9daea; margin-bottom: 8px; }
+  .family-use { font-size: 0.8rem; color: #8ba4bf; line-height: 1.5; }
+  .family-use strong { color: #c9daea; }
+
+  /* ── Purchasing options table ── */
+  .comp-wrap { overflow-x: auto; }
+  .comp-wrap table, table.comp { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  thead tr { background: #142030; }
+  th { padding: 12px 16px; text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.8px; color: #8ba4bf; border-bottom: 2px solid #2a3850; font-weight: 700; }
+  td { padding: 11px 16px; border-bottom: 1px solid #1e3048; color: #c9daea; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #1a2840; }
+  td strong { color: #fff; }
+  .td-yes { color: #34d399; font-weight: 700; }
+  .td-no  { color: #f87171; font-weight: 700; }
+  .td-na  { color: #4a5d6e; }
+  .td-orange { color: #fb923c; font-weight: 700; }
+  .tbl-wrap { background: #1a2840; border-radius: 14px; border: 1px solid #2a3850; overflow: hidden; }
+
+  /* ── Placement groups visual ── */
+  .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .pg-card { background: #1a2840; border-radius: 12px; padding: 18px 20px; border: 1px solid #2a3850; }
+  .pg-name { font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 4px; }
+  .pg-tag { display: inline-block; font-size: 0.68rem; padding: 2px 8px; border-radius: 8px; font-weight: 700; margin-bottom: 12px; }
+  .pg-rows { display: flex; flex-direction: column; gap: 6px; }
+  .pg-row { display: flex; gap: 8px; font-size: 0.83rem; color: #c9daea; }
+  .pg-row .lbl { color: #8ba4bf; min-width: 80px; font-weight: 600; }
+
+  /* ── Exam tips ── */
+  .tips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .tip { background: #1a2840; border-radius: 12px; padding: 16px 18px; border-left: 4px solid #FF9900; }
+  .tip .tip-label { font-size: 0.68rem; color: #FF9900; text-transform: uppercase; letter-spacing: 1px; font-weight: 800; margin-bottom: 6px; }
+  .tip p { font-size: 0.87rem; color: #c9daea; line-height: 1.55; }
+  .tip p strong { color: #fff; }
+  .tip.danger { border-left-color: #ef4444; }
+  .tip.danger .tip-label { color: #f87171; }
+  .tip.success { border-left-color: #34d399; }
+  .tip.success .tip-label { color: #34d399; }
+  .tip.info { border-left-color: #60a5fa; }
+  .tip.info .tip-label { color: #60a5fa; }
+
+  /* ── Mnemonics ── */
+  .mnemonic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .mnemonic { background: linear-gradient(135deg, #1a2840 0%, #142030 100%); border-radius: 12px; padding: 18px 20px; border: 1px solid #2a3850; }
+  .mnemonic .m-title { font-size: 0.78rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; font-weight: 700; }
+  .mnemonic .m-acronym { font-size: 1.5rem; font-weight: 900; color: #FF9900; letter-spacing: 4px; margin-bottom: 10px; }
+  .mnemonic .m-items { display: flex; flex-direction: column; gap: 4px; }
+  .mnemonic .m-item { font-size: 0.85rem; color: #c9daea; }
+  .mnemonic .m-item span { color: #FF9900; font-weight: 800; }
+  .mnemonic .m-desc { font-size: 0.82rem; color: #8ba4bf; margin-top: 10px; border-top: 1px solid #2a3850; padding-top: 10px; line-height: 1.5; }
+
+  /* ── Quick ref ── */
+  .qref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .qref { background: #142030; border-radius: 10px; padding: 14px 16px; border: 1px solid #1e3048; }
+  .qref .qref-key { font-size: 0.72rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; font-weight: 700; }
+  .qref .qref-val { font-size: 0.9rem; font-weight: 700; color: #fff; }
+  .qref .qref-note { font-size: 0.78rem; color: #8ba4bf; margin-top: 3px; }
+
+  /* ── Scaling policies ── */
+  .policy-list { display: flex; flex-direction: column; gap: 10px; }
+  .policy-item { background: #142030; border-radius: 10px; padding: 14px 18px; border-left: 3px solid #10b981; display: flex; gap: 14px; align-items: flex-start; }
+  .policy-name { font-size: 0.85rem; font-weight: 800; color: #fff; min-width: 160px; }
+  .policy-desc { font-size: 0.84rem; color: #c9daea; line-height: 1.5; }
+  .policy-item.blue { border-left-color: #60a5fa; }
+  .policy-item.yellow { border-left-color: #fbbf24; }
+  .policy-item.purple { border-left-color: #a78bfa; }
+  .policy-item.orange { border-left-color: #fb923c; }
+
+  footer { text-align: center; padding: 24px 20px; color: #4a5d6e; font-size: 0.8rem; border-top: 1px solid #1a2840; margin-top: 20px; }
+
+  @media (max-width: 700px) {
+    header { padding: 14px 18px; }
+    .page-wrap { padding: 24px 18px 60px; }
+    .cards, .family-grid, .pg-grid, .tips-grid, .mnemonic-grid, .qref-grid { grid-template-columns: 1fr; }
+    .policy-item { flex-direction: column; gap: 6px; }
+    .policy-name { min-width: unset; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="index.html" class="back-btn">← Index</a>
+  <div class="hinfo">
+    <div class="htag">Chapter 02 — Key Notes &amp; Study Reference</div>
+    <h1>Amazon EC2 &amp; Compute Options</h1>
+    <div class="domain-badge">💻 Domain 3 — High-Performing Architectures (24%)</div>
+  </div>
+  <a href="chapter2.html" class="mock-link">Take Mock Test →</a>
+</header>
+
+<div class="page-wrap">
+
+  <div class="pills" style="margin-top:4px">
+    <div class="pill"><strong>Virtualized</strong> Elastic compute in the cloud</div>
+    <div class="pill"><strong>Region + AZ</strong> instances tied to specific AZ</div>
+    <div class="pill"><strong>Per-second</strong> billing (minimum 60 seconds)</div>
+    <div class="pill"><strong>400+</strong> instance types across families</div>
+  </div>
+
+  <!-- ═══════════ INSTANCE FAMILIES ═══════════ -->
+  <div class="section-heading">Instance Families &amp; Use Cases</div>
+  <div class="family-grid">
+    <div class="family-card" style="--fc:#fbbf24">
+      <div class="family-name">General Purpose</div>
+      <div class="family-type">Balanced CPU / Memory / Network</div>
+      <div class="family-instances">T3, T4g, M5, M6i, M7g</div>
+      <div class="family-use"><strong>T-series:</strong> burstable CPU using credits. <strong>M-series:</strong> steady workloads. Web servers, small DBs, dev environments.</div>
+    </div>
+    <div class="family-card" style="--fc:#60a5fa">
+      <div class="family-name">Compute Optimized</div>
+      <div class="family-type">High CPU-to-Memory Ratio</div>
+      <div class="family-instances">C5, C6g, C7g</div>
+      <div class="family-use">Batch processing, HPC, gaming servers, scientific modeling, media transcoding, ML inference.</div>
+    </div>
+    <div class="family-card" style="--fc:#a78bfa">
+      <div class="family-name">Memory Optimized</div>
+      <div class="family-type">High Memory-to-CPU Ratio</div>
+      <div class="family-instances">R5, R6g, X1e, X2, z1d, u-*</div>
+      <div class="family-use">In-memory databases, real-time big data analytics, SAP HANA. X1e: up to 3,904 GiB RAM.</div>
+    </div>
+    <div class="family-card" style="--fc:#fb923c">
+      <div class="family-name">Storage Optimized</div>
+      <div class="family-type">High Sequential Read/Write</div>
+      <div class="family-instances">I3, I4i, D2, D3, H1</div>
+      <div class="family-use">NoSQL databases, data warehousing, OLTP, distributed file systems (HDFS). I-family: NVMe SSD.</div>
+    </div>
+    <div class="family-card" style="--fc:#34d399">
+      <div class="family-name">Accelerated Computing</div>
+      <div class="family-type">GPU / FPGA / Custom Silicon</div>
+      <div class="family-instances">P4, P5, G4, G5, F1, Trn1, Inf2</div>
+      <div class="family-use"><strong>P-series:</strong> ML training. <strong>G-series:</strong> GPU inference &amp; graphics. <strong>Trn/Inf:</strong> AWS Trainium &amp; Inferentia chips.</div>
+    </div>
+    <div class="family-card" style="--fc:#f472b6">
+      <div class="family-name">T-Series Burst Model</div>
+      <div class="family-type">CPU Credit System</div>
+      <div class="family-instances">T2, T3, T3a, T4g</div>
+      <div class="family-use">Earns CPU credits when below baseline. Spends credits for bursts above baseline. <strong>Unlimited mode</strong> allows sustained burst at extra cost.</div>
+    </div>
+  </div>
+
+  <!-- ═══════════ PURCHASING OPTIONS ═══════════ -->
+  <div class="section-heading">Purchasing Options &amp; Cost Model</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>Option</th><th>Discount vs On-Demand</th><th>Commitment</th><th>Interruption</th><th>Best For</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>On-Demand</strong></td>
+          <td class="td-na">None</td>
+          <td class="td-na">None</td>
+          <td class="td-no">No</td>
+          <td>Unpredictable workloads, dev/test, short-term</td>
+        </tr>
+        <tr>
+          <td><strong>Reserved (Standard)</strong></td>
+          <td class="td-green">Up to 72%</td>
+          <td>1 or 3 year</td>
+          <td class="td-no">No</td>
+          <td>Steady-state, predictable workloads</td>
+        </tr>
+        <tr>
+          <td><strong>Reserved (Convertible)</strong></td>
+          <td class="td-green">Up to 66%</td>
+          <td>1 or 3 year</td>
+          <td class="td-no">No</td>
+          <td>Flexible workloads — can change instance family/OS</td>
+        </tr>
+        <tr>
+          <td><strong>Savings Plans (Compute)</strong></td>
+          <td class="td-green">Up to 66%</td>
+          <td>1 or 3 year</td>
+          <td class="td-no">No</td>
+          <td>Flexible across EC2, Lambda, Fargate — any region</td>
+        </tr>
+        <tr>
+          <td><strong>Savings Plans (EC2)</strong></td>
+          <td class="td-green">Up to 72%</td>
+          <td>1 or 3 year</td>
+          <td class="td-no">No</td>
+          <td>Specific instance family in a region, flexible OS/size</td>
+        </tr>
+        <tr>
+          <td><strong>Spot Instances</strong></td>
+          <td class="td-green">Up to 90%</td>
+          <td class="td-na">None</td>
+          <td class="td-orange">2-min warning</td>
+          <td>Batch, stateless, fault-tolerant, flexible start/end</td>
+        </tr>
+        <tr>
+          <td><strong>Dedicated Host</strong></td>
+          <td class="td-na">Most expensive</td>
+          <td>On-Demand or Reserved</td>
+          <td class="td-no">No</td>
+          <td>BYOL (Oracle, Windows), compliance, server-bound licenses</td>
+        </tr>
+        <tr>
+          <td><strong>Dedicated Instance</strong></td>
+          <td class="td-na">Higher cost</td>
+          <td class="td-na">None required</td>
+          <td class="td-no">No</td>
+          <td>Hardware isolation required, but AWS manages placement</td>
+        </tr>
+        <tr>
+          <td><strong>Capacity Reservations</strong></td>
+          <td class="td-na">None (pay On-Demand)</td>
+          <td class="td-na">None</td>
+          <td class="td-no">No</td>
+          <td>Guarantee capacity in a specific AZ, combine with Savings Plans</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════ CORE CONCEPT CARDS ═══════════ -->
+  <div class="section-heading">Core Concepts</div>
+  <div class="cards">
+
+    <div class="card c-orange">
+      <div class="card-head"><span class="card-icon">💾</span><h3>AMI — Amazon Machine Image</h3><span class="badge badge-orange">Launch Template</span></div>
+      <div class="card-body"><ul>
+        <li><strong>Region-specific</strong> — AMIs must be copied to use in another region</li>
+        <li>Contains: OS, software, EBS snapshot or instance store volumes, permissions</li>
+        <li><strong>EBS-backed</strong>: root volume is EBS — data persists after stop, can hibernate</li>
+        <li><strong>Instance Store-backed</strong>: root is ephemeral — data lost on stop/terminate</li>
+        <li>Public AMIs, private AMIs, AWS Marketplace AMIs</li>
+        <li>You own your custom AMI — can share with specific accounts or make public</li>
+        <li>Encrypted AMIs require KMS key permission to launch</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-red">
+      <div class="card-head"><span class="card-icon">⚡</span><h3>Instance Store</h3><span class="badge badge-red">Ephemeral</span></div>
+      <div class="card-body"><ul>
+        <li>Physically attached NVMe SSDs — highest disk I/O performance</li>
+        <li><span class="red">Data is LOST</span> on: instance stop, terminate, hibernate, or hardware failure</li>
+        <li><span class="green">Data survives</span>: reboot only</li>
+        <li>Cannot be detached or moved to another instance</li>
+        <li>No additional cost — included in instance price</li>
+        <li>Best for: buffers, caches, scratch data, temporary files, replicated data (Redis cluster)</li>
+        <li>Storage Optimized instances (I3, I4i) have large instance stores</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-teal">
+      <div class="card-head"><span class="card-icon">🌐</span><h3>Elastic Network Interface (ENI)</h3><span class="badge badge-blue">Networking</span></div>
+      <div class="card-body"><ul>
+        <li>Virtual NIC — bound to a specific AZ</li>
+        <li>Each instance has a primary ENI that cannot be detached</li>
+        <li><strong>Secondary ENIs</strong> can be created separately and attached/detached</li>
+        <li>Moving an ENI between instances moves its private IP, Elastic IP, MAC address</li>
+        <li>Use case: failover — move ENI to standby instance to preserve IP</li>
+        <li>Each ENI can have multiple private IPs and one or more security groups</li>
+        <li>MAC address stays with ENI — useful for software license binding</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-blue">
+      <div class="card-head"><span class="card-icon">🚀</span><h3>Enhanced Networking &amp; EFA</h3><span class="badge badge-blue">HPC</span></div>
+      <div class="card-body"><ul>
+        <li><strong>Enhanced Networking (ENA)</strong>: up to 100 Gbps, SR-IOV, lower latency, no extra cost</li>
+        <li><strong>Intel 82599 VF (ENA alternative)</strong>: up to 10 Gbps — older generation</li>
+        <li><strong>Elastic Fabric Adapter (EFA)</strong>: enhanced for HPC / MPI workloads on Linux</li>
+        <li>EFA bypasses the OS kernel using OS-bypass hardware interface</li>
+        <li>EFA provides lower and consistent latency for tightly-coupled parallel computing</li>
+        <li>EFA is not supported on Windows — use Enhanced Networking for Windows HPC</li>
+        <li>Enable ENA via <code>aws ec2 modify-instance-attribute</code></li>
+      </ul></div>
+    </div>
+
+    <div class="card c-yellow">
+      <div class="card-head"><span class="card-icon">🛡️</span><h3>Security Groups</h3><span class="badge badge-yellow">Stateful Firewall</span></div>
+      <div class="card-body"><ul>
+        <li><span class="green">Stateful</span> — inbound allow automatically allows return outbound traffic</li>
+        <li><span class="red">Allow rules only</span> — no explicit deny rules (use NACLs for explicit deny)</li>
+        <li>Default: <span class="red">deny all inbound</span>, allow all outbound</li>
+        <li>Can <strong>reference other security groups</strong> as source/destination</li>
+        <li>Applied at the <strong>instance (ENI) level</strong>, not subnet level</li>
+        <li>Up to <strong>5 security groups</strong> per ENI</li>
+        <li>Changes take effect immediately — no restart required</li>
+        <li>SGs are VPC-scoped (can be shared across subnets in same VPC)</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-green">
+      <div class="card-head"><span class="card-icon">📋</span><h3>User Data &amp; Instance Metadata</h3><span class="badge badge-green">Bootstrap</span></div>
+      <div class="card-body"><ul>
+        <li><strong>User Data</strong>: bootstrap script run once at first launch via cloud-init</li>
+        <li>User Data runs as <strong>root</strong> — all commands execute with root privileges</li>
+        <li>Logs at <code>/var/log/cloud-init-output.log</code></li>
+        <li><strong>Instance Metadata</strong>: <code>http://169.254.169.254/latest/meta-data/</code> — accessible from inside instance only</li>
+        <li>Metadata includes: instance-id, AMI-id, public-ip, hostname, IAM role credentials</li>
+        <li><strong>IMDSv2</strong>: session-oriented, requires PUT token first — more secure against SSRF</li>
+        <li>User Data <span class="red">is not encrypted</span> — never put secrets in User Data</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-purple">
+      <div class="card-head"><span class="card-icon">🌙</span><h3>EC2 Hibernate</h3><span class="badge badge-purple">RAM Persistence</span></div>
+      <div class="card-body"><ul>
+        <li>Saves the <strong>in-memory RAM state</strong> to the EBS root volume on stop</li>
+        <li>On restart: restores RAM, resumes processes — <span class="green">faster boot</span> than cold start</li>
+        <li>The instance <strong>retains its instance ID</strong> through hibernate/resume</li>
+        <li>Requirements: EBS root volume must be <strong>encrypted</strong>, instance RAM ≤ 150 GB</li>
+        <li>Not supported on bare metal instances</li>
+        <li>Maximum hibernate duration: <span class="hl">60 days</span></li>
+        <li>Available for On-Demand and Reserved Instances (not Spot)</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-indigo">
+      <div class="card-head"><span class="card-icon">🔍</span><h3>EC2 Status Checks &amp; Monitoring</h3><span class="badge badge-green">Observability</span></div>
+      <div class="card-body"><ul>
+        <li><strong>System Status Check</strong>: checks AWS infrastructure (network, power, hardware) — <span class="blue">AWS resolves</span></li>
+        <li><strong>Instance Status Check</strong>: checks OS/software issues (kernel, network config) — <span class="orange">you must fix</span></li>
+        <li><strong>Basic CloudWatch</strong>: metrics every <span class="hl">5 minutes</span> — free</li>
+        <li><strong>Detailed CloudWatch</strong>: metrics every <span class="hl">1 minute</span> — additional cost</li>
+        <li><strong>CloudWatch Agent</strong>: install on instance for memory, disk, custom metrics</li>
+        <li>CloudWatch does NOT have memory metrics by default — requires agent</li>
+        <li>Auto recovery: CW alarm → recover action → same instance ID, IP, EBS</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-teal">
+      <div class="card-head"><span class="card-icon">🎯</span><h3>Spot Instances &amp; Spot Fleets</h3><span class="badge badge-orange">Up to 90% off</span></div>
+      <div class="card-body"><ul>
+        <li>AWS reclaims Spot instances with a <span class="hl">2-minute warning</span> via instance metadata/EventBridge</li>
+        <li>Best for: batch jobs, image rendering, ML training, stateless services, CI/CD</li>
+        <li><span class="red">Not suitable</span> for: databases, critical single-instance web servers, stateful apps</li>
+        <li><strong>Spot Fleet</strong>: collection of Spot + (optional) On-Demand instances</li>
+        <li>Fleet strategies: <strong>lowestPrice</strong> / <strong>diversified</strong> / <strong>capacityOptimized</strong></li>
+        <li><strong>Spot Block</strong>: reserve Spot for 1–6 hours (deprecated feature)</li>
+        <li>Interruption behavior: terminate, stop, or hibernate</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-blue">
+      <div class="card-head"><span class="card-icon">🏠</span><h3>Dedicated Hosts vs Dedicated Instances</h3><span class="badge badge-blue">Isolation</span></div>
+      <div class="card-body"><ul>
+        <li><strong>Dedicated Host</strong>: full physical server — you control instance placement, see socket/core counts</li>
+        <li>Dedicated Host enables <span class="hl">BYOL</span> (Bring Your Own License) for Oracle, Windows Server, SQL Server</li>
+        <li>Most expensive option; can be purchased as On-Demand or Reserved</li>
+        <li><strong>Dedicated Instance</strong>: hardware dedicated to your account, but AWS manages server placement</li>
+        <li>Dedicated Instance: no BYOL socket/core control, no control over host placement</li>
+        <li>Both options: instance does NOT share hardware with other AWS customer accounts</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-green">
+      <div class="card-head"><span class="card-icon">🚪</span><h3>Bastion Host &amp; Instance Connect</h3><span class="badge badge-green">Access</span></div>
+      <div class="card-body"><ul>
+        <li><strong>Bastion Host</strong>: EC2 in public subnet — SSH jump server into private instances</li>
+        <li>Only the Bastion SG should allow inbound SSH port 22 from the internet</li>
+        <li>Private instances only allow SSH from Bastion's security group or private IP</li>
+        <li><strong>EC2 Instance Connect</strong>: browser/CLI-based SSH, pushes temp key — no permanent key pair needed</li>
+        <li><strong>Session Manager (SSM)</strong>: SSH-free access via AWS console — no inbound port 22 required</li>
+        <li>SSM best practice: no inbound SG rules, no Bastion required, fully audited</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-pink">
+      <div class="card-head"><span class="card-icon">🔄</span><h3>Launch Templates vs Launch Configs</h3><span class="badge badge-yellow">Auto Scaling</span></div>
+      <div class="card-body"><ul>
+        <li><strong>Launch Template</strong>: newer, recommended — supports multiple versions, Spot + On-Demand</li>
+        <li>Launch Templates support <strong>Mixed Instances Policy</strong> for ASGs</li>
+        <li><strong>Launch Configuration</strong>: legacy — immutable (create new to change), no versioning</li>
+        <li>Launch Templates support T2/T3 Unlimited burst mode; Launch Configs do not</li>
+        <li>Both define: AMI, instance type, key pair, SGs, user data, IAM role, storage</li>
+        <li>AWS recommends migrating all Launch Configurations to Launch Templates</li>
+      </ul></div>
+    </div>
+
+  </div><!-- /cards -->
+
+  <!-- ═══════════ PLACEMENT GROUPS ═══════════ -->
+  <div class="section-heading">Placement Groups</div>
+  <div class="pg-grid">
+    <div class="pg-card" style="border-top:3px solid #f87171">
+      <div class="pg-name">Cluster</div>
+      <div class="pg-tag" style="background:rgba(248,113,113,0.15);color:#f87171">Low Latency / High Risk</div>
+      <div class="pg-rows">
+        <div class="pg-row"><span class="lbl">Layout:</span>All instances in same rack, same AZ</div>
+        <div class="pg-row"><span class="lbl">Bandwidth:</span>Up to 10 Gbps between instances (enhanced net)</div>
+        <div class="pg-row"><span class="lbl">Risk:</span>If rack fails, ALL instances fail together</div>
+        <div class="pg-row"><span class="lbl">Use case:</span>HPC, big data jobs, low-latency network apps, tightly-coupled MPI</div>
+        <div class="pg-row"><span class="lbl">AZ span:</span>Single AZ only</div>
+      </div>
+    </div>
+    <div class="pg-card" style="border-top:3px solid #34d399">
+      <div class="pg-name">Spread</div>
+      <div class="pg-tag" style="background:rgba(52,211,153,0.15);color:#34d399">Max Isolation</div>
+      <div class="pg-rows">
+        <div class="pg-row"><span class="lbl">Layout:</span>Each instance on separate hardware rack</div>
+        <div class="pg-row"><span class="lbl">Limit:</span><strong style="color:#fbbf24">Max 7 instances per AZ</strong> per placement group</div>
+        <div class="pg-row"><span class="lbl">Risk:</span>Lowest simultaneous failure risk</div>
+        <div class="pg-row"><span class="lbl">Use case:</span>Critical instances — ZooKeeper, Cassandra masters, primary DB nodes</div>
+        <div class="pg-row"><span class="lbl">AZ span:</span>Can span multiple AZs</div>
+      </div>
+    </div>
+    <div class="pg-card" style="border-top:3px solid #a78bfa">
+      <div class="pg-name">Partition</div>
+      <div class="pg-tag" style="background:rgba(167,139,250,0.15);color:#a78bfa">Distributed Systems</div>
+      <div class="pg-rows">
+        <div class="pg-row"><span class="lbl">Layout:</span>Instances in logical partitions, each on separate rack set</div>
+        <div class="pg-row"><span class="lbl">Partitions:</span>Up to 7 partitions per AZ, hundreds of instances per partition</div>
+        <div class="pg-row"><span class="lbl">Awareness:</span>App can read partition metadata — replicate across partitions</div>
+        <div class="pg-row"><span class="lbl">Use case:</span>HDFS, HBase, Cassandra, Kafka — large distributed workloads</div>
+        <div class="pg-row"><span class="lbl">AZ span:</span>Can span multiple AZs</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ LOAD BALANCERS ═══════════ -->
+  <div class="section-heading">Elastic Load Balancers — Comparison</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>Feature</th><th>ALB (Application)</th><th>NLB (Network)</th><th>GWLB (Gateway)</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><strong>OSI Layer</strong></td><td>Layer 7 (HTTP/HTTPS)</td><td>Layer 4 (TCP/UDP/TLS)</td><td>Layer 3 (IP) + Layer 4</td></tr>
+        <tr><td><strong>Protocols</strong></td><td>HTTP, HTTPS, WebSocket, gRPC</td><td>TCP, UDP, TLS, TCP_UDP</td><td>GENEVE (port 6081)</td></tr>
+        <tr><td><strong>Static IP</strong></td><td class="td-no">No (DNS-based)</td><td class="td-yes">Yes (Elastic IPs per AZ)</td><td class="td-no">No</td></tr>
+        <tr><td><strong>Routing Rules</strong></td><td>Path, host, header, query, method</td><td>Port-based only</td><td>All traffic to appliances</td></tr>
+        <tr><td><strong>Target Types</strong></td><td>EC2, Lambda, IP, containers</td><td>EC2, IP, ALB</td><td>EC2 appliances</td></tr>
+        <tr><td><strong>Source IP Preserve</strong></td><td>X-Forwarded-For header</td><td class="td-yes">Yes (native)</td><td class="td-yes">Yes</td></tr>
+        <tr><td><strong>SSL/TLS Termination</strong></td><td class="td-yes">Yes</td><td class="td-yes">Yes (TLS)</td><td class="td-no">No</td></tr>
+        <tr><td><strong>WebSockets</strong></td><td class="td-yes">Yes</td><td class="td-yes">Yes</td><td class="td-no">No</td></tr>
+        <tr><td><strong>Primary Use Case</strong></td><td>Web apps, microservices, containers</td><td>Ultra-high perf, gaming, IoT, VoIP</td><td>3rd-party firewalls, IDS/IPS</td></tr>
+        <tr><td><strong>Cross-Zone LB</strong></td><td>Enabled by default, free</td><td>Disabled by default, has charges</td><td>Disabled by default</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════ AUTO SCALING ═══════════ -->
+  <div class="section-heading">Auto Scaling Group (ASG) — Key Concepts</div>
+  <div class="cards">
+    <div class="card c-green">
+      <div class="card-head"><span class="card-icon">⚙️</span><h3>ASG Core Settings</h3><span class="badge badge-green">Capacity</span></div>
+      <div class="card-body"><ul>
+        <li><strong>Min / Desired / Max</strong>: floor, target, ceiling for instance count</li>
+        <li>ASG distributes instances across configured AZs for HA</li>
+        <li><strong>Health checks</strong>: EC2 (default) or ELB health checks</li>
+        <li>ELB health check waits for instance to pass before sending traffic</li>
+        <li><strong>Cooldown period</strong>: default <span class="hl">300 seconds</span> — prevents rapid scaling cycles</li>
+        <li>Use shorter cooldown for scale-in, longer for scale-out</li>
+        <li>Instances launched by ASG inherit the associated Launch Template/Config</li>
+      </ul></div>
+    </div>
+    <div class="card c-blue">
+      <div class="card-head"><span class="card-icon">🔗</span><h3>Lifecycle Hooks</h3><span class="badge badge-blue">Custom Actions</span></div>
+      <div class="card-body"><ul>
+        <li>Pause instances in <strong>Pending:Wait</strong> or <strong>Terminating:Wait</strong> state</li>
+        <li>On scale-out: run custom scripts (install software, configure) before instance goes InService</li>
+        <li>On scale-in: drain connections, copy logs, deregister from services before termination</li>
+        <li>Notification: <strong>EventBridge, SNS, or SQS</strong></li>
+        <li>Default timeout: 1 hour — extend via <code>heartbeat-timeout</code></li>
+        <li>Complete hook with: <strong>CONTINUE</strong> (proceed) or <strong>ABANDON</strong> (terminate instance)</li>
+      </ul></div>
+    </div>
+    <div class="card c-yellow">
+      <div class="card-head"><span class="card-icon">🎯</span><h3>Default Termination Policy</h3><span class="badge badge-yellow">Scale-In</span></div>
+      <div class="card-body"><ul>
+        <li>Step 1: Find AZ with the most instances (balance across AZs first)</li>
+        <li>Step 2: Find instance with oldest <strong>Launch Template</strong> or Launch Config</li>
+        <li>Step 3: If tie — terminate instance <strong>closest to next billing hour</strong></li>
+        <li>Protects instances with scale-in protection enabled</li>
+        <li>Custom policies: OldestInstance, NewestInstance, OldestLaunchTemplate, ClosestToNextInstanceHour</li>
+        <li>Lifecycle hook on termination: <strong>Terminating:Wait</strong> state before deletion</li>
+      </ul></div>
+    </div>
+    <div class="card c-orange">
+      <div class="card-head"><span class="card-icon">🔀</span><h3>Mixed Instances Policy</h3><span class="badge badge-orange">Cost Optimization</span></div>
+      <div class="card-body"><ul>
+        <li>Combine multiple instance types in one ASG using a Launch Template</li>
+        <li>Specify a base capacity (On-Demand) + percentage above base (Spot)</li>
+        <li>Example: 2 On-Demand base + 70% Spot / 30% On-Demand for additional capacity</li>
+        <li>AWS selects from configured instance types based on availability and price</li>
+        <li>Spot allocation strategies: <strong>lowest-price</strong>, <strong>capacity-optimized</strong>, <strong>price-capacity-optimized</strong></li>
+        <li>Greatly reduces cost while maintaining resilience via instance type diversity</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SCALING POLICIES ═══════════ -->
+  <div class="section-heading">ASG Scaling Policies</div>
+  <div class="policy-list">
+    <div class="policy-item">
+      <div class="policy-name">Target Tracking</div>
+      <div class="policy-desc">Automatically adjusts capacity to keep a metric at a target value (e.g., keep average CPU at 40%). Simplest to configure — AWS manages both scale-out and scale-in. <strong>Recommended for most use cases.</strong></div>
+    </div>
+    <div class="policy-item blue">
+      <div class="policy-name">Step Scaling</div>
+      <div class="policy-desc">Add/remove a specific number of instances based on alarm breach magnitude. Multiple alarm thresholds with different actions. More granular than Simple Scaling. Does NOT respect cooldown period between steps.</div>
+    </div>
+    <div class="policy-item yellow">
+      <div class="policy-name">Simple Scaling</div>
+      <div class="policy-desc">Add/remove a fixed number of instances when a CloudWatch alarm fires. <strong>Respects cooldown period</strong> — waits before any further scaling action. Legacy approach; Step Scaling generally preferred.</div>
+    </div>
+    <div class="policy-item purple">
+      <div class="policy-name">Scheduled Scaling</div>
+      <div class="policy-desc">Set min/max/desired at specific times. Use for predictable traffic patterns — e.g., increase capacity every Monday 9am, decrease at 6pm. Combined with Target Tracking for best results.</div>
+    </div>
+    <div class="policy-item orange">
+      <div class="policy-name">Predictive Scaling</div>
+      <div class="policy-desc">Uses ML to analyze load history and <strong>proactively</strong> scales before anticipated load increases. Requires at least 24 hours of load data. Ideal for recurring patterns. Works alongside reactive policies.</div>
+    </div>
+  </div>
+
+  <!-- ═══════════ EXAM TIPS ═══════════ -->
+  <div class="section-heading">Exam Tips &amp; Gotchas</div>
+  <div class="tips-grid">
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Critical Gotcha</div>
+      <p><strong>Instance Store data is LOST on stop, terminate, or hardware failure.</strong> Only survives a reboot. Never use it for data you need to persist. Use EBS for persistent storage.</p>
+    </div>
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Critical Gotcha</div>
+      <p><strong>Security Groups are STATEFUL — NACLs are STATELESS.</strong> SGs automatically allow return traffic. NACLs require explicit inbound AND outbound rules including ephemeral ports (1024–65535).</p>
+    </div>
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Common Trap</div>
+      <p><strong>Spread Placement Group max = 7 instances per AZ.</strong> If you need more than 7 critical instances in one AZ, Spread is not the right placement group — use Partition instead.</p>
+    </div>
+
+    <div class="tip info">
+      <div class="tip-label">💡 Key Distinction</div>
+      <p><strong>Dedicated Host vs Dedicated Instance:</strong> Dedicated Host gives you the actual physical server — required for <strong>BYOL licensing</strong> (Oracle, SQL Server). Dedicated Instance just isolates your hardware from other customers — no BYOL control.</p>
+    </div>
+
+    <div class="tip info">
+      <div class="tip-label">💡 Key Distinction</div>
+      <p><strong>Reserved vs Savings Plans:</strong> Compute Savings Plans are the most flexible (EC2 + Lambda + Fargate, any region, any OS). EC2 Reserved Instances lock to a specific instance family in a region but offer the same discount as EC2 Instance Savings Plans.</p>
+    </div>
+
+    <div class="tip info">
+      <div class="tip-label">💡 Key Distinction</div>
+      <p><strong>ALB vs NLB:</strong> If the question mentions static IP / Elastic IP for a load balancer, the answer is <strong>NLB</strong>. If it mentions path-based routing, host-based routing, or Lambda targets, the answer is <strong>ALB</strong>.</p>
+    </div>
+
+    <div class="tip success">
+      <div class="tip-label">✓ Best Practice</div>
+      <p><strong>Use IAM Roles (instance profiles) on EC2 — never embed access keys.</strong> Access keys can be leaked via metadata. Roles provide auto-rotating temporary credentials automatically accessible at 169.254.169.254.</p>
+    </div>
+
+    <div class="tip success">
+      <div class="tip-label">✓ Best Practice</div>
+      <p><strong>Use IMDSv2 over IMDSv1.</strong> IMDSv2 requires a session token (PUT request first), protecting against SSRF attacks that could steal EC2 credentials via the metadata service.</p>
+    </div>
+
+    <div class="tip">
+      <div class="tip-label">📝 Exam Pattern</div>
+      <p><strong>Spot 2-minute warning:</strong> Accessed via <code>http://169.254.169.254/latest/meta-data/spot/termination-notice</code> or EventBridge event. Design workloads to checkpoint state every 2 minutes or less.</p>
+    </div>
+
+    <div class="tip">
+      <div class="tip-label">📝 Exam Pattern</div>
+      <p><strong>Memory metrics not in CloudWatch by default.</strong> You must install the <strong>CloudWatch Agent</strong> on EC2 to push memory, disk utilization, and custom application metrics. This is a common ASG scaling scenario question.</p>
+    </div>
+
+    <div class="tip">
+      <div class="tip-label">📝 Exam Pattern</div>
+      <p><strong>User Data runs ONCE at first launch only.</strong> It does not re-run on reboot or subsequent starts unless you manually configure it. Logs are at <code>/var/log/cloud-init-output.log</code>.</p>
+    </div>
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Common Trap</div>
+      <p><strong>Public IP is lost when you stop an EC2 instance.</strong> Use an <strong>Elastic IP</strong> for a persistent public IP. Elastic IPs are free when attached to a running instance; charges apply when unattached.</p>
+    </div>
+
+  </div>
+
+  <!-- ═══════════ MNEMONICS ═══════════ -->
+  <div class="section-heading">Memory Aids &amp; Mnemonics</div>
+  <div class="mnemonic-grid">
+
+    <div class="mnemonic">
+      <div class="m-title">Instance Family Quick Recall</div>
+      <div class="m-acronym">CGMISTA</div>
+      <div class="m-items">
+        <div class="m-item"><span>C</span>ompute Optimized (CPU-heavy: C5, C6g)</div>
+        <div class="m-item"><span>G</span>PU / Accelerated (P, G, F, Trn, Inf)</div>
+        <div class="m-item"><span>M</span>emory Optimized (R, X, z1d)</div>
+        <div class="m-item"><span>I</span>nstance Storage (I3, D2, H1)</div>
+        <div class="m-item"><span>S</span>torage Optimized = I, D, H families</div>
+        <div class="m-item"><span>T</span>-series Burstable (General Purpose)</div>
+        <div class="m-item"><span>A</span>rm / Graviton = g suffix (C6g, M7g, T4g)</div>
+      </div>
+    </div>
+
+    <div class="mnemonic">
+      <div class="m-title">Placement Group Rules</div>
+      <div class="m-acronym">CSP</div>
+      <div class="m-items">
+        <div class="m-item"><span>C</span>luster = Close (same rack, low latency, high risk)</div>
+        <div class="m-item"><span>S</span>pread = Separated (7/AZ max, critical apps)</div>
+        <div class="m-item"><span>P</span>artition = Parts (HDFS/Cassandra/Kafka, 7 partitions/AZ)</div>
+      </div>
+      <div class="m-desc">Think: <strong>C</strong>lose friends sit together (cluster), <strong>S</strong>pread out for safety (spread), <strong>P</strong>artition big data into groups (partition).</div>
+    </div>
+
+    <div class="mnemonic">
+      <div class="m-title">Purchasing Options Cost Order</div>
+      <div class="m-acronym">ORSDC</div>
+      <div class="m-items">
+        <div class="m-item"><span>O</span>n-Demand = highest flexible cost</div>
+        <div class="m-item"><span>R</span>eserved = 1-3yr commitment, up to 72% off</div>
+        <div class="m-item"><span>S</span>avings Plans = flexible reserved, up to 66%</div>
+        <div class="m-item"><span>D</span>edicated = most expensive (compliance)</div>
+        <div class="m-item"><span>S</span>pot = cheapest, up to 90% (interruptible)</div>
+      </div>
+      <div class="m-desc">Spot = cheapest but interruptible. Dedicated = most expensive. Reserved/Savings Plans = commit to save.</div>
+    </div>
+
+    <div class="mnemonic">
+      <div class="m-title">LB Layer Quick Pick</div>
+      <div class="m-acronym">ALN-G</div>
+      <div class="m-items">
+        <div class="m-item"><span>A</span>LB = Application Layer 7 (HTTP rules)</div>
+        <div class="m-item"><span>L</span>ambda targets? → ALB only</div>
+        <div class="m-item"><span>N</span>LB = Network Layer 4 (static IP needed)</div>
+        <div class="m-item"><span>G</span>WLB = Gateway Layer 3 (security appliances)</div>
+      </div>
+      <div class="m-desc">If question says "path routing" → ALB. "Static IP on LB" → NLB. "Third-party firewall/IDS" → GWLB.</div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════ QUICK REFERENCE ═══════════ -->
+  <div class="section-heading">Quick Reference — Limits &amp; Key Values</div>
+  <div class="qref-grid">
+    <div class="qref"><div class="qref-key">Spot termination warning</div><div class="qref-val">2 minutes</div><div class="qref-note">Via instance metadata + EventBridge event</div></div>
+    <div class="qref"><div class="qref-key">Spread PG max per AZ</div><div class="qref-val">7 instances</div><div class="qref-note">Per placement group, per AZ</div></div>
+    <div class="qref"><div class="qref-key">Partition PG max per AZ</div><div class="qref-val">7 partitions</div><div class="qref-note">Hundreds of instances per partition</div></div>
+    <div class="qref"><div class="qref-key">ASG default cooldown</div><div class="qref-val">300 seconds</div><div class="qref-note">After a scaling activity completes</div></div>
+    <div class="qref"><div class="qref-key">EC2 hibernate max duration</div><div class="qref-val">60 days</div><div class="qref-note">Encrypted EBS root required</div></div>
+    <div class="qref"><div class="qref-key">Reserved Instance discount</div><div class="qref-val">Up to 72%</div><div class="qref-note">Standard RI, 3yr, all upfront</div></div>
+    <div class="qref"><div class="qref-key">Spot Instance discount</div><div class="qref-val">Up to 90%</div><div class="qref-note">vs On-Demand pricing</div></div>
+    <div class="qref"><div class="qref-key">Enhanced Networking (ENA)</div><div class="qref-val">100 Gbps</div><div class="qref-note">SR-IOV, single root I/O virtualization</div></div>
+    <div class="qref"><div class="qref-key">Security Groups per ENI</div><div class="qref-val">5</div><div class="qref-note">Default; can request increase</div></div>
+    <div class="qref"><div class="qref-key">CloudWatch basic monitoring</div><div class="qref-val">5-minute</div><div class="qref-note">Detailed monitoring = 1-minute, extra cost</div></div>
+    <div class="qref"><div class="qref-key">Instance Metadata URL</div><div class="qref-val">169.254.169.254</div><div class="qref-note">Only accessible from within the instance</div></div>
+    <div class="qref"><div class="qref-key">Billing minimum</div><div class="qref-val">60 seconds</div><div class="qref-note">Per-second billing after first minute</div></div>
+    <div class="qref"><div class="qref-key">User Data max size</div><div class="qref-val">16 KB</div><div class="qref-note">Base64-encoded limit</div></div>
+    <div class="qref"><div class="qref-key">Lifecycle hook default timeout</div><div class="qref-val">1 hour</div><div class="qref-note">Configurable up to 48 hours</div></div>
+    <div class="qref"><div class="qref-key">EFA protocol</div><div class="qref-val">Linux only</div><div class="qref-note">OS-bypass for MPI/HPC; not Windows</div></div>
+    <div class="qref"><div class="qref-key">Hibernate RAM limit</div><div class="qref-val">150 GB</div><div class="qref-note">Must fit in encrypted EBS root volume</div></div>
+  </div>
+
+  <!-- ═══════════ SERVICES SUMMARY ═══════════ -->
+  <div class="section-heading">EC2 Features at a Glance</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Feature / Concept</th><th>Key Point</th><th>Exam Trigger Word</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Cluster PG</strong></td><td>Same rack, low latency, single AZ</td><td>"low network latency between instances"</td></tr>
+        <tr><td><strong>Spread PG</strong></td><td>Max 7/AZ, separate racks, HA critical</td><td>"critical instances must not share hardware"</td></tr>
+        <tr><td><strong>Partition PG</strong></td><td>7 partitions/AZ, HDFS/Cassandra/Kafka</td><td>"distributed system topology awareness"</td></tr>
+        <tr><td><strong>Dedicated Host</strong></td><td>Physical server control, BYOL</td><td>"bring your own license", "per-socket/core licensing"</td></tr>
+        <tr><td><strong>Spot Instance</strong></td><td>Up to 90% off, 2-min warning</td><td>"fault-tolerant", "flexible start/end time", "batch"</td></tr>
+        <tr><td><strong>Reserved Instance</strong></td><td>72% off, 1-3yr, steady-state</td><td>"predictable workload", "long-running application"</td></tr>
+        <tr><td><strong>Instance Store</strong></td><td>Ephemeral, fastest local I/O</td><td>"temporary", "cache", "scratch", "lost on stop"</td></tr>
+        <tr><td><strong>ENI move</strong></td><td>Failover keeping same IP/MAC</td><td>"move network interface", "keep same private IP on failover"</td></tr>
+        <tr><td><strong>NLB</strong></td><td>Layer 4, static Elastic IP per AZ</td><td>"static IP", "extreme performance", "UDP", "preserve source IP"</td></tr>
+        <tr><td><strong>ALB</strong></td><td>Layer 7, path/host routing</td><td>"path-based routing", "host-based routing", "Lambda target"</td></tr>
+        <tr><td><strong>GWLB</strong></td><td>Layer 3, GENEVE, security appliances</td><td>"third-party firewall", "IDS/IPS", "network virtual appliance"</td></tr>
+        <tr><td><strong>Target Tracking</strong></td><td>Maintain metric at target value</td><td>"automatically maintain", "keep CPU at X%"</td></tr>
+        <tr><td><strong>Predictive Scaling</strong></td><td>ML-based proactive scaling</td><td>"recurring pattern", "proactively scale before peak"</td></tr>
+        <tr><td><strong>Lifecycle Hook</strong></td><td>Custom action on scale-out/in</td><td>"install software before traffic", "drain before termination"</td></tr>
+        <tr><td><strong>EC2 Hibernate</strong></td><td>RAM → EBS, fast resume, 60-day max</td><td>"preserve in-memory state", "resume quickly"</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- /page-wrap -->
+
+<footer>
+  <p>AWS SAA-C03 Study Guide &nbsp;·&nbsp; Chapter 2 — Amazon EC2 &amp; Compute Options &nbsp;·&nbsp; Key Notes</p>
+  <p style="margin-top:6px"><a href="chapter2.html" style="color:#10b981;text-decoration:none;font-weight:700">→ Take the Mock Test</a> &nbsp;·&nbsp; <a href="index.html" style="color:#8ba4bf;text-decoration:none">← Back to Index</a></p>
+</footer>
+
+</body>
+</html>

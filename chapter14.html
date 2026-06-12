@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 14 — AWS Security Services | AWS SAA-C03 Mock Test</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+  #hdr{position:sticky;top:0;z-index:100;background:#1e293b;border-bottom:3px solid #ef4444;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  #hdr-left{display:flex;align-items:center;gap:16px}
+  #back-btn{background:#ef4444;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none}
+  #hdr-title{font-size:20px;font-weight:700}
+  #hdr-sub{font-size:12px;color:#94a3b8;margin-top:2px}
+  #timer-box{background:#ef4444;color:#fff;padding:8px 16px;border-radius:8px;font-size:18px;font-weight:700;font-family:monospace}
+  #timer-box.warn{background:#f59e0b}
+  #timer-box.danger{background:#dc2626;animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.6}}
+  #main{max-width:900px;margin:0 auto;padding:24px 16px;display:flex;gap:20px}
+  #q-panel{flex:1}
+  #q-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  #q-counter{font-size:14px;color:#94a3b8}
+  #q-score{font-size:14px;color:#10b981;font-weight:600}
+  #q-card{background:#1e293b;border-radius:12px;padding:24px;margin-bottom:16px;border:1px solid #334155}
+  #q-text{font-size:16px;line-height:1.7;margin-bottom:20px;font-weight:500}
+  #q-flag{background:transparent;border:1px solid #ef4444;color:#ef4444;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;margin-bottom:16px}
+  #q-flag.flagged{background:#ef4444;color:#fff}
+  .opt{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;margin:8px 0;border-radius:8px;border:1px solid #334155;cursor:pointer;transition:all .2s;line-height:1.5}
+  .opt:hover{border-color:#ef4444;background:rgba(239,68,68,0.08)}
+  .opt.selected{border-color:#ef4444;background:rgba(239,68,68,0.15)}
+  .opt.correct{border-color:#10b981;background:rgba(16,185,129,0.15)}
+  .opt.wrong{border-color:#dc2626;background:rgba(220,38,38,0.15)}
+  .opt-key{font-weight:700;min-width:22px;color:#ef4444}
+  #exp-box{background:#0f172a;border-left:3px solid #ef4444;border-radius:6px;padding:14px 16px;margin-top:14px;font-size:14px;line-height:1.6;color:#cbd5e1;display:none}
+  #nav-btns{display:flex;gap:10px;margin-top:16px}
+  .nav-btn{flex:1;padding:11px;border-radius:8px;border:none;cursor:pointer;font-size:14px;font-weight:600}
+  #btn-prev{background:#334155;color:#e2e8f0}
+  #btn-next{background:#ef4444;color:#fff}
+  #btn-submit{background:#10b981;color:#fff;display:none}
+  #sidebar{width:220px;flex-shrink:0}
+  #sidebar-box{background:#1e293b;border-radius:12px;padding:16px;position:sticky;top:80px;border:1px solid #334155}
+  #sidebar-box h3{font-size:12px;color:#94a3b8;margin-bottom:12px;text-transform:uppercase;letter-spacing:.05em}
+  #q-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:16px}
+  .q-dot{width:32px;height:32px;border-radius:6px;border:none;font-size:12px;font-weight:600;cursor:pointer;background:#334155;color:#94a3b8}
+  .q-dot.current{background:#ef4444;color:#fff}
+  .q-dot.answered{background:#3b82f6;color:#fff}
+  .q-dot.flagged{background:#f59e0b;color:#fff}
+  .q-dot.correct{background:#10b981;color:#fff}
+  .q-dot.wrong{background:#dc2626;color:#fff}
+  #prog-bar{background:#334155;border-radius:4px;height:6px;margin-bottom:8px}
+  #prog-fill{height:6px;border-radius:4px;background:#ef4444;transition:width .3s}
+  #prog-text{font-size:12px;color:#94a3b8}
+  #results{display:none;max-width:700px;margin:40px auto;padding:0 16px}
+  #res-card{background:#1e293b;border-radius:16px;padding:32px;text-align:center;border:2px solid #ef4444}
+  #res-score{font-size:56px;font-weight:800;color:#ef4444;margin:8px 0}
+  #res-grade{font-size:20px;margin-bottom:24px;color:#94a3b8}
+  .res-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:20px 0}
+  .res-stat{background:#0f172a;border-radius:8px;padding:16px}
+  .res-stat-num{font-size:28px;font-weight:700}
+  .res-stat-label{font-size:12px;color:#94a3b8;margin-top:4px}
+  .res-actions{display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap}
+  .res-btn{padding:12px 24px;border-radius:8px;border:none;cursor:pointer;font-size:14px;font-weight:600}
+  #btn-retry{background:#ef4444;color:#fff}
+  #btn-index{background:#334155;color:#e2e8f0;text-decoration:none;display:inline-flex;align-items:center}
+  @media(max-width:640px){#main{flex-direction:column}#sidebar{width:100%}#sidebar-box{position:static}}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div id="hdr-left">
+    <a href="index.html" id="back-btn">← Index</a>
+    <div>
+      <div id="hdr-title">Chapter 14 — AWS Security Services</div>
+      <div id="hdr-sub">🛡️ Domain 1 — Secure Architectures (30%) &nbsp;·&nbsp; <span id="hdr-count"></span> Questions</div>
+    </div>
+  </div>
+  <div id="timer-box">40:00</div>
+</div>
+
+<div id="main">
+  <div id="q-panel">
+    <div id="q-header">
+      <div id="q-counter">Question 1 of <span id="total-qs"></span></div>
+      <div id="q-score">Score: <span id="live-score">0</span> / <span id="live-total">0</span></div>
+    </div>
+    <div id="q-card">
+      <div id="q-text"></div>
+      <button id="q-flag" onclick="toggleFlag()">⚑ Flag for Review</button>
+      <div id="opts-list"></div>
+      <div id="exp-box"></div>
+    </div>
+    <div id="nav-btns">
+      <button class="nav-btn" id="btn-prev" onclick="goQ(cur-1)">← Prev</button>
+      <button class="nav-btn" id="btn-next" onclick="goQ(cur+1)">Next →</button>
+      <button class="nav-btn" id="btn-submit" onclick="showResults()">Submit Test</button>
+    </div>
+  </div>
+  <div id="sidebar">
+    <div id="sidebar-box">
+      <h3>Questions</h3>
+      <div id="q-nav"></div>
+      <div id="prog-bar"><div id="prog-fill" style="width:0%"></div></div>
+      <div id="prog-text">0 of <span id="prog-total"></span> answered</div>
+    </div>
+  </div>
+</div>
+
+<div id="results">
+  <div id="res-card">
+    <div style="font-size:24px;margin-bottom:8px">🛡️ Test Complete!</div>
+    <div id="res-score"></div>
+    <div id="res-grade"></div>
+    <div class="res-stats">
+      <div class="res-stat"><div class="res-stat-num" style="color:#10b981" id="res-correct"></div><div class="res-stat-label">Correct</div></div>
+      <div class="res-stat"><div class="res-stat-num" style="color:#dc2626" id="res-wrong"></div><div class="res-stat-label">Wrong</div></div>
+      <div class="res-stat"><div class="res-stat-num" style="color:#f59e0b" id="res-skip"></div><div class="res-stat-label">Skipped</div></div>
+    </div>
+    <div style="font-size:13px;color:#94a3b8">Out of <span id="res-total"></span> questions</div>
+    <div class="res-actions">
+      <button class="res-btn" id="btn-retry" onclick="retryTest()">↺ Retry</button>
+      <a href="index.html" class="res-btn" id="btn-index">← Back to Index</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    id:1,
+    text:"In IAM policy evaluation, which of the following takes the HIGHEST priority and will always override any other policy statement?",
+    options:["A. An Allow in a resource-based policy","B. An explicit Deny in any applicable policy","C. An Allow in an identity-based policy","D. An Allow granted by a session policy"],
+    answer:"B",
+    explanation:"Explicit Deny always wins in IAM policy evaluation. The order is: explicit deny → SCPs → resource-based policies → identity-based policies → permission boundaries → session policies. Any explicit Deny in any applicable policy overrides all Allow statements with no exceptions."
+  },
+  {
+    id:2,
+    text:"A company wants to ensure that even highly privileged IAM administrators cannot grant IAM entities more permissions than a defined ceiling. Which IAM feature enforces this maximum permissions ceiling?",
+    options:["A. Service Control Policies (SCPs)","B. IAM Permission Boundaries","C. Resource-based policies","D. AWS Organizations delegated administrator"],
+    answer:"B",
+    explanation:"IAM Permission Boundaries set the maximum permissions an IAM entity (user or role) can exercise, regardless of what identity-based policies are attached. Even an IAM admin cannot grant an entity permissions beyond its permission boundary. SCPs operate at the AWS account level across an organization; permission boundaries operate at the individual IAM entity level."
+  },
+  {
+    id:3,
+    text:"A developer stores RDS credentials in AWS Secrets Manager and wants them rotated every 30 days with zero application downtime. What enables seamless zero-downtime rotation?",
+    options:["A. Secrets Manager versioning with AWSPREVIOUS and AWSCURRENT labels immediately replaces the old credential","B. Secrets Manager invokes a Lambda rotation function that uses AWSPENDING/AWSCURRENT staging to update both the database and the secret atomically","C. SSM Parameter Store SecureString with a scheduled SSM Automation runbook for rotation","D. RDS IAM database authentication which eliminates the need for passwords entirely"],
+    answer:"B",
+    explanation:"Secrets Manager automatic rotation invokes a Lambda function on a configured schedule. The rotation function uses staged labels: new credential is stored as AWSPENDING, tested, then promoted to AWSCURRENT. The old credential remains accessible as AWSPREVIOUS during the switchover window, providing zero-downtime rotation. AWS provides managed rotation Lambda functions for RDS, Redshift, and DocumentDB."
+  },
+  {
+    id:4,
+    text:"Amazon GuardDuty is a threat detection service. Which data sources does it analyze by default?",
+    options:["A. AWS Config rules, CloudWatch metrics, and Inspector findings","B. VPC Flow Logs, DNS logs, and AWS CloudTrail management and data events","C. AWS WAF logs, Shield events, and CloudFront access logs","D. OS-level logs collected by the SSM Agent on EC2 instances"],
+    answer:"B",
+    explanation:"GuardDuty analyzes VPC Flow Logs (network activity), DNS query logs (domain resolutions), and CloudTrail management and data events (API calls) by default using ML, anomaly detection, and integrated threat intelligence. You do NOT need to separately enable VPC Flow Logs — GuardDuty ingests them independently. Additional sources like S3 data events, EKS audit logs, Lambda network activity, and Malware Protection are optional add-ons."
+  },
+  {
+    id:5,
+    text:"Which capability is EXCLUSIVELY available with AWS Shield Advanced but NOT with Shield Standard?",
+    options:["A. Automatic L3/L4 DDoS mitigation for all AWS customers at no cost","B. 24/7 access to the AWS Shield Response Team (SRT), financial cost protection for DDoS-induced scaling charges, and enhanced attack diagnostics","C. Integration with CloudFront for globally distributed edge-level protection","D. Protection against SYN floods and UDP reflection attacks"],
+    answer:"B",
+    explanation:"Shield Standard (free) provides automatic L3/L4 protection for all AWS customers. Shield Advanced adds: (1) AWS Shield Response Team 24/7 access for complex attacks; (2) financial cost protection — AWS credits scaling costs incurred due to DDoS attacks; (3) enhanced attack visibility with real-time metrics and forensics; (4) proactive engagement from AWS. CloudFront edge protection exists in both tiers."
+  },
+  {
+    id:6,
+    text:"A financial services company requires FIPS 140-2 Level 3 validated HSMs with exclusive single-tenant access and full customer control over HSM administration. Which AWS service meets this?",
+    options:["A. AWS KMS with customer managed CMKs","B. AWS Secrets Manager with customer managed encryption","C. AWS CloudHSM","D. AWS KMS with an external key store (XKS)"],
+    answer:"C",
+    explanation:"AWS CloudHSM provides dedicated, single-tenant hardware security modules validated at FIPS 140-2 Level 3. You have exclusive access — AWS personnel cannot access your key material. AWS KMS uses HSMs validated at FIPS 140-2 Level 2 and is multi-tenant (logically isolated). For Level 3 compliance with customer-controlled HSM, CloudHSM is required. CloudHSM can also serve as a custom key store backing AWS KMS."
+  },
+  {
+    id:7,
+    text:"A compliance team needs to automatically discover, classify, and report on PII stored across hundreds of S3 buckets at scale. Which AWS service is purpose-built for this?",
+    options:["A. Amazon GuardDuty","B. AWS Inspector","C. Amazon Macie","D. AWS Config with custom managed rules"],
+    answer:"C",
+    explanation:"Amazon Macie uses ML to automatically discover, classify, and protect sensitive data (PII, PHI, financial data, credentials) in S3. It generates sensitive data findings (PII in objects) and policy findings (bucket misconfigurations like public access or disabled encryption). GuardDuty detects active threats; Inspector finds compute CVEs and vulnerabilities; Config tracks resource configuration compliance."
+  },
+  {
+    id:8,
+    text:"A security engineer confirms a Security Group allows return traffic, but a subnet with a custom NACL is still blocking responses. What is the MOST likely explanation?",
+    options:["A. Security Groups are stateless and require explicit outbound rules that may conflict with the NACL","B. NACLs are stateless — response traffic requires a separate explicit allow rule covering the ephemeral port range (1024–65535)","C. NACLs evaluate rules bottom-to-top, and a deny at a high rule number is overriding","D. The NACL default rule blocks all traffic and the default cannot be changed"],
+    answer:"B",
+    explanation:"NACLs are stateless — return/response traffic is NOT automatically allowed. You must add explicit rules for both the request (e.g., inbound TCP 443) and the response (outbound TCP ephemeral ports 1024–65535). Security Groups are stateful — return traffic is automatically allowed. NACLs evaluate rules top-to-bottom (lowest rule number first), not bottom-to-top."
+  },
+  {
+    id:9,
+    text:"An AWS Organizations SCP attached to the root OU denies 's3:DeleteBucket' across all accounts. Which account is NOT subject to this SCP restriction?",
+    options:["A. All member accounts directly in the root OU","B. Member accounts in nested child OUs","C. The management (master) account","D. Accounts using delegated administrator roles"],
+    answer:"C",
+    explanation:"SCPs do NOT apply to the management (master/payer) account — only to member accounts in the organization. Even if you attach the most restrictive SCP to the root OU, the management account retains full AWS permissions. This is a critical exam point: SCPs are guardrails for member accounts only."
+  },
+  {
+    id:10,
+    text:"A company wants a centralized dashboard aggregating findings from GuardDuty, Inspector, Macie, and third-party tools, with automated compliance scoring against CIS AWS Foundations and PCI DSS. Which service provides this?",
+    options:["A. AWS CloudTrail Lake","B. AWS Config Conformance Packs","C. AWS Security Hub","D. Amazon EventBridge with custom rules"],
+    answer:"C",
+    explanation:"AWS Security Hub aggregates, normalizes (to ASFF format), and prioritizes findings from GuardDuty, Inspector, Macie, Firewall Manager, IAM Access Analyzer, and third-party tools. It provides compliance dashboards against CIS AWS Foundations Benchmark, PCI DSS, NIST CSF, and AWS Foundational Security Best Practices. Config and CloudTrail feed data into Security Hub but are not aggregators themselves."
+  },
+  {
+    id:11,
+    text:"AWS CloudTrail Management Events are enabled by default at no extra cost. What category of activity do they record?",
+    options:["A. Data plane operations: S3 GetObject/PutObject, Lambda InvokeFunction, DynamoDB GetItem","B. Control plane operations: CreateBucket, RunInstances, CreateUser, AttachRolePolicy, DeleteVpc","C. Network-level packet captures for all VPC traffic flows","D. OS-level and application events from EC2 instances via the SSM Agent"],
+    answer:"B",
+    explanation:"Management Events (control plane) record operations that create, modify, or delete AWS resources: CreateBucket, RunInstances, AttachRolePolicy, DeleteVpc, etc. These are enabled by default. Data Events (S3 object operations, Lambda invocations, DynamoDB item operations) are NOT enabled by default and incur additional charges due to high volume. Packet capture is VPC Traffic Mirroring."
+  },
+  {
+    id:12,
+    text:"What is the primary difference between AWS KMS customer managed keys (CMKs) and AWS managed keys?",
+    options:["A. AWS managed keys support cross-account access; customer managed keys do not","B. Customer managed keys provide full control over key policy, rotation schedule, and lifecycle (enable/disable/delete); AWS managed keys are created and controlled by AWS services on your behalf","C. Customer managed keys use AES-256; AWS managed keys use AES-128 for better performance","D. AWS managed keys are free; customer managed keys incur per-API-call charges"],
+    answer:"B",
+    explanation:"Customer managed CMKs: you create and control them, define custom key policies, configure rotation periods (90–2560 days), enable/disable, and delete. AWS managed keys (e.g., aws/s3, aws/rds): created automatically by AWS services, non-modifiable key policy, mandatory annual rotation, cannot be disabled or deleted by customers. AWS owned keys are entirely managed by AWS and not visible to customers."
+  },
+  {
+    id:13,
+    text:"A mobile application needs user sign-up, sign-in, MFA enforcement, and federated login via Google and Facebook. Which Amazon Cognito component handles user authentication and identity management?",
+    options:["A. Cognito Identity Pools (Federated Identities)","B. Cognito User Pools","C. AWS IAM Identity Center (SSO)","D. AWS STS GetFederationToken"],
+    answer:"B",
+    explanation:"Cognito User Pools is a full-featured user directory and authentication service. It handles: sign-up/sign-in, password policies, MFA (TOTP/SMS), account recovery, attribute verification, and social/SAML/OIDC federation (Google, Facebook, Apple, enterprise IdPs). It returns JWT tokens. Identity Pools exchange those JWTs for temporary AWS credentials to call AWS services like S3 or DynamoDB."
+  },
+  {
+    id:14,
+    text:"A company uses ACM-issued public SSL/TLS certificates on an ALB. The certificates use DNS validation. What happens when a certificate approaches its expiration date?",
+    options:["A. ACM sends an SNS notification and the certificate must be manually renewed via the console","B. ACM automatically renews DNS-validated public certificates — no manual action required as long as the DNS CNAME validation record remains in the hosted zone","C. ACM certificates always expire after exactly 13 months and must be deleted and re-requested","D. Only CloudFront-attached certificates auto-renew; ALB certificates require manual approval"],
+    answer:"B",
+    explanation:"ACM automatically renews public certificates for DNS-validated certs starting 60 days before expiry — zero manual action required. The DNS CNAME validation record must remain in your Route 53 hosted zone. For email-validated certificates, the domain owner must approve the renewal email. ACM public certificates are free. Private CA certificates from AWS Private CA have separate renewal requirements."
+  },
+  {
+    id:15,
+    text:"AWS WAF (Web Application Firewall) can be deployed in front of which AWS resources? (MOST complete correct answer)",
+    options:["A. Amazon CloudFront, Application Load Balancer (ALB), Amazon API Gateway (REST and HTTP), AWS AppSync, and Amazon Cognito User Pools","B. Network Load Balancers (NLBs), EC2 instances directly, and Amazon RDS databases","C. All AWS services that receive traffic from the public internet","D. Only Amazon CloudFront, because WAF only functions at AWS edge locations"],
+    answer:"A",
+    explanation:"AWS WAF integrates with: CloudFront (global edge), ALB (regional), API Gateway REST and HTTP APIs, AWS AppSync (GraphQL), Amazon Cognito User Pools, and AWS Verified Access. WAF is Layer 7 only and requires a supported resource — it cannot be directly attached to NLBs, EC2 instances, or RDS. For broader network-level filtering, consider AWS Network Firewall."
+  },
+  {
+    id:16,
+    text:"A mobile app authenticates users via Cognito User Pools (receiving a JWT) and needs to call S3 and DynamoDB APIs directly from the device. What is the correct approach to obtain short-lived AWS credentials?",
+    options:["A. Embed long-term IAM access keys in the mobile app's compiled binary","B. Exchange the Cognito User Pool JWT for temporary STS credentials via a Cognito Identity Pool — it calls AssumeRoleWithWebIdentity on behalf of the authenticated user","C. Call STS GetSessionToken using the AWS account root credentials stored on the device","D. Retrieve IAM credentials from Secrets Manager at app startup and cache them locally"],
+    answer:"B",
+    explanation:"Cognito Identity Pools accept User Pool JWTs and exchange them for temporary AWS credentials via STS AssumeRoleWithWebIdentity. The mobile app uses these short-lived credentials (AccessKeyId, SecretAccessKey, SessionToken) directly to call S3, DynamoDB, etc. This is the correct pattern — never embed long-term IAM credentials in a mobile app as they can be extracted and abused."
+  },
+  {
+    id:17,
+    text:"A security team uses KMS Encryption Context when encrypting records. What security benefit does Encryption Context provide?",
+    options:["A. An additional password that is stored inside the ciphertext for extra protection","B. Key-value metadata that is cryptographically bound to the ciphertext — the exact same context must be provided at decryption time, preventing misuse of the ciphertext in a different context","C. A way to record which IAM principal performed the encryption operation in the key policy","D. The ARN of the CMK embedded in the ciphertext to allow automatic key identification"],
+    answer:"B",
+    explanation:"Encryption Context is Additional Authenticated Data (AAD) — a map of key-value pairs cryptographically bound to the ciphertext but NOT stored within it. The exact same context must be provided for decryption; if it differs, decryption fails. It appears in CloudTrail logs for auditability. Example: encrypt with context {'env':'prod','data-type':'PII'} so the ciphertext cannot be decrypted in a dev environment even if the CMK is accessible."
+  },
+  {
+    id:18,
+    text:"Amazon Inspector v2 provides automated vulnerability management. Which compute resources does it continuously scan?",
+    options:["A. RDS and Aurora databases for SQL injection and privilege escalation vulnerabilities","B. EC2 instances (OS/software CVEs via SSM Agent), Amazon ECR container images (on push and periodically), and AWS Lambda functions and layers","C. S3 buckets for sensitive data exposure and public access misconfigurations","D. IAM policies and role trust relationships for privilege escalation paths"],
+    answer:"B",
+    explanation:"Amazon Inspector v2 continuously scans: (1) EC2 instances — requires SSM Agent, scans OS packages and application libraries for CVEs and network reachability issues; (2) Amazon ECR container images — scanned on push and rescanned when new CVEs are published; (3) Lambda functions and Lambda layers — scans code packages and dependencies for vulnerabilities. S3 scanning is Macie; IAM analysis is IAM Access Analyzer."
+  },
+  {
+    id:19,
+    text:"A security team enables VPC Flow Logs published to CloudWatch Logs. Which information is captured in the log records?",
+    options:["A. Full packet payload data including HTTP request headers, cookies, and body content","B. IP traffic metadata: source/destination IP, source/destination port, protocol, bytes, packets, start/end timestamp, and ACCEPT/REJECT action per flow","C. DNS query details including domain names and TTLs for all instance DNS resolutions","D. AWS API calls made by EC2 instances to AWS service endpoints"],
+    answer:"B",
+    explanation:"VPC Flow Logs capture network traffic metadata — NOT packet payloads. Key fields: srcaddr, dstaddr, srcport, dstport, protocol, packets, bytes, start, end, action (ACCEPT/REJECT), log-status. Published to CloudWatch Logs, S3, or Kinesis Data Firehose. DNS query logging requires Route 53 Resolver Query Logs (separate feature). API calls are captured by CloudTrail."
+  },
+  {
+    id:20,
+    text:"Every KMS CMK must have a key policy. What does the default key policy created by AWS Console or API grant?",
+    options:["A. Only the specific AWS service that created the key can use it for cryptographic operations","B. The AWS account root user gets full KMS access, and IAM policies can be used to delegate key access to users and roles in the account","C. No principals can access the key until explicit allow statements are manually added to the key policy","D. All AWS services in the account can automatically use the key without separate IAM policies"],
+    answer:"B",
+    explanation:"The default KMS key policy includes a statement granting the AWS account root user full access and enabling IAM policies to manage access. This means account administrators can grant KMS permissions via IAM policies without modifying the key policy. Important: if you create a custom key policy that excludes the root principal or omits IAM delegation, you may lose access — requiring an AWS Support ticket to recover."
+  },
+  {
+    id:21,
+    text:"Account A owns a KMS CMK. Account B needs to use this CMK to encrypt and decrypt data. What BOTH steps are required to enable this?",
+    options:["A. Only create an IAM policy in Account B granting kms:Encrypt and kms:Decrypt on the key ARN","B. Only update the key policy in Account A to include Account B's principal as an allowed caller","C. Update the key policy in Account A to include Account B's principal, AND create an IAM policy in Account B allowing the kms: actions on that specific key ARN","D. Enable KMS multi-region key replication to copy the CMK into Account B's region"],
+    answer:"C",
+    explanation:"Cross-account KMS access requires BOTH steps: (1) Key policy in Account A must explicitly grant Account B's principal permission to use the key — this establishes the cross-account trust. (2) IAM policy in Account B must grant the specific role/user permission to call the KMS API actions. Either step alone is insufficient. Multi-region keys are separate key resources and don't solve the cross-account access problem."
+  },
+  {
+    id:22,
+    text:"IAM Access Analyzer generates findings for which type of resource configuration issue?",
+    options:["A. EC2 instances with security group rules open to 0.0.0.0/0 on sensitive ports","B. AWS resources whose resource-based policies grant access to principals outside your AWS account or organization (S3 buckets, KMS keys, IAM roles, Lambda functions, SQS queues, Secrets Manager secrets)","C. IAM users with passwords that haven't been rotated in 90+ days or unused access keys","D. CloudTrail trails that have been disabled or had logging suspended"],
+    answer:"B",
+    explanation:"IAM Access Analyzer uses automated reasoning (provable security) to identify resources shared externally — principals outside your AWS account or organization Zone of Trust. It analyzes resource-based policies on S3 buckets, KMS keys, IAM role trust policies, Lambda functions, SQS queues, and Secrets Manager secrets. It also validates IAM policies for syntax errors and generates least-privilege policies from CloudTrail activity."
+  },
+  {
+    id:23,
+    text:"A company's auditors request AWS compliance reports including SOC 2 Type II, ISO 27001, and PCI DSS Attestation of Compliance for AWS infrastructure. Which service provides these documents on-demand?",
+    options:["A. AWS Config Conformance Packs","B. AWS Security Hub compliance standards dashboard","C. AWS Artifact","D. AWS Audit Manager"],
+    answer:"C",
+    explanation:"AWS Artifact is the self-service compliance portal for AWS's own compliance documentation: SOC 1/2/3 reports, PCI DSS Attestation, ISO certifications, HIPAA BAA, FedRAMP authorization packages, and more. These attest to AWS infrastructure compliance. For YOUR workload's evidence collection, use Audit Manager. For ongoing compliance monitoring against controls, use Security Hub and Config."
+  },
+  {
+    id:24,
+    text:"A developer accidentally schedules deletion of a production KMS CMK. What is the minimum waiting period before KMS permanently deletes the key?",
+    options:["A. Immediate deletion is possible with a secondary confirmation step","B. 7 days minimum, configurable up to 30 days — and deletion can be cancelled during this window","C. 30 days mandatory, not configurable to shorter periods","D. 90 days, matching the minimum supported key rotation period"],
+    answer:"B",
+    explanation:"KMS enforces a waiting period of 7–30 days when you schedule key deletion (console default is 30 days; you specify the value). During this window the key is disabled and cannot be used for crypto operations, but deletion CAN be cancelled. After the waiting period, the key and all its backing material are permanently and unrecoverably deleted — data encrypted only with that key becomes permanently inaccessible."
+  },
+  {
+    id:25,
+    text:"Amazon GuardDuty classifies findings into severity tiers. Which severity classification is correct?",
+    options:["A. Critical (9.0+), High (7.0–8.9), Medium (4.0–6.9), Low (1.0–3.9)","B. High (7.0–8.9), Medium (4.0–6.9), Low (1.0–3.9)","C. P1 (Critical), P2 (High), P3 (Medium), P4 (Low)","D. CRITICAL, ERROR, WARNING, INFORMATIONAL"],
+    answer:"B",
+    explanation:"GuardDuty uses three severity levels: High (7.0–8.9) — potential active compromise requiring immediate response; Medium (4.0–6.9) — suspicious activity worth investigating; Low (1.0–3.9) — minimal immediate risk but should be tracked. There is no Critical tier in GuardDuty (Security Hub supports a Critical tier). Each finding type maps to a predetermined severity score within its tier."
+  },
+  {
+    id:26,
+    text:"CloudTrail Data Events are NOT enabled by default. Which operations do Data Events record?",
+    options:["A. AWS Management Console sign-in events and root account activity","B. Resource-level data plane operations: S3 GetObject/PutObject/DeleteObject, Lambda InvokeFunction, DynamoDB GetItem/PutItem, and similar object-level API calls","C. Infrastructure changes: EC2 instance launches, VPC creation, IAM policy attachment","D. AWS service-to-service internal calls within the AWS backbone network"],
+    answer:"B",
+    explanation:"Data Events log resource-level operations on data: S3 object operations (GetObject, PutObject, DeleteObject), Lambda function invocations, DynamoDB item operations (GetItem, PutItem), and Managed Blockchain operations. They are disabled by default and incur additional CloudTrail charges due to high volume. Management Events (CreateBucket, RunInstances, etc.) are enabled by default and free."
+  },
+  {
+    id:27,
+    text:"AWS Firewall Manager allows centralized WAF, Shield, and security group management across multiple accounts. Which prerequisites are BOTH required?",
+    options:["A. AWS Shield Advanced must be purchased for all member accounts","B. AWS Organizations must be configured AND AWS Config must be enabled in all accounts covered by Firewall Manager policies","C. AWS Config is required, but AWS Organizations is optional for single-account setups","D. Only AWS Organizations is required; Config is optional for WAF-only policies"],
+    answer:"B",
+    explanation:"Firewall Manager requires both: (1) AWS Organizations — to apply security policies across accounts in the organization; (2) AWS Config — to evaluate resource configurations and track compliance. Both are mandatory prerequisites. Shield Advanced is only required if you create Shield Advanced protection policies — WAF and security group policies only need Organizations and Config."
+  },
+  {
+    id:28,
+    text:"A company attaches a resource-based S3 bucket policy with the condition 'aws:PrincipalOrgID': 'o-abc12345'. What access control does this condition enforce?",
+    options:["A. Only principals from a specific AWS region can make requests to the bucket","B. Only principals (IAM users, roles, services) that are members of the specified AWS Organization can access the bucket","C. Only the management account root user of the organization can access the bucket","D. Access is restricted to requests originating from within a specific VPC endpoint"],
+    answer:"B",
+    explanation:"aws:PrincipalOrgID is a global IAM condition key that checks whether the requesting principal belongs to the specified AWS Organization. It is the recommended way to restrict resource access to all accounts within your organization without listing individual account IDs. This prevents data exfiltration to external accounts — even if a misconfigured policy grants overly broad access, org members outside your organization are blocked."
+  },
+  {
+    id:29,
+    text:"AWS Network Firewall is a managed stateful/stateless inspection service. Where is it deployed in the VPC architecture?",
+    options:["A. In dedicated firewall subnets within the VPC, using Gateway Load Balancer endpoints for transparent inline traffic inspection and route-table-based traffic steering","B. At the instance level on each EC2 ENI, replacing Security Groups for advanced inspection","C. At AWS edge locations alongside Amazon CloudFront as a global network gateway","D. As a VPC endpoint policy layer that filters traffic to specific AWS service endpoints"],
+    answer:"A",
+    explanation:"AWS Network Firewall is deployed in dedicated firewall subnets (one per AZ) within your VPC. Traffic is routed through it using VPC route tables and Gateway Load Balancer endpoints for transparent inline inspection. It provides stateful and stateless rule groups, Suricata-compatible IPS/IDS rules, and domain-based filtering. Unlike WAF (Layer 7, specific services), Network Firewall inspects all VPC traffic at Layers 3–7."
+  },
+  {
+    id:30,
+    text:"Amazon Cognito Identity Pools (Federated Identities) primary function is to:",
+    options:["A. Provide a managed user directory with sign-up, sign-in, MFA, and profile management for your application users","B. Exchange authenticated identity tokens (from User Pools, Google, Facebook, SAML) for temporary STS AWS credentials allowing direct access to AWS services","C. Store and automatically rotate application secrets, database credentials, and API keys","D. Federate corporate Active Directory users into the AWS Management Console via SSO"],
+    answer:"B",
+    explanation:"Cognito Identity Pools provide temporary AWS credentials to mobile/web app users. They accept tokens from Cognito User Pools and other identity providers, then call STS AssumeRoleWithWebIdentity to return temporary credentials (AccessKeyId, SecretAccessKey, SessionToken). The app uses these short-lived credentials to call AWS services like S3, DynamoDB, or API Gateway directly. Identity Pools also support unauthenticated (guest) access with limited permissions."
+  },
+  {
+    id:31,
+    text:"AWS Config continuously records resource configuration changes. Which feature enables AUTOMATIC remediation of non-compliant resources when a Config Rule detects a violation?",
+    options:["A. AWS Systems Manager Automation remediation actions linked directly to Config Rules — non-compliance triggers an SSM runbook automatically","B. GuardDuty automated EventBridge response triggered by Config compliance change events","C. CloudTrail Lake query-based rollback to the last compliant configuration snapshot","D. Security Hub automated remediation playbooks triggered by Config finding events"],
+    answer:"A",
+    explanation:"AWS Config Rules evaluate resource configurations against desired-state rules. For non-compliant resources, you configure automatic remediation using AWS Systems Manager Automation documents (runbooks). Example: S3 bucket becomes public → Config Rule fires → SSM Automation removes public access. You can also deploy multiple rules and remediations together using Conformance Packs for organization-wide compliance."
+  },
+  {
+    id:32,
+    text:"Amazon Macie offers two modes for discovering sensitive data in S3. What is the key difference between automated sensitive data discovery and classification jobs?",
+    options:["A. Automated discovery continuously samples all S3 buckets to build a broad sensitivity map efficiently; classification jobs perform deep, comprehensive, customizable scanning of specific buckets or object criteria","B. Automated discovery only analyzes encrypted objects; classification jobs are required to analyze unencrypted objects","C. Automated discovery uses only AWS-managed data identifiers; classification jobs exclusively use customer-defined regex patterns","D. Automated discovery is a one-time onboarding scan; classification jobs are the only recurring scanning option"],
+    answer:"A",
+    explanation:"Macie Automated Sensitive Data Discovery continuously and intelligently samples objects across all S3 buckets — cost-effectively building a data sensitivity map across your entire estate. Classification Jobs allow thorough, customizable scanning of specific buckets, prefixes, or object criteria on-demand or on schedule — for in-depth analysis of critical datasets. Both modes generate sensitive data findings normalized to the same ASFF format."
+  },
+  {
+    id:33,
+    text:"A company's API Gateway endpoint is receiving burst traffic exceeding 2000 requests per 5 minutes from single IP addresses, overwhelming the backend. Which AWS WAF rule type addresses this?",
+    options:["A. Geographic (geo) match rule to block traffic from high-risk countries","B. Rate-based rule configured with a request count threshold and 5-minute evaluation window, aggregated by source IP address","C. SQL injection match condition to filter requests with malformed query strings","D. AWS Managed Rules Bot Control group to detect and block automated traffic"],
+    answer:"B",
+    explanation:"WAF Rate-based rules count requests from an IP address (or custom aggregation key: header, query parameter, or label) over a rolling 5-minute window. When the count exceeds your configured threshold, WAF blocks that IP until the rate drops below the threshold. This handles DDoS mitigation, brute-force login prevention, and API abuse scenarios. The minimum rate threshold is 100 requests per 5 minutes."
+  },
+  {
+    id:34,
+    text:"An SCP on an OU explicitly Denies 'ec2:TerminateInstances'. A member account IAM admin attaches a policy to a role with Allow for 'ec2:TerminateInstances'. What is the effective permission for that role?",
+    options:["A. Allow — the IAM policy Allow takes effect because IAM policies are evaluated after SCP filtering","B. Deny — the SCP explicit Deny takes precedence; the IAM Allow has no effect within this member account","C. Allow — because the IAM admin explicitly granted the permission, overriding the organizational guardrail","D. It depends on whether the EC2 instance and IAM role are in the same AWS region"],
+    answer:"B",
+    explanation:"SCPs act as permission guardrails — they define the maximum permissions available to any principal in a member account. Even if an IAM policy explicitly allows an action, an SCP Deny makes the effective permission DENY. The IAM evaluation order: SCPs filter first, then identity-based and resource-based policies are evaluated. An SCP Deny cannot be overridden by any IAM policy, permission boundary, or resource policy within that member account."
+  },
+  {
+    id:35,
+    text:"AWS KMS supports asymmetric key pairs for cryptographic operations. Which key types and usage modes are correctly described?",
+    options:["A. KMS only supports symmetric encryption (AES-256) — asymmetric operations require importing keys from CloudHSM","B. RSA keys can be configured for ENCRYPT_DECRYPT or SIGN_VERIFY (not both); ECC keys support SIGN_VERIFY only; SM2 supports SIGN_VERIFY in China regions","C. ECC supports ENCRYPT_DECRYPT; RSA supports SIGN_VERIFY only; SM2 is available only in GovCloud","D. All asymmetric KMS keys support both encryption and signing operations simultaneously"],
+    answer:"B",
+    explanation:"KMS asymmetric key specs: RSA 2048/3072/4096 — configured for ENCRYPT_DECRYPT or SIGN_VERIFY at creation (cannot change later). ECC P-256/P-384/secp256k1 — SIGN_VERIFY only. SM2 — SIGN_VERIFY (China regions only). The public key can be downloaded for use outside AWS; the private key never leaves KMS hardware. Common uses: sign JWTs, verify code signatures, or RSA-encrypt data that only KMS can decrypt."
+  },
+  {
+    id:36,
+    text:"A CISO wants to prevent any IAM principal — including future account admins — from disabling, deleting, or modifying CloudTrail trails across all 50 AWS accounts in the organization. What is the MOST effective and scalable control?",
+    options:["A. Apply deny IAM policies to every IAM user and role in every account covering cloudtrail:StopLogging","B. Enable CloudTrail log file integrity validation with SHA-256 hashing and SNS alerting","C. Attach an SCP to the organization root with an explicit Deny on cloudtrail:StopLogging, cloudtrail:DeleteTrail, and cloudtrail:UpdateTrail","D. Enable the AWS Config rule 'cloud-trail-enabled' with SSM automatic remediation in every account"],
+    answer:"C",
+    explanation:"An SCP on the organization root applies to ALL member accounts and cannot be overridden by any IAM policy within those accounts. Denying cloudtrail:StopLogging, cloudtrail:DeleteTrail, and cloudtrail:UpdateTrail ensures no principal can tamper with CloudTrail. Option A must be maintained per-account and per-entity. Option B validates integrity after-the-fact. Option D detects violations but re-enables the trail after — it doesn't prevent disabling."
+  },
+  {
+    id:37,
+    text:"A company enables automatic key rotation on their KMS customer managed key. What happens to data encrypted with the PREVIOUS key material after rotation?",
+    options:["A. All existing ciphertexts are automatically re-encrypted with the new key material during the rotation window","B. Existing ciphertexts continue to decrypt normally — KMS retains all previous key material versions and uses the correct version based on metadata embedded in each ciphertext","C. Existing ciphertexts must be manually re-encrypted within 90 days or they become permanently unreadable","D. The old key material is securely wiped immediately; existing ciphertexts require AWS Support to recover"],
+    answer:"B",
+    explanation:"KMS automatic key rotation is fully non-disruptive. KMS generates new key material for the same CMK (same ARN, key ID, and policies) and retains ALL previous key material versions indefinitely. Each ciphertext contains metadata identifying which material version encrypted it. KMS transparently uses the correct version for decryption. New encryptions use the latest material. No re-encryption is required — all previous ciphertexts remain permanently decryptable."
+  },
+  {
+    id:38,
+    text:"A security architect needs to select monitoring services. What is the key functional distinction between Amazon GuardDuty and Amazon Inspector?",
+    options:["A. GuardDuty scans for unpatched OS vulnerabilities and CVEs; Inspector monitors for abnormal network behavior","B. GuardDuty is a threat detection service (IDS) that identifies active malicious behavior using ML and threat intelligence; Inspector is a vulnerability management service that identifies CVEs and misconfigurations before exploitation","C. GuardDuty analyzes IAM policy configurations for excessive permissions; Inspector analyzes network traffic flow logs","D. GuardDuty requires agents installed on EC2 instances; Inspector is fully agentless for all resource types"],
+    answer:"B",
+    explanation:"GuardDuty = threat detection: identifies active threats (crypto mining, C2 communication, credential exfiltration, account compromise) using ML, anomaly detection, and threat intelligence. Inspector = vulnerability management: identifies known CVEs in software packages, unintended network exposure, and insecure software configurations BEFORE exploitation. They are complementary: Inspector reduces attack surface proactively; GuardDuty detects active attacks reactively."
+  },
+  {
+    id:39,
+    text:"A company has Security Hub enabled across 20 accounts in 3 regions. They want one administrator account to centrally view and manage all findings across all accounts and regions. What is the correct setup?",
+    options:["A. Enable Security Hub in each account separately, then use cross-account IAM roles to query each account's Security Hub findings API","B. Designate a Security Hub delegated administrator account via AWS Organizations — it automatically aggregates findings from all member accounts, and cross-region aggregation can be enabled for multi-region visibility","C. Deploy a Lambda in each account to forward findings to a central S3 bucket for Athena analysis","D. Use CloudTrail Lake with organization-wide collection to centralize security events across accounts and regions"],
+    answer:"B",
+    explanation:"Security Hub supports an administrator-member model via AWS Organizations. The delegated administrator account automatically receives findings from all member accounts. Cross-region aggregation consolidates findings from multiple regions into a single aggregation region. All findings are normalized to ASFF (AWS Security Finding Format) regardless of source. The administrator can apply security standards and custom actions organization-wide."
+  },
+  {
+    id:40,
+    text:"A company performed KMS key rotation 1 month ago. They now need to decrypt data that was encrypted 8 months ago (before any rotation). What is required?",
+    options:["A. The data cannot be decrypted — key rotation permanently destroys old key material","B. No special action required — KMS automatically identifies and uses the correct previous key material version based on metadata in the ciphertext","C. The security team must re-import the original key material from an offline backup","D. A KMS key grant must be created specifically to allow access to the historical key material version"],
+    answer:"B",
+    explanation:"KMS key rotation is fully backward compatible. KMS retains all previous versions of key material for a CMK indefinitely after rotation — no purge, no expiry. Each ciphertext includes metadata (the key material version identifier) that tells KMS which version to use for decryption. When you call Decrypt, KMS reads this metadata and automatically selects the correct older key material. The key ARN, policies, and all permissions remain unchanged throughout."
+  }
+];
+
+let cur=0, answered={}, flagged={}, timerLeft, timerInterval, submitted=false;
+
+function init(){
+  document.getElementById('total-qs').textContent=questions.length;
+  document.getElementById('hdr-count').textContent=questions.length;
+  document.getElementById('live-total').textContent=0;
+  document.getElementById('prog-total').textContent=questions.length;
+  document.getElementById('res-total').textContent=questions.length;
+  buildNav();
+  goQ(0);
+  timerLeft=questions.length*60;
+  updateTimer();
+  timerInterval=setInterval(()=>{
+    timerLeft--;
+    updateTimer();
+    if(timerLeft<=0){clearInterval(timerInterval);showResults();}
+  },1000);
+}
+
+function buildNav(){
+  const nav=document.getElementById('q-nav');
+  nav.innerHTML='';
+  questions.forEach((_,i)=>{
+    const b=document.createElement('button');
+    b.className='q-dot';
+    b.textContent=i+1;
+    b.onclick=()=>goQ(i);
+    nav.appendChild(b);
+  });
+}
+
+function updateNav(){
+  document.querySelectorAll('.q-dot').forEach((b,i)=>{
+    b.className='q-dot';
+    if(submitted){
+      if(answered[i]!==undefined){
+        b.classList.add(answered[i]===questions[i].answer?'correct':'wrong');
+      }
+    } else {
+      if(flagged[i]) b.classList.add('flagged');
+      else if(answered[i]!==undefined) b.classList.add('answered');
+    }
+    if(i===cur) b.classList.add('current');
+  });
+  const done=Object.keys(answered).length;
+  document.getElementById('prog-fill').style.width=(done/questions.length*100)+'%';
+  document.getElementById('prog-text').textContent=done+' of '+questions.length+' answered';
+}
+
+function goQ(idx){
+  if(idx<0||idx>=questions.length) return;
+  cur=idx;
+  const q=questions[cur];
+  document.getElementById('q-counter').textContent='Question '+(cur+1)+' of '+questions.length;
+  document.getElementById('q-text').textContent=q.text;
+  const flagBtn=document.getElementById('q-flag');
+  flagBtn.className='q-flag'+(flagged[cur]?' flagged':'');
+  const ol=document.getElementById('opts-list');
+  ol.innerHTML='';
+  q.options.forEach(opt=>{
+    const key=opt.charAt(0);
+    const div=document.createElement('div');
+    div.className='opt';
+    if(answered[cur]===key) div.classList.add('selected');
+    if(submitted&&answered[cur]!==undefined){
+      if(key===q.answer) div.classList.add('correct');
+      else if(answered[cur]===key) div.classList.add('wrong');
+    }
+    div.innerHTML='<span class="opt-key">'+key+'</span><span>'+opt.substring(3)+'</span>';
+    if(!submitted) div.onclick=()=>selectOpt(key);
+    ol.appendChild(div);
+  });
+  const exp=document.getElementById('exp-box');
+  if(submitted&&answered[cur]!==undefined){
+    exp.style.display='block';
+    exp.textContent='Explanation: '+q.explanation;
+  } else {
+    exp.style.display='none';
+  }
+  document.getElementById('btn-prev').style.display=cur===0?'none':'flex';
+  document.getElementById('btn-next').style.display=cur===questions.length-1?'none':'flex';
+  document.getElementById('btn-submit').style.display=(cur===questions.length-1&&!submitted)?'flex':'none';
+  updateNav();
+}
+
+function selectOpt(key){
+  if(submitted) return;
+  answered[cur]=key;
+  const correct=Object.values(answered).filter((v,i)=>v===questions[i].answer).length;
+  document.getElementById('live-score').textContent=correct;
+  document.getElementById('live-total').textContent=Object.keys(answered).length;
+  goQ(cur);
+}
+
+function toggleFlag(){
+  flagged[cur]=!flagged[cur];
+  const btn=document.getElementById('q-flag');
+  btn.className='q-flag'+(flagged[cur]?' flagged':'');
+  updateNav();
+}
+
+function updateTimer(){
+  const m=Math.floor(timerLeft/60).toString().padStart(2,'0');
+  const s=(timerLeft%60).toString().padStart(2,'0');
+  const box=document.getElementById('timer-box');
+  box.textContent=m+':'+s;
+  box.className='';
+  if(timerLeft<=300) box.classList.add('warn');
+  if(timerLeft<=60) box.classList.add('danger');
+}
+
+function showResults(){
+  submitted=true;
+  clearInterval(timerInterval);
+  const correct=Object.values(answered).filter((v,i)=>v===questions[i].answer).length;
+  const wrong=Object.values(answered).filter((v,i)=>v!==questions[i].answer).length;
+  const skip=questions.length-Object.keys(answered).length;
+  const pct=Math.round(correct/questions.length*100);
+  document.getElementById('main').style.display='none';
+  document.getElementById('results').style.display='block';
+  document.getElementById('res-score').textContent=pct+'%';
+  document.getElementById('res-correct').textContent=correct;
+  document.getElementById('res-wrong').textContent=wrong;
+  document.getElementById('res-skip').textContent=skip;
+  let grade='';
+  if(pct>=85) grade='Excellent! Exam ready. 🎉';
+  else if(pct>=72) grade='Good — review flagged topics.';
+  else if(pct>=60) grade='Passing — but more study needed.';
+  else grade='Keep studying — review the notes.';
+  document.getElementById('res-grade').textContent=grade;
+}
+
+function retryTest(){
+  answered={};flagged={};submitted=false;cur=0;
+  document.getElementById('main').style.display='flex';
+  document.getElementById('results').style.display='none';
+  document.getElementById('live-score').textContent=0;
+  document.getElementById('live-total').textContent=0;
+  timerLeft=questions.length*60;
+  updateTimer();
+  clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{timerLeft--;updateTimer();if(timerLeft<=0){clearInterval(timerInterval);showResults();}},1000);
+  goQ(0);
+}
+
+window.onload=init;
+</script>
+</body>
+</html>

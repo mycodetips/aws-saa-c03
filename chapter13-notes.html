@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 13 Notes — ElastiCache &amp; Caching | AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1b2a;color:#c9d8e8;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+.hdr{position:sticky;top:0;z-index:100;background:#0f1923;border-bottom:3px solid #10b981;padding:12px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hdr-left{display:flex;align-items:center;gap:14px}
+.back-btn{background:#0d1b2a;border:1px solid #2a3850;color:#8ba4bf;padding:7px 14px;border-radius:8px;font-size:0.8rem;font-weight:600;text-decoration:none;white-space:nowrap;transition:all .2s}
+.back-btn:hover{color:#fff;border-color:#8ba4bf}
+.hdr-info .cnum{font-size:0.68rem;color:#8ba4bf;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.hdr-info h1{font-size:1.2rem;font-weight:800;color:#fff;margin-top:1px}
+.domain-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.4);color:#10b981;font-size:0.7rem;font-weight:700;padding:2px 10px;border-radius:20px;margin-top:4px}
+.hdr-right{display:flex;gap:8px;flex-wrap:wrap}
+.pill{padding:5px 14px;border-radius:20px;font-size:0.75rem;font-weight:700;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);color:#34d399;cursor:pointer;transition:all .2s;text-decoration:none}
+.pill:hover{background:rgba(16,185,129,0.25);border-color:#10b981}
+.main{max-width:1100px;margin:0 auto;padding:32px 20px 80px}
+h2{font-size:1.25rem;font-weight:800;color:#fff;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.section{margin-bottom:48px}
+.arch-box{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:28px;margin-bottom:20px;overflow-x:auto}
+.arch-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;margin-bottom:20px}
+.arch-svg-wrap{display:flex;justify-content:center}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.ccard{background:#0f1923;border:1px solid #1e3044;border-radius:12px;padding:20px;border-top:3px solid #10b981}
+.ccard.amber{border-top-color:#f59e0b}
+.ccard.blue{border-top-color:#3b82f6}
+.ccard.red{border-top-color:#ef4444}
+.ccard.purple{border-top-color:#a855f7}
+.cc-title{font-size:0.9rem;font-weight:800;color:#fff;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.cc-body{font-size:0.83rem;color:#9ab4cc;line-height:1.65}
+.cc-body ul{padding-left:16px;margin-top:6px}
+.cc-body li{margin-bottom:4px}
+.cc-body strong{color:#c9d8e8}
+.cc-body code{background:#0d1b2a;padding:1px 5px;border-radius:4px;font-size:0.82rem;color:#a5f3fc;font-family:monospace}
+.tbl-wrap{overflow-x:auto;border-radius:12px;border:1px solid #1e3044;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;font-size:0.83rem}
+thead tr{background:#0d1b2a}
+thead th{padding:12px 16px;text-align:left;font-size:0.72rem;text-transform:uppercase;letter-spacing:.08em;color:#8ba4bf;font-weight:700;border-bottom:1px solid #1e3044}
+tbody tr{border-bottom:1px solid #1a2d42}
+tbody tr:last-child{border-bottom:none}
+tbody tr:nth-child(even){background:rgba(16,185,129,0.02)}
+tbody td{padding:11px 16px;color:#9ab4cc;vertical-align:top;line-height:1.55}
+tbody td:first-child{color:#c9d8e8;font-weight:600}
+.tick{color:#10b981;font-weight:800}
+.cross{color:#ef4444;font-weight:800}
+.partial{color:#f59e0b;font-weight:700}
+.tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.tip{background:#0f1923;border:1px solid #1e3044;border-left:4px solid #10b981;border-radius:0 10px 10px 0;padding:14px 16px}
+.tip.amber{border-left-color:#f59e0b}
+.tip.blue{border-left-color:#3b82f6}
+.tip.red{border-left-color:#ef4444}
+.tip.purple{border-left-color:#a855f7}
+.tip-lbl{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#10b981;margin-bottom:5px}
+.tip.amber .tip-lbl{color:#fbbf24}
+.tip.blue .tip-lbl{color:#60a5fa}
+.tip.red .tip-lbl{color:#f87171}
+.tip.purple .tip-lbl{color:#c084fc}
+.tip p{font-size:0.83rem;color:#9ab4cc;line-height:1.6}
+.tip strong{color:#c9d8e8}
+.mnem-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.mnem{background:#0f1923;border:1px solid rgba(16,185,129,0.3);border-radius:12px;padding:18px;text-align:center}
+.mnem-word{font-size:2rem;font-weight:900;color:#10b981;letter-spacing:.12em;margin-bottom:10px}
+.mnem-rows{display:flex;flex-direction:column;gap:5px}
+.mnem-row{font-size:0.78rem;color:#9ab4cc;display:flex;gap:8px;text-align:left}
+.mnem-letter{font-weight:900;color:#34d399;min-width:16px}
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.qr{background:#0f1923;border:1px solid #1e3044;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.qr-val{font-size:1.1rem;font-weight:900;color:#10b981;line-height:1.3}
+.qr-key{font-size:0.72rem;color:#8ba4bf;line-height:1.4}
+.trigger-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.tr-row{background:#0f1923;border:1px solid #1e3044;border-radius:9px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}
+.tr-kw{font-size:0.82rem;font-weight:700;color:#34d399;min-width:170px;flex-shrink:0}
+.tr-ans{font-size:0.8rem;color:#9ab4cc;line-height:1.5}
+.divider{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#10b981;margin:32px 0 16px;padding-bottom:8px;border-bottom:1px solid rgba(16,185,129,0.2)}
+.flow-step{display:flex;align-items:center;gap:8px;font-size:0.78rem;color:#9ab4cc}
+.flow-box{background:#0d1b2a;border:1px solid #2a4a6e;border-radius:6px;padding:5px 10px;white-space:nowrap;font-weight:600;color:#c9d8e8;font-size:0.75rem}
+.flow-arrow{color:#10b981;font-weight:900;font-size:1rem}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <a href="index.html" class="back-btn">← Index</a>
+    <div class="hdr-info">
+      <div class="cnum">Chapter 13 — Key Notes</div>
+      <h1>ElastiCache &amp; Caching</h1>
+      <span class="domain-badge">💾 Domain 3 — High-Performing Architectures (24%)</span>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <a href="#strategies" class="pill">Strategies</a>
+    <a href="#redis" class="pill">Redis</a>
+    <a href="#memcached" class="pill">Memcached</a>
+    <a href="#dax" class="pill">DAX</a>
+    <a href="#compare" class="pill">Compare</a>
+    <a href="#tips" class="pill">Exam Tips</a>
+    <a href="#quickref" class="pill">Quick Ref</a>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ── DIAGRAM 1: Caching Strategies ── -->
+  <div class="arch-box">
+    <div class="arch-title">Caching Strategies — Lazy Loading vs Write-Through vs Write-Behind</div>
+    <div class="arch-svg-wrap">
+      <svg viewBox="0 0 920 240" xmlns="http://www.w3.org/2000/svg" style="max-width:920px;width:100%">
+        <rect width="920" height="240" fill="#0d1b2a" rx="10"/>
+
+        <!-- LAZY LOADING -->
+        <rect x="10" y="10" width="285" height="220" rx="8" fill="rgba(16,185,129,0.05)" stroke="#10b981" stroke-width="1.5"/>
+        <text x="152" y="30" text-anchor="middle" fill="#34d399" font-size="9" font-weight="700">LAZY LOADING (CACHE-ASIDE)</text>
+
+        <!-- HIT path -->
+        <text x="20" y="50" fill="#8ba4bf" font-size="7.5" font-weight="700">CACHE HIT:</text>
+        <rect x="20" y="56" width="55" height="22" rx="4" fill="#1e3044" stroke="#3b82f6" stroke-width="1"/>
+        <text x="47" y="71" text-anchor="middle" fill="#60a5fa" font-size="7">App</text>
+        <line x1="75" y1="67" x2="95" y2="67" stroke="#10b981" stroke-width="1.5"/>
+        <polygon points="95,67 88,63 88,71" fill="#10b981"/>
+        <rect x="95" y="56" width="65" height="22" rx="4" fill="rgba(16,185,129,0.15)" stroke="#10b981" stroke-width="1"/>
+        <text x="127" y="71" text-anchor="middle" fill="#34d399" font-size="7">ElastiCache</text>
+        <line x1="160" y1="67" x2="180" y2="67" stroke="#10b981" stroke-width="1.5"/>
+        <polygon points="180,67 173,63 173,71" fill="#10b981"/>
+        <rect x="180" y="56" width="55" height="22" rx="4" fill="#1e3044" stroke="#8ba4bf" stroke-width="1"/>
+        <text x="207" y="71" text-anchor="middle" fill="#c9d8e8" font-size="7">Data ✓</text>
+
+        <!-- MISS path -->
+        <text x="20" y="100" fill="#8ba4bf" font-size="7.5" font-weight="700">CACHE MISS (3 trips):</text>
+        <rect x="20" y="106" width="40" height="22" rx="4" fill="#1e3044" stroke="#3b82f6" stroke-width="1"/>
+        <text x="40" y="121" text-anchor="middle" fill="#60a5fa" font-size="7">App</text>
+        <line x1="60" y1="117" x2="78" y2="117" stroke="#f59e0b" stroke-width="1.5"/>
+        <polygon points="78,117 71,113 71,121" fill="#f59e0b"/>
+        <rect x="78" y="106" width="55" height="22" rx="4" fill="rgba(245,158,11,0.1)" stroke="#f59e0b" stroke-width="1"/>
+        <text x="105" y="121" text-anchor="middle" fill="#fbbf24" font-size="7">Cache MISS</text>
+        <line x1="133" y1="117" x2="151" y2="117" stroke="#ef4444" stroke-width="1.5"/>
+        <polygon points="151,117 144,113 144,121" fill="#ef4444"/>
+        <rect x="151" y="106" width="40" height="22" rx="4" fill="#1e3044" stroke="#ef4444" stroke-width="1"/>
+        <text x="171" y="121" text-anchor="middle" fill="#f87171" font-size="7">DB</text>
+        <!-- Write back -->
+        <path d="M151 128 Q120 145 105 128" stroke="#10b981" stroke-width="1.5" fill="none"/>
+        <polygon points="105,128 109,121 113,128" fill="#10b981"/>
+        <text x="127" y="148" text-anchor="middle" fill="#34d399" font-size="7">Write to cache</text>
+
+        <!-- Pros/Cons -->
+        <text x="20" y="170" fill="#34d399" font-size="7.5" font-weight="700">✓ Only requested data cached</text>
+        <text x="20" y="183" fill="#34d399" font-size="7.5" font-weight="700">✓ Cache never overwhelmed</text>
+        <text x="20" y="196" fill="#f87171" font-size="7.5" font-weight="700">✗ 3-trip miss penalty</text>
+        <text x="20" y="209" fill="#f87171" font-size="7.5" font-weight="700">✗ Possible stale data</text>
+        <text x="20" y="222" fill="#f87171" font-size="7.5" font-weight="700">✗ Cold cache on startup</text>
+
+        <!-- WRITE-THROUGH -->
+        <rect x="310" y="10" width="285" height="220" rx="8" fill="rgba(59,130,246,0.05)" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="452" y="30" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="700">WRITE-THROUGH</text>
+
+        <text x="320" y="52" fill="#8ba4bf" font-size="7.5" font-weight="700">EVERY WRITE goes to BOTH:</text>
+        <rect x="320" y="58" width="40" height="22" rx="4" fill="#1e3044" stroke="#3b82f6" stroke-width="1"/>
+        <text x="340" y="73" text-anchor="middle" fill="#60a5fa" font-size="7">App</text>
+
+        <!-- Write to DB -->
+        <line x1="360" y1="69" x2="400" y2="69" stroke="#3b82f6" stroke-width="1.5"/>
+        <polygon points="400,69 393,65 393,73" fill="#3b82f6"/>
+        <rect x="400" y="58" width="40" height="22" rx="4" fill="#1e3044" stroke="#ef4444" stroke-width="1"/>
+        <text x="420" y="73" text-anchor="middle" fill="#f87171" font-size="7">DB</text>
+
+        <!-- Write to Cache -->
+        <line x1="360" y1="69" x2="360" y2="105" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="3,2"/>
+        <line x1="360" y1="105" x2="400" y2="105" stroke="#3b82f6" stroke-width="1.5"/>
+        <polygon points="400,105 393,101 393,109" fill="#3b82f6"/>
+        <rect x="400" y="94" width="65" height="22" rx="4" fill="rgba(16,185,129,0.15)" stroke="#10b981" stroke-width="1"/>
+        <text x="432" y="109" text-anchor="middle" fill="#34d399" font-size="7">ElastiCache</text>
+
+        <text x="320" y="140" fill="#8ba4bf" font-size="7.5" font-weight="700">Cache always consistent with DB</text>
+
+        <text x="320" y="162" fill="#34d399" font-size="7.5" font-weight="700">✓ Cache never stale</text>
+        <text x="320" y="175" fill="#34d399" font-size="7.5" font-weight="700">✓ No read miss penalty</text>
+        <text x="320" y="188" fill="#f87171" font-size="7.5" font-weight="700">✗ Write penalty (2 ops per write)</text>
+        <text x="320" y="201" fill="#f87171" font-size="7.5" font-weight="700">✗ Cache churn (unused writes)</text>
+        <text x="320" y="214" fill="#fbbf24" font-size="7.5" font-weight="700">Fix: add TTL for unused entries</text>
+
+        <!-- WRITE-BEHIND + TTL -->
+        <rect x="610" y="10" width="300" height="220" rx="8" fill="rgba(245,158,11,0.05)" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="760" y="30" text-anchor="middle" fill="#fbbf24" font-size="9" font-weight="700">WRITE-BEHIND &amp; TTL</text>
+
+        <!-- Write behind -->
+        <text x="620" y="52" fill="#8ba4bf" font-size="7.5" font-weight="700">WRITE-BEHIND (Write-Back):</text>
+        <rect x="620" y="58" width="40" height="22" rx="4" fill="#1e3044" stroke="#f59e0b" stroke-width="1"/>
+        <text x="640" y="73" text-anchor="middle" fill="#fbbf24" font-size="7">App</text>
+        <line x1="660" y1="69" x2="700" y2="69" stroke="#f59e0b" stroke-width="1.5"/>
+        <polygon points="700,69 693,65 693,73" fill="#f59e0b"/>
+        <rect x="700" y="58" width="65" height="22" rx="4" fill="rgba(16,185,129,0.15)" stroke="#10b981" stroke-width="1"/>
+        <text x="732" y="73" text-anchor="middle" fill="#34d399" font-size="7">Cache (instant)</text>
+        <line x1="732" y1="80" x2="732" y2="100" stroke="#8ba4bf" stroke-width="1.5" stroke-dasharray="4,2"/>
+        <polygon points="732,100 728,93 736,93" fill="#8ba4bf"/>
+        <rect x="700" y="100" width="65" height="22" rx="4" fill="#1e3044" stroke="#ef4444" stroke-width="1"/>
+        <text x="732" y="115" text-anchor="middle" fill="#f87171" font-size="7">DB (async)</text>
+        <text x="775" y="90" fill="#8ba4bf" font-size="7">async</text>
+
+        <!-- TTL box -->
+        <rect x="620" y="135" width="270" height="85" rx="7" fill="#0d1b2a" stroke="#10b981" stroke-width="1"/>
+        <text x="755" y="153" text-anchor="middle" fill="#34d399" font-size="8" font-weight="700">TTL (Time-to-Live)</text>
+        <text x="630" y="168" fill="#9ab4cc" font-size="7.5">• Set expiry: SETEX key 600 value</text>
+        <text x="630" y="181" fill="#9ab4cc" font-size="7.5">• After TTL: next read = cache miss → DB</text>
+        <text x="630" y="194" fill="#9ab4cc" font-size="7.5">• Simplest staleness prevention</text>
+        <text x="630" y="207" fill="#fbbf24" font-size="7.5">• Balance: short TTL ↑ misses; long TTL ↑ stale</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ── DIAGRAM 2: Redis Architecture ── -->
+  <div class="arch-box">
+    <div class="arch-title">Redis — Cluster Mode Disabled vs Enabled &amp; DynamoDB DAX</div>
+    <div class="arch-svg-wrap">
+      <svg viewBox="0 0 920 230" xmlns="http://www.w3.org/2000/svg" style="max-width:920px;width:100%">
+        <rect width="920" height="230" fill="#0d1b2a" rx="10"/>
+
+        <!-- Cluster Mode Disabled -->
+        <rect x="10" y="10" width="270" height="210" rx="8" fill="rgba(59,130,246,0.06)" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="145" y="28" text-anchor="middle" fill="#60a5fa" font-size="8.5" font-weight="700">CLUSTER MODE DISABLED</text>
+        <text x="145" y="42" text-anchor="middle" fill="#8ba4bf" font-size="7">1 shard — all data on primary</text>
+
+        <!-- Primary -->
+        <rect x="90" y="52" width="110" height="30" rx="6" fill="rgba(16,185,129,0.2)" stroke="#10b981" stroke-width="1.5"/>
+        <text x="145" y="70" text-anchor="middle" fill="#34d399" font-size="8" font-weight="700">PRIMARY NODE</text>
+        <text x="145" y="81" text-anchor="middle" fill="#8ba4bf" font-size="6.5">reads + writes</text>
+
+        <!-- Replicas -->
+        <line x1="90" y1="82" x2="60" y2="110" stroke="#3b82f6" stroke-width="1" stroke-dasharray="3,2"/>
+        <rect x="20" y="110" width="80" height="24" rx="5" fill="#1e3044" stroke="#3b82f6" stroke-width="1"/>
+        <text x="60" y="126" text-anchor="middle" fill="#60a5fa" font-size="7">Replica AZ-b</text>
+
+        <line x1="145" y1="82" x2="145" y2="110" stroke="#3b82f6" stroke-width="1" stroke-dasharray="3,2"/>
+        <rect x="105" y="110" width="80" height="24" rx="5" fill="#1e3044" stroke="#3b82f6" stroke-width="1"/>
+        <text x="145" y="126" text-anchor="middle" fill="#60a5fa" font-size="7">Replica AZ-c</text>
+
+        <line x1="200" y1="82" x2="230" y2="110" stroke="#3b82f6" stroke-width="1" stroke-dasharray="3,2"/>
+        <rect x="190" y="110" width="80" height="24" rx="5" fill="#1e3044" stroke="#3b82f6" stroke-width="1"/>
+        <text x="230" y="126" text-anchor="middle" fill="#60a5fa" font-size="7">Replica AZ-d</text>
+
+        <text x="145" y="152" text-anchor="middle" fill="#fbbf24" font-size="7.5" font-weight="700">↑ Reader Endpoint (load balances replicas)</text>
+        <text x="145" y="164" text-anchor="middle" fill="#8ba4bf" font-size="7">Up to 5 replicas per shard</text>
+        <text x="145" y="176" text-anchor="middle" fill="#8ba4bf" font-size="7">Multi-AZ: auto-failover to replica</text>
+        <text x="145" y="189" text-anchor="middle" fill="#f87171" font-size="7">Memory limit = 1 primary node</text>
+        <text x="145" y="201" text-anchor="middle" fill="#34d399" font-size="7">Global Datastore: cross-region replication</text>
+
+        <!-- Cluster Mode Enabled -->
+        <rect x="295" y="10" width="310" height="210" rx="8" fill="rgba(16,185,129,0.06)" stroke="#10b981" stroke-width="1.5"/>
+        <text x="450" y="28" text-anchor="middle" fill="#34d399" font-size="8.5" font-weight="700">CLUSTER MODE ENABLED</text>
+        <text x="450" y="42" text-anchor="middle" fill="#8ba4bf" font-size="7">Data sharded across multiple node groups</text>
+
+        <!-- Shard 1 -->
+        <rect x="305" y="52" width="85" height="60" rx="6" fill="rgba(59,130,246,0.12)" stroke="#3b82f6" stroke-width="1"/>
+        <text x="347" y="68" text-anchor="middle" fill="#60a5fa" font-size="7.5" font-weight="700">Shard 1</text>
+        <text x="347" y="80" text-anchor="middle" fill="#8ba4bf" font-size="6.5">Slots 0–5460</text>
+        <text x="347" y="92" text-anchor="middle" fill="#34d399" font-size="6.5">Primary</text>
+        <text x="347" y="104" text-anchor="middle" fill="#60a5fa" font-size="6.5">+ Replicas</text>
+
+        <!-- Shard 2 -->
+        <rect x="403" y="52" width="85" height="60" rx="6" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="1"/>
+        <text x="445" y="68" text-anchor="middle" fill="#fbbf24" font-size="7.5" font-weight="700">Shard 2</text>
+        <text x="445" y="80" text-anchor="middle" fill="#8ba4bf" font-size="6.5">Slots 5461–10922</text>
+        <text x="445" y="92" text-anchor="middle" fill="#34d399" font-size="6.5">Primary</text>
+        <text x="445" y="104" text-anchor="middle" fill="#60a5fa" font-size="6.5">+ Replicas</text>
+
+        <!-- Shard 3 -->
+        <rect x="501" y="52" width="95" height="60" rx="6" fill="rgba(239,68,68,0.1)" stroke="#ef4444" stroke-width="1"/>
+        <text x="548" y="68" text-anchor="middle" fill="#f87171" font-size="7.5" font-weight="700">Shard 3</text>
+        <text x="548" y="80" text-anchor="middle" fill="#8ba4bf" font-size="6.5">Slots 10923–16383</text>
+        <text x="548" y="92" text-anchor="middle" fill="#34d399" font-size="6.5">Primary</text>
+        <text x="548" y="104" text-anchor="middle" fill="#60a5fa" font-size="6.5">+ Replicas</text>
+
+        <text x="450" y="135" text-anchor="middle" fill="#8ba4bf" font-size="7.5">Total 16,384 hash slots distributed evenly</text>
+        <text x="450" y="148" text-anchor="middle" fill="#34d399" font-size="7.5" font-weight="700">✓ Total memory = sum of all primary nodes</text>
+        <text x="450" y="161" text-anchor="middle" fill="#34d399" font-size="7.5" font-weight="700">✓ Online resharding (add/remove shards)</text>
+        <text x="450" y="174" text-anchor="middle" fill="#34d399" font-size="7.5" font-weight="700">✓ Up to 500 shards</text>
+        <text x="450" y="187" text-anchor="middle" fill="#fbbf24" font-size="7.5">Multi-key ops require same hash slot</text>
+        <text x="450" y="200" text-anchor="middle" fill="#fbbf24" font-size="7.5">Use {hash tags} for co-location</text>
+
+        <!-- DAX box -->
+        <rect x="620" y="10" width="290" height="210" rx="8" fill="rgba(168,85,247,0.06)" stroke="#a855f7" stroke-width="1.5"/>
+        <text x="765" y="28" text-anchor="middle" fill="#c084fc" font-size="8.5" font-weight="700">DYNAMODB DAX</text>
+        <text x="765" y="42" text-anchor="middle" fill="#8ba4bf" font-size="7">In-memory cache — API compatible</text>
+
+        <!-- App -->
+        <rect x="680" y="55" width="60" height="28" rx="6" fill="#1e3044" stroke="#a855f7" stroke-width="1"/>
+        <text x="710" y="73" text-anchor="middle" fill="#c084fc" font-size="8">App</text>
+
+        <!-- Arrow to DAX -->
+        <line x1="740" y1="69" x2="775" y2="69" stroke="#a855f7" stroke-width="1.5"/>
+        <polygon points="775,69 768,65 768,73" fill="#a855f7"/>
+
+        <!-- DAX cluster -->
+        <rect x="775" y="52" width="75" height="42" rx="6" fill="rgba(168,85,247,0.2)" stroke="#a855f7" stroke-width="1.5"/>
+        <text x="812" y="70" text-anchor="middle" fill="#c084fc" font-size="8" font-weight="700">DAX</text>
+        <text x="812" y="82" text-anchor="middle" fill="#8ba4bf" font-size="6.5">µs reads</text>
+        <text x="812" y="91" text-anchor="middle" fill="#8ba4bf" font-size="6.5">(cache hit)</text>
+
+        <!-- DAX to DDB -->
+        <line x1="812" y1="94" x2="812" y2="120" stroke="#8ba4bf" stroke-width="1.5" stroke-dasharray="3,2"/>
+        <polygon points="812,120 808,113 816,113" fill="#8ba4bf"/>
+        <rect x="775" y="120" width="75" height="28" rx="6" fill="#1e3044" stroke="#ef4444" stroke-width="1"/>
+        <text x="812" y="138" text-anchor="middle" fill="#f87171" font-size="7.5">DynamoDB</text>
+
+        <text x="765" y="167" text-anchor="middle" fill="#8ba4bf" font-size="7.5">DAX key facts:</text>
+        <text x="630" y="180" fill="#9ab4cc" font-size="7.5">• Drop-in: replace DDB client with DAX client</text>
+        <text x="630" y="193" fill="#9ab4cc" font-size="7.5">• Write-through cache model</text>
+        <text x="630" y="206" fill="#9ab4cc" font-size="7.5">• Does NOT reduce write costs (writes pass through)</text>
+        <text x="630" y="219" fill="#34d399" font-size="7.5">• Best for: read-heavy + eventually consistent reads</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Caching Strategies Cards -->
+  <div class="divider" id="strategies">🔄 Caching Strategies</div>
+  <div class="cards-grid">
+
+    <div class="ccard">
+      <div class="cc-title">🔄 Lazy Loading (Cache-Aside)</div>
+      <div class="cc-body">
+        Data is loaded into cache <strong>only on a cache miss</strong>:
+        <ol style="padding-left:16px;margin-top:6px">
+          <li>App checks cache → <strong>miss</strong></li>
+          <li>App queries database</li>
+          <li>App writes result to cache with TTL</li>
+          <li>Future reads hit cache</li>
+        </ol>
+        <strong>Pros:</strong> Only requested data is cached; cache never overwhelmed; resilient to cache node failure (just more misses).<br><br>
+        <strong>Cons:</strong> Cache miss = 3 round trips (latency spike); possible stale data if DB changes without cache invalidation; cold cache on startup or after flush.
+      </div>
+    </div>
+
+    <div class="ccard blue">
+      <div class="cc-title">✍️ Write-Through</div>
+      <div class="cc-body">
+        Every DB write <strong>simultaneously writes to cache</strong>:
+        <ul>
+          <li>App writes to DB → also writes to cache</li>
+          <li>Cache is always current</li>
+        </ul>
+        <strong>Pros:</strong> Cache never stale; no read miss penalty for previously written data.<br><br>
+        <strong>Cons:</strong>
+        <ul>
+          <li><strong>Write penalty</strong> — every write requires 2 ops (DB + cache), slightly higher write latency</li>
+          <li><strong>Cache churn</strong> — data written to cache may never be read (wasted memory)</li>
+          <li>New nodes have empty cache until write-warming</li>
+        </ul>
+        <strong>Fix cache churn:</strong> combine with TTL on cache entries.
+      </div>
+    </div>
+
+    <div class="ccard amber">
+      <div class="cc-title">⚡ Write-Behind (Write-Back)</div>
+      <div class="cc-body">
+        App writes to <strong>cache first</strong>, DB update is <strong>async</strong>:
+        <ul>
+          <li>Cache write = immediate acknowledgment to app</li>
+          <li>Background process flushes cache to DB</li>
+          <li>Lowest write latency</li>
+        </ul>
+        <strong>Risk:</strong> Data loss if cache node fails before flush to DB.<br>
+        <strong>Use case:</strong> high-write scenarios where occasional data loss is acceptable (e.g., counters, analytics).<br><br>
+        <strong>Note:</strong> Less common in AWS exam questions — focus on Lazy Loading and Write-Through.
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">⏱️ TTL &amp; Cache Invalidation</div>
+      <div class="cc-body">
+        <strong>TTL (Time-to-Live):</strong>
+        <ul>
+          <li>Set expiry on cache entries: <code>SETEX key 600 value</code></li>
+          <li>After TTL expires → next read causes cache miss → fresh DB read</li>
+          <li>Simplest staleness prevention mechanism</li>
+          <li>Tradeoff: short TTL = more DB reads; long TTL = more stale data</li>
+        </ul>
+        <strong>Explicit Cache Invalidation:</strong>
+        <ul>
+          <li>Proactively delete (<code>DEL key</code>) when source data changes</li>
+          <li>More immediate consistency than TTL alone</li>
+          <li>Best practice: invalidate on write + TTL as safety net</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Redis Cards -->
+  <div class="divider" id="redis">🔴 Redis Key Concepts</div>
+  <div class="cards-grid">
+
+    <div class="ccard">
+      <div class="cc-title">🗂️ Redis Data Structures</div>
+      <div class="cc-body">
+        <strong>Strings</strong>: basic key-value, atomic counters (<code>INCR</code>), TTL<br>
+        <strong>Hashes</strong>: field-value pairs per key (<code>HSET user:1 name "Alice"</code>)<br>
+        <strong>Lists</strong>: ordered, push/pop (queues, activity feeds)<br>
+        <strong>Sets</strong>: unique members, set operations (union, intersection)<br>
+        <strong>Sorted Sets</strong>: members with scores, ranked order — <strong>leaderboards</strong>, priority queues<br>
+        <strong>Streams</strong>: append-only log, consumer groups with offsets — <strong>event streaming</strong><br>
+        <strong>Pub/Sub</strong>: fire-and-forget broadcast channels (no persistence)<br>
+        <strong>Bitmaps &amp; HyperLogLog</strong>: efficient cardinality estimation
+      </div>
+    </div>
+
+    <div class="ccard blue">
+      <div class="cc-title">🔁 Cluster Mode Disabled</div>
+      <div class="cc-body">
+        <strong>Single shard</strong>: one primary + up to 5 read replicas.
+        <ul>
+          <li>All data lives on the primary (replicas are full copies)</li>
+          <li>Memory limit = memory of one primary node</li>
+          <li><strong>Multi-AZ</strong>: automatic failover promotes a replica to primary</li>
+          <li><strong>Reader endpoint</strong>: round-robin DNS across all replicas</li>
+          <li><strong>Primary endpoint</strong>: always points to current primary</li>
+        </ul>
+        <strong>Scale reads</strong>: add replicas.<br>
+        <strong>Cannot scale memory</strong> beyond one node — must migrate to Cluster Mode Enabled.
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">⚡ Cluster Mode Enabled</div>
+      <div class="cc-body">
+        <strong>Multiple shards</strong>: each shard holds a range of the 16,384 hash slots.
+        <ul>
+          <li>Data automatically partitioned by <code>CRC16(key) % 16384</code></li>
+          <li>Up to <strong>500 shards</strong></li>
+          <li>Each shard: 1 primary + up to 5 replicas</li>
+          <li>Total memory = sum of all shard primaries</li>
+          <li><strong>Online resharding</strong>: add/remove shards without downtime</li>
+        </ul>
+        <strong>Limitation:</strong> multi-key operations (MGET, transactions) require all keys in same slot → use hash tags <code>{user}.profile</code> and <code>{user}.sessions</code> to co-locate.
+      </div>
+    </div>
+
+    <div class="ccard amber">
+      <div class="cc-title">🌍 Global Datastore &amp; Multi-AZ</div>
+      <div class="cc-body">
+        <strong>Multi-AZ</strong> (within region):
+        <ul>
+          <li>Replicas in different AZs</li>
+          <li>Automatic failover: ElastiCache promotes replica on primary failure</li>
+          <li>DNS endpoint automatically updated to new primary</li>
+          <li>RPO ~ seconds (replica may lag slightly)</li>
+        </ul>
+        <strong>Global Datastore</strong> (cross-region):
+        <ul>
+          <li>Primary cluster (active) replicates to secondary cluster(s) in other regions</li>
+          <li>Secondary = read-only (low latency for users in that region)</li>
+          <li>Sub-second replication lag</li>
+          <li>Secondary can be promoted to primary for DR</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard red">
+      <div class="cc-title">🚫 Cache Eviction Policies</div>
+      <div class="cc-body">
+        When <code>maxmemory</code> is reached, Redis uses eviction policy:
+        <ul>
+          <li><code>noeviction</code> — return error on write; never evict (use when you can't lose data)</li>
+          <li><code>allkeys-lru</code> — evict <strong>any</strong> key using LRU; most common for general caches</li>
+          <li><code>volatile-lru</code> — evict only keys <strong>with TTL set</strong>, using LRU; protects non-expiring keys</li>
+          <li><code>allkeys-lfu</code> — evict least <strong>frequently</strong> used key (all keys)</li>
+          <li><code>volatile-lfu</code> — evict least frequently used key with TTL</li>
+          <li><code>allkeys-random</code> — random eviction</li>
+          <li><code>volatile-ttl</code> — evict key with shortest remaining TTL</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard purple">
+      <div class="cc-title">🔒 ElastiCache Security</div>
+      <div class="cc-body">
+        <strong>Network isolation:</strong>
+        <ul>
+          <li>Deploy in private VPC subnets (no internet access)</li>
+          <li>Security groups restrict access to app tier SG only</li>
+          <li>ElastiCache subnet group spans multiple AZs</li>
+        </ul>
+        <strong>Authentication:</strong>
+        <ul>
+          <li><strong>Redis AUTH</strong>: token-based password (<code>AUTH &lt;token&gt;</code>)</li>
+          <li><strong>Redis ACL</strong> (Redis 6+): named users with command/key permissions</li>
+          <li>IAM = management plane only (create/delete clusters), NOT data plane auth</li>
+        </ul>
+        <strong>Encryption:</strong>
+        <ul>
+          <li><strong>In-transit (TLS)</strong>: encrypts network traffic</li>
+          <li><strong>At rest (KMS)</strong>: encrypts snapshots and swap files</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">💾 Redis Persistence &amp; Backups</div>
+      <div class="cc-body">
+        <strong>RDB Snapshots</strong> (ElastiCache backup):
+        <ul>
+          <li>Point-in-time snapshot of all data</li>
+          <li>Stored as RDB file, exportable to S3</li>
+          <li>Use S3 export for cross-region DR / seed new clusters</li>
+          <li>Automatic backups: retain 1–35 days</li>
+        </ul>
+        <strong>Multi-AZ failover</strong> (operational HA, not backup):
+        <ul>
+          <li>Replica is always in sync — promotes on primary failure</li>
+          <li>RPO ~ seconds; RTO ~ 1–2 minutes</li>
+        </ul>
+        Note: ElastiCache is primarily a cache — design apps to tolerate cache loss and re-populate from source DB.
+      </div>
+    </div>
+
+    <div class="ccard blue">
+      <div class="cc-title">📊 Redis Advanced Features</div>
+      <div class="cc-body">
+        <strong>Rate Limiting</strong>: <code>INCR user:minute</code> + <code>EXPIRE</code> → atomic counter per time window<br><br>
+        <strong>Session Store</strong>: centralized sessions for distributed EC2/ECS fleet<br><br>
+        <strong>Leaderboard</strong>: Sorted Sets (<code>ZADD/ZREVRANGE</code>) for O(log N) ranked access<br><br>
+        <strong>Pub/Sub</strong>: fire-and-forget real-time notifications (no persistence)<br><br>
+        <strong>Streams</strong>: consumer groups with offsets for durable event streaming<br><br>
+        <strong>Transactions</strong>: <code>MULTI/EXEC</code> for atomic batch execution (no rollback on runtime error — use Lua scripts for conditional atomicity)
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Memcached -->
+  <div class="divider" id="memcached">⚙️ Memcached Key Concepts</div>
+  <div class="cards-grid" style="grid-template-columns:repeat(auto-fill,minmax(310px,1fr))">
+    <div class="ccard amber">
+      <div class="cc-title">⚙️ Memcached</div>
+      <div class="cc-body">
+        <strong>Choose Memcached when you need:</strong>
+        <ul>
+          <li><strong>Multi-threaded</strong>: fully utilizes all CPU cores for maximum concurrent connection handling</li>
+          <li><strong>Horizontal scale</strong>: add nodes; client-side consistent hashing distributes keys automatically (no shard config needed)</li>
+          <li><strong>Simplicity</strong>: pure key-value only — no complex data structures</li>
+          <li><strong>No persistence/replication</strong>: node failure = data loss (acceptable for re-fetchable cache data)</li>
+        </ul>
+        <strong>Auto Discovery</strong>: Memcached client automatically finds all nodes in the cluster as they are added/removed — no manual endpoint updates.<br><br>
+        <strong>Does NOT support</strong>: failover, Multi-AZ, data persistence, encryption at rest, snapshots, Global Datastore.
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">🆚 When to Choose Redis vs Memcached</div>
+      <div class="cc-body">
+        <strong>Choose Redis if any of these are true:</strong>
+        <ul>
+          <li>Need Sorted Sets, Streams, Pub/Sub, Lua scripts</li>
+          <li>Need Multi-AZ failover or replication</li>
+          <li>Need persistence (backups/snapshots)</li>
+          <li>Need cross-region replication (Global Datastore)</li>
+          <li>Need encryption at rest</li>
+          <li>Session storage, leaderboards, pub/sub</li>
+        </ul>
+        <strong>Choose Memcached if all of these are true:</strong>
+        <ul>
+          <li>Simple key-value only</li>
+          <li>Multi-threaded CPU utilization is priority</li>
+          <li>No HA/replication/persistence needed</li>
+          <li>Simple horizontal scale by adding nodes</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- DAX -->
+  <div class="divider" id="dax">⚡ DynamoDB DAX</div>
+  <div class="cards-grid" style="grid-template-columns:repeat(auto-fill,minmax(310px,1fr))">
+    <div class="ccard purple">
+      <div class="cc-title">⚡ DynamoDB Accelerator (DAX)</div>
+      <div class="cc-body">
+        Fully managed, <strong>API-compatible</strong> in-memory cache for DynamoDB:
+        <ul>
+          <li><strong>Drop-in replacement</strong>: swap DynamoDB client → DAX client (same API calls)</li>
+          <li><strong>Microsecond</strong> read latency on cache hits (vs ms for DynamoDB)</li>
+          <li><strong>Write-through</strong>: writes go to DAX → DynamoDB; cache updated simultaneously</li>
+          <li>Item cache + query/scan cache</li>
+          <li>Multi-AZ with primary + replica nodes</li>
+        </ul>
+        <strong>When DAX does NOT help:</strong>
+        <ul>
+          <li>Strongly consistent reads (DAX skips cache, goes to DDB)</li>
+          <li>Write-heavy workloads (writes pass through to DDB)</li>
+          <li>Applications that already have an ElastiCache layer</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="ccard">
+      <div class="cc-title">🆚 DAX vs ElastiCache for DynamoDB</div>
+      <div class="cc-body">
+        <strong>Use DAX when:</strong>
+        <ul>
+          <li>All data is in DynamoDB</li>
+          <li>You want zero application code changes</li>
+          <li>Microsecond latency for individual item reads</li>
+          <li>Eventual consistency is acceptable</li>
+        </ul>
+        <strong>Use ElastiCache when:</strong>
+        <ul>
+          <li>Caching results from multiple data sources (RDS, DynamoDB, compute)</li>
+          <li>Need complex data structures (Sorted Sets, Streams)</li>
+          <li>Need fine-grained cache control (custom invalidation logic)</li>
+          <li>Caching aggregated query results</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARISON TABLES -->
+  <div class="section" id="compare">
+    <h2>⚖️ Comparison Tables</h2>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Redis vs Memcached</p>
+    <div class="tbl-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Feature</th><th>Redis</th><th>Memcached</th></tr></thead>
+        <tbody>
+          <tr><td>Data structures</td><td>Strings, Hashes, Lists, Sets, Sorted Sets, Streams, Pub/Sub</td><td>Simple key-value only</td></tr>
+          <tr><td>Multi-threaded</td><td><span class="cross">✗</span> Single-threaded I/O loop</td><td><span class="tick">✓</span> Uses all CPU cores</td></tr>
+          <tr><td>Replication</td><td><span class="tick">✓</span> Up to 5 read replicas per shard</td><td><span class="cross">✗</span> No replication</td></tr>
+          <tr><td>Multi-AZ failover</td><td><span class="tick">✓</span> Auto-promote replica</td><td><span class="cross">✗</span> No failover</td></tr>
+          <tr><td>Persistence</td><td><span class="tick">✓</span> RDB snapshots → S3</td><td><span class="cross">✗</span> No persistence</td></tr>
+          <tr><td>Encryption at rest</td><td><span class="tick">✓</span> KMS</td><td><span class="cross">✗</span></td></tr>
+          <tr><td>Global Datastore</td><td><span class="tick">✓</span> Cross-region replication</td><td><span class="cross">✗</span></td></tr>
+          <tr><td>Cluster mode / sharding</td><td><span class="tick">✓</span> Up to 500 shards</td><td><span class="partial">◑</span> Client-side sharding (add nodes)</td></tr>
+          <tr><td>Best for</td><td>HA, leaderboards, sessions, pub/sub, streams</td><td>Simple high-throughput caching, multi-core CPU</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Caching Strategies Comparison</p>
+    <div class="tbl-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Strategy</th><th>When Cache Populated</th><th>Staleness Risk</th><th>Write Overhead</th><th>Best For</th></tr></thead>
+        <tbody>
+          <tr><td>Lazy Loading</td><td>On cache miss (read)</td><td>Possible</td><td>None</td><td>Read-heavy, unpredictable access</td></tr>
+          <tr><td>Write-Through</td><td>On every write</td><td>Never</td><td>Doubled (DB + cache)</td><td>Read consistency critical</td></tr>
+          <tr><td>Write-Behind</td><td>On every write (async DB)</td><td>Low (until flushed)</td><td>Low (cache only, async DB)</td><td>High-write, eventual consistency OK</td></tr>
+          <tr><td>TTL</td><td>Complementary to above</td><td>Bounded by TTL window</td><td>None extra</td><td>Any strategy to bound stale data</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Cache Eviction Policies</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Policy</th><th>Evicts</th><th>Key Pool</th><th>Use When</th></tr></thead>
+        <tbody>
+          <tr><td>noeviction</td><td>Nothing — returns error</td><td>N/A</td><td>Data must never be lost</td></tr>
+          <tr><td>allkeys-lru</td><td>LRU (least recently used)</td><td>All keys</td><td>General caching (most common)</td></tr>
+          <tr><td>volatile-lru</td><td>LRU</td><td>Keys with TTL only</td><td>Mix of expiring + permanent keys</td></tr>
+          <tr><td>allkeys-lfu</td><td>LFU (least frequently used)</td><td>All keys</td><td>Access frequency matters more than recency</td></tr>
+          <tr><td>volatile-lfu</td><td>LFU</td><td>Keys with TTL only</td><td>Frequency-based eviction on expiring keys</td></tr>
+          <tr><td>volatile-ttl</td><td>Shortest remaining TTL first</td><td>Keys with TTL only</td><td>Expire soonest items first</td></tr>
+          <tr><td>allkeys-random</td><td>Random</td><td>All keys</td><td>Uniform access patterns (rarely best choice)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- EXAM TIPS -->
+  <div class="section" id="tips">
+    <h2>🎓 Exam Tips</h2>
+    <div class="tips-grid">
+      <div class="tip">
+        <div class="tip-lbl">Redis = HA; Memcached = Speed</div>
+        <p><strong>Any question mentioning Multi-AZ, failover, replication, persistence, encryption at rest, or complex data structures → Redis.</strong> If the question asks for multi-threaded, simplest horizontal scaling with no HA needed, and pure key-value → Memcached.</p>
+      </div>
+      <div class="tip blue">
+        <div class="tip-lbl">Lazy Loading = Cache Miss Penalty</div>
+        <p><strong>The key drawback of lazy loading is the 3-trip cache miss penalty</strong> (check cache → miss → read DB → write cache). The key advantage is that only actually-requested data is cached. Always associate lazy loading with "first access latency" and "stale data risk."</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">Write-Through = Cache Churn</div>
+        <p><strong>The key drawback of write-through is cache churn</strong> — data is written to cache whether or not it will ever be read. The key advantage is the cache is never stale. Fix cache churn by combining write-through with TTL so rarely-accessed entries expire automatically.</p>
+      </div>
+      <div class="tip">
+        <div class="tip-lbl">Sorted Sets = Leaderboards</div>
+        <p><strong>Any question about real-time leaderboards, ranked lists, or priority queues in Redis → Sorted Sets (ZADD/ZRANGE/ZREVRANGE).</strong> Sorted Sets maintain members in score order automatically with O(log N) insertions. This is the single most-tested Redis data structure on the SAA exam.</p>
+      </div>
+      <div class="tip red">
+        <div class="tip-lbl">Cluster Mode = Scale Memory</div>
+        <p><strong>To scale Redis total data capacity beyond one node → enable Cluster Mode.</strong> Adding read replicas scales read throughput but NOT total data size (each replica holds a full copy). Cluster Mode shards data across up to 500 node groups. Online resharding = no downtime.</p>
+      </div>
+      <div class="tip blue">
+        <div class="tip-lbl">DAX = Drop-In, No Code Change</div>
+        <p><strong>DAX is the only DynamoDB cache that requires NO application code changes</strong> — swap the DynamoDB client for the DAX client. ElastiCache always requires explicit cache-check/fallback logic in application code. DAX does NOT help for strongly consistent reads or write-heavy workloads.</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">allkeys-lru vs volatile-lru</div>
+        <p><strong>allkeys-lru</strong>: evict any key by LRU (most common for pure caches). <strong>volatile-lru</strong>: evict only keys with TTL by LRU (use when some keys must never be evicted — e.g., config data without TTL mixed with session data with TTL).</p>
+      </div>
+      <div class="tip">
+        <div class="tip-lbl">Session Store = ElastiCache Redis</div>
+        <p><strong>Distributed session storage for web apps across multiple EC2/ECS instances → ElastiCache Redis.</strong> Any instance can serve any user's request because sessions are in a shared, external cache. This eliminates the need for ALB sticky sessions and improves fault tolerance.</p>
+      </div>
+      <div class="tip red">
+        <div class="tip-lbl">IAM ≠ Redis Data Auth</div>
+        <p><strong>IAM roles do NOT authenticate Redis data operations</strong> (GET, SET, etc.). IAM controls management-plane actions (create/delete ElastiCache clusters). For client authentication to Redis, use <strong>Redis AUTH</strong> (password token) or <strong>Redis ACL</strong> (named users). Security groups restrict network access.</p>
+      </div>
+      <div class="tip blue">
+        <div class="tip-lbl">Global Datastore = Cross-Region Reads</div>
+        <p><strong>ElastiCache Global Datastore</strong> replicates a Redis cluster to secondary clusters in other regions with sub-second lag. Secondary clusters are <strong>read-only</strong>. Writes go to the primary region and replicate out. Used for: low-latency reads for global users and cross-region DR.</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">Pub/Sub vs Streams</div>
+        <p><strong>Redis Pub/Sub</strong>: fire-and-forget, no persistence — subscribers miss messages if offline. <strong>Redis Streams</strong>: persistent, consumer groups with independent offsets, event replay. Use Streams when messages must not be lost or need to be replayed by multiple independent consumers.</p>
+      </div>
+      <div class="tip purple">
+        <div class="tip-lbl">Rate Limiting Pattern</div>
+        <p>Redis rate limiting: <strong>INCR + EXPIRE</strong>. <code>INCR user:minute</code> atomically increments; <code>EXPIRE user:minute 60</code> resets after 60 seconds. If count > limit, reject. This is atomic and efficient. The ZADD/ZCOUNT sliding window approach is more precise but more complex.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MNEMONICS -->
+  <div class="section" id="mnemonics">
+    <h2>🧠 Mnemonics</h2>
+    <div class="mnem-grid">
+      <div class="mnem">
+        <div class="mnem-word">LAMP</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">L</span><span>Lazy loading = 3-trip miss penalty</span></div>
+          <div class="mnem-row"><span class="mnem-letter">A</span><span>allkeys-lru = LRU across all keys (general cache)</span></div>
+          <div class="mnem-row"><span class="mnem-letter">M</span><span>Memcached = Multi-threaded, simple, no HA</span></div>
+          <div class="mnem-row"><span class="mnem-letter">P</span><span>Pub/Sub = no persistence (use Streams for durable)</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">WRIST</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">W</span><span>Write-through = cache churn (fix with TTL)</span></div>
+          <div class="mnem-row"><span class="mnem-letter">R</span><span>Redis = Replication, HA, Multi-AZ, persistence</span></div>
+          <div class="mnem-row"><span class="mnem-letter">I</span><span>INCR + EXPIRE = atomic rate limiting</span></div>
+          <div class="mnem-row"><span class="mnem-letter">S</span><span>Sorted Sets = leaderboards (ZADD/ZREVRANGE)</span></div>
+          <div class="mnem-row"><span class="mnem-letter">T</span><span>TTL = bounded staleness prevention</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">DIGS</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">D</span><span>DAX = Drop-in for DynamoDB, no code change</span></div>
+          <div class="mnem-row"><span class="mnem-letter">I</span><span>IAM = management plane only, NOT Redis auth</span></div>
+          <div class="mnem-row"><span class="mnem-letter">G</span><span>Global Datastore = cross-region Redis reads</span></div>
+          <div class="mnem-row"><span class="mnem-letter">S</span><span>Streams = consumer groups + replay (durable)</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">CREST</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">C</span><span>Cluster Mode = scale memory beyond 1 node</span></div>
+          <div class="mnem-row"><span class="mnem-letter">R</span><span>Reader endpoint = load-balances all replicas</span></div>
+          <div class="mnem-row"><span class="mnem-letter">E</span><span>Eviction: volatile-lru protects non-TTL keys</span></div>
+          <div class="mnem-row"><span class="mnem-letter">S</span><span>Sessions → ElastiCache Redis (centralized)</span></div>
+          <div class="mnem-row"><span class="mnem-letter">T</span><span>TLS = in-transit; KMS = at-rest encryption</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK REF -->
+  <div class="section" id="quickref">
+    <h2>⚡ Quick Reference Values</h2>
+    <div class="qr-grid">
+      <div class="qr"><div class="qr-val">5</div><div class="qr-key">Max read replicas per Redis shard</div></div>
+      <div class="qr"><div class="qr-val">500</div><div class="qr-key">Max shards in Redis Cluster Mode Enabled</div></div>
+      <div class="qr"><div class="qr-val">16,384</div><div class="qr-key">Total Redis hash slots (0–16383)</div></div>
+      <div class="qr"><div class="qr-val">40</div><div class="qr-key">Max nodes in a Memcached cluster</div></div>
+      <div class="qr"><div class="qr-val">1–35 days</div><div class="qr-key">Automatic Redis backup retention range</div></div>
+      <div class="qr"><div class="qr-val">~1–2 min</div><div class="qr-key">Redis Multi-AZ failover RTO</div></div>
+      <div class="qr"><div class="qr-val">sub-second</div><div class="qr-key">Global Datastore cross-region replication lag</div></div>
+      <div class="qr"><div class="qr-val">allkeys-lru</div><div class="qr-key">Most common eviction policy for general caches</div></div>
+      <div class="qr"><div class="qr-val">volatile-lru</div><div class="qr-key">Evict TTL-keyed items by LRU; protect non-TTL</div></div>
+      <div class="qr"><div class="qr-val">INCR + EXPIRE</div><div class="qr-key">Atomic rate limiting pattern</div></div>
+      <div class="qr"><div class="qr-val">ZADD / ZREVRANGE</div><div class="qr-key">Sorted Set ops for leaderboards</div></div>
+      <div class="qr"><div class="qr-val">6379</div><div class="qr-key">Default Redis port (6380 for TLS)</div></div>
+      <div class="qr"><div class="qr-val">11211</div><div class="qr-key">Default Memcached port</div></div>
+      <div class="qr"><div class="qr-val">MULTI/EXEC</div><div class="qr-key">Redis transaction (no rollback on runtime error)</div></div>
+      <div class="qr"><div class="qr-val">EVAL (Lua)</div><div class="qr-key">Atomic conditional logic with rollback semantics</div></div>
+      <div class="qr"><div class="qr-val">S3</div><div class="qr-key">Redis snapshots exported here for cross-region DR</div></div>
+    </div>
+  </div>
+
+  <!-- TRIGGER WORDS -->
+  <div class="section" id="triggers">
+    <h2>🎯 Exam Trigger Words → Answer</h2>
+    <div class="trigger-grid">
+      <div class="tr-row"><span class="tr-kw">Multi-AZ failover for cache</span><span class="tr-ans">ElastiCache Redis (Memcached has no failover)</span></div>
+      <div class="tr-row"><span class="tr-kw">Multi-threaded cache, all CPU cores</span><span class="tr-ans">Memcached (multi-threaded; Redis is single-threaded)</span></div>
+      <div class="tr-row"><span class="tr-kw">Cache only on first request</span><span class="tr-ans">Lazy Loading / Cache-Aside pattern</span></div>
+      <div class="tr-row"><span class="tr-kw">Cache always fresh, never stale</span><span class="tr-ans">Write-Through caching strategy</span></div>
+      <div class="tr-row"><span class="tr-kw">3 round trips on cache miss</span><span class="tr-ans">Lazy Loading miss penalty (check → miss → DB → cache)</span></div>
+      <div class="tr-row"><span class="tr-kw">Cache churn / unused writes in cache</span><span class="tr-ans">Write-Through drawback → fix with TTL</span></div>
+      <div class="tr-row"><span class="tr-kw">Real-time leaderboard / player ranking</span><span class="tr-ans">Redis Sorted Sets (ZADD/ZREVRANGE)</span></div>
+      <div class="tr-row"><span class="tr-kw">Centralized session store for distributed fleet</span><span class="tr-ans">ElastiCache Redis session storage</span></div>
+      <div class="tr-row"><span class="tr-kw">Scale Redis memory beyond one node</span><span class="tr-ans">Redis Cluster Mode Enabled (sharding)</span></div>
+      <div class="tr-row"><span class="tr-kw">Reader endpoint load-balances reads</span><span class="tr-ans">ElastiCache Redis reader endpoint (round-robin replicas)</span></div>
+      <div class="tr-row"><span class="tr-kw">Auto-expire stale cache data</span><span class="tr-ans">TTL (SETEX / EX option) on cache entries</span></div>
+      <div class="tr-row"><span class="tr-kw">Immediately consistent after DB update</span><span class="tr-ans">Explicit cache invalidation (DEL key) on write</span></div>
+      <div class="tr-row"><span class="tr-kw">Evict any LRU key when memory full</span><span class="tr-ans">allkeys-lru eviction policy</span></div>
+      <div class="tr-row"><span class="tr-kw">Evict only TTL-keyed items by LRU</span><span class="tr-ans">volatile-lru eviction policy</span></div>
+      <div class="tr-row"><span class="tr-kw">Redis client authentication token</span><span class="tr-ans">Redis AUTH password / Redis ACL user</span></div>
+      <div class="tr-row"><span class="tr-kw">IAM for Redis cache operations</span><span class="tr-ans">NO — IAM = management plane only; use Redis AUTH</span></div>
+      <div class="tr-row"><span class="tr-kw">Encrypt data in transit to cache</span><span class="tr-ans">TLS in-transit encryption on ElastiCache</span></div>
+      <div class="tr-row"><span class="tr-kw">Encrypt cache snapshots at rest</span><span class="tr-ans">KMS encryption at rest on ElastiCache</span></div>
+      <div class="tr-row"><span class="tr-kw">Cross-region Redis low-latency reads</span><span class="tr-ans">ElastiCache Global Datastore</span></div>
+      <div class="tr-row"><span class="tr-kw">DynamoDB microsecond reads, no code change</span><span class="tr-ans">Amazon DynamoDB DAX (API-compatible drop-in)</span></div>
+      <div class="tr-row"><span class="tr-kw">DAX not helping write-heavy workload</span><span class="tr-ans">DAX is write-through; writes pass to DDB — no write latency benefit</span></div>
+      <div class="tr-row"><span class="tr-kw">Fire-and-forget real-time notifications</span><span class="tr-ans">Redis Pub/Sub (PUBLISH/SUBSCRIBE) — no persistence</span></div>
+      <div class="tr-row"><span class="tr-kw">Multiple consumers, replay past events</span><span class="tr-ans">Redis Streams (consumer groups, XREAD with offset)</span></div>
+      <div class="tr-row"><span class="tr-kw">API rate limiting per user per minute</span><span class="tr-ans">Redis INCR + EXPIRE (atomic counter + TTL)</span></div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:40px">
+    <a href="chapter13.html" style="display:inline-flex;align-items:center;gap:8px;background:#10b981;color:#000;padding:12px 28px;border-radius:10px;font-weight:700;font-size:0.95rem;text-decoration:none">💾 Take Mock Test — Chapter 13</a>
+    &nbsp;&nbsp;
+    <a href="index.html" style="display:inline-flex;align-items:center;gap:8px;background:#0f1923;color:#8ba4bf;border:1px solid #2a3850;padding:12px 28px;border-radius:10px;font-weight:700;font-size:0.95rem;text-decoration:none">← Back to Index</a>
+  </div>
+
+</div>
+</body>
+</html>

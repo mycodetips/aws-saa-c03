@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 17 — Disaster Recovery &amp; High Availability | AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+#hdr{background:#1e293b;border-bottom:3px solid #3b82f6;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:100}
+#hdr-left{display:flex;align-items:center;gap:12px}
+#back-btn{background:#3b82f6;color:#fff;border:none;padding:7px 13px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none}
+#hdr-info{display:flex;flex-direction:column;gap:1px}
+#hdr-chapter{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+#hdr-title{font-size:20px;font-weight:800;color:#f1f5f9}
+#hdr-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#domain-badge{background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.4);color:#93c5fd;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+#timer{background:#1e293b;border:2px solid #3b82f6;color:#93c5fd;padding:6px 14px;border-radius:8px;font-size:15px;font-weight:700;font-family:monospace;min-width:72px;text-align:center}
+#timer.warn{border-color:#f59e0b;color:#fcd34d}
+#timer.danger{border-color:#ef4444;color:#fca5a5}
+#main{display:grid;grid-template-columns:260px 1fr;gap:20px;max-width:1200px;margin:0 auto;padding:20px}
+#nav-panel{background:#1e293b;border-radius:10px;padding:16px;border:1px solid #334155;height:fit-content;position:sticky;top:80px}
+#nav-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:12px}
+#nav-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:14px}
+.nav-btn{width:28px;height:28px;border-radius:5px;border:none;font-size:11px;font-weight:700;cursor:pointer;background:#0f172a;color:#64748b;transition:all .15s}
+.nav-btn.answered{background:rgba(59,130,246,0.2);color:#93c5fd;border:1px solid rgba(59,130,246,0.4)}
+.nav-btn.flagged{background:rgba(245,158,11,0.2);color:#fcd34d;border:1px solid rgba(245,158,11,0.4)}
+.nav-btn.current{background:#3b82f6;color:#fff}
+.nav-btn.correct{background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.4)}
+.nav-btn.wrong{background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid rgba(239,68,68,0.4)}
+#nav-legend{display:flex;flex-direction:column;gap:6px;font-size:11px;color:#64748b;padding-top:12px;border-top:1px solid #334155}
+.legend-row{display:flex;align-items:center;gap:6px}
+.legend-dot{width:10px;height:10px;border-radius:2px}
+#score-box{margin-top:14px;padding-top:14px;border-top:1px solid #334155;text-align:center}
+#score-live{font-size:22px;font-weight:800;color:#3b82f6}
+#score-label{font-size:11px;color:#64748b;margin-top:2px}
+#q-panel{background:#1e293b;border-radius:10px;border:1px solid #334155;overflow:hidden}
+#q-header{background:#0f172a;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #334155}
+#q-counter{font-size:13px;font-weight:700;color:#94a3b8}
+#q-domain{font-size:11px;color:#3b82f6;font-weight:600}
+#q-body{padding:24px 28px}
+#q-text{font-size:16px;font-weight:600;color:#f1f5f9;line-height:1.65;margin-bottom:22px}
+#opts-list{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
+.opt{display:flex;align-items:flex-start;gap:12px;background:#0f172a;border:2px solid #334155;border-radius:8px;padding:13px 16px;cursor:pointer;transition:all .15s;font-size:14px;color:#cbd5e1;line-height:1.5}
+.opt:hover{border-color:#3b82f6;color:#f1f5f9}
+.opt.selected{border-color:#3b82f6;background:rgba(59,130,246,0.08);color:#f1f5f9}
+.opt.correct{border-color:#10b981;background:rgba(16,185,129,0.08);color:#6ee7b7}
+.opt.wrong{border-color:#ef4444;background:rgba(239,68,68,0.08);color:#fca5a5}
+.opt-letter{width:24px;height:24px;min-width:24px;border-radius:50%;background:#1e293b;border:2px solid #334155;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#64748b;margin-top:1px}
+.opt.selected .opt-letter{background:#3b82f6;border-color:#3b82f6;color:#fff}
+.opt.correct .opt-letter{background:#10b981;border-color:#10b981;color:#fff}
+.opt.wrong .opt-letter{background:#ef4444;border-color:#ef4444;color:#fff}
+#explanation{background:#0f172a;border:1px solid #334155;border-left:3px solid #3b82f6;border-radius:6px;padding:14px 16px;font-size:13px;color:#94a3b8;line-height:1.65;display:none;margin-bottom:20px}
+#explanation strong{color:#e2e8f0}
+#q-footer{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-top:1px solid #334155}
+#btn-flag{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#fcd34d;padding:8px 16px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer}
+#btn-flag.flagged{background:rgba(245,158,11,0.25);border-color:#f59e0b}
+#nav-btns{display:flex;gap:10px}
+.btn{padding:9px 20px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;border:none}
+#btn-prev{background:#334155;color:#e2e8f0}
+#btn-next{background:#3b82f6;color:#fff}
+#btn-submit{background:#10b981;color:#fff;display:none}
+#results{display:none;max-width:700px;margin:40px auto;padding:20px}
+#results-card{background:#1e293b;border-radius:14px;border:1px solid #334155;overflow:hidden}
+#results-header{background:linear-gradient(135deg,#1e3a5f,#1e293b);padding:32px;text-align:center;border-bottom:3px solid #3b82f6}
+#results-score{font-size:64px;font-weight:900;color:#3b82f6;line-height:1}
+#results-sub{font-size:16px;color:#94a3b8;margin-top:8px}
+#results-grade{font-size:22px;font-weight:700;margin-top:12px}
+#results-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#334155}
+.stat-box{background:#1e293b;padding:18px;text-align:center}
+.stat-num{font-size:24px;font-weight:800}
+.stat-lbl{font-size:11px;color:#64748b;margin-top:4px;text-transform:uppercase;letter-spacing:.06em}
+#results-actions{padding:24px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.ra-btn{padding:11px 24px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;border:none;text-decoration:none;display:inline-block}
+@media(max-width:768px){#main{grid-template-columns:1fr}#nav-panel{position:static}}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div id="hdr-left">
+    <a href="index.html" id="back-btn">← Index</a>
+    <div id="hdr-info">
+      <div id="hdr-chapter">Chapter 17 — Mock Test</div>
+      <div id="hdr-title">🔄 Disaster Recovery &amp; High Availability</div>
+      <div id="hdr-meta">
+        <span id="domain-badge">Domain 2 — Resilient Architectures (26%)</span>
+      </div>
+    </div>
+  </div>
+  <div id="timer">42:00</div>
+</div>
+
+<div id="main">
+  <div id="nav-panel">
+    <div id="nav-title">Question Navigator</div>
+    <div id="nav-grid"></div>
+    <div id="nav-legend">
+      <div class="legend-row"><div class="legend-dot" style="background:#334155"></div>Unanswered</div>
+      <div class="legend-row"><div class="legend-dot" style="background:#3b82f6"></div>Answered</div>
+      <div class="legend-row"><div class="legend-dot" style="background:#f59e0b"></div>Flagged</div>
+    </div>
+    <div id="score-box">
+      <div id="score-live">0 / 0</div>
+      <div id="score-label">Score (answered)</div>
+    </div>
+  </div>
+
+  <div id="q-panel">
+    <div id="q-header">
+      <span id="q-counter">Question 1 of 42</span>
+      <span id="q-domain">Disaster Recovery &amp; High Availability</span>
+    </div>
+    <div id="q-body">
+      <div id="q-text"></div>
+      <div id="opts-list"></div>
+      <div id="explanation"></div>
+    </div>
+    <div id="q-footer">
+      <button id="btn-flag">🚩 Flag</button>
+      <div id="nav-btns">
+        <button class="btn" id="btn-prev">← Prev</button>
+        <button class="btn" id="btn-next">Next →</button>
+        <button class="btn" id="btn-submit">Submit Test</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="results">
+  <div id="results-card">
+    <div id="results-header">
+      <div id="results-score"></div>
+      <div id="results-sub"></div>
+      <div id="results-grade"></div>
+    </div>
+    <div id="results-stats">
+      <div class="stat-box"><div class="stat-num" id="r-correct" style="color:#10b981"></div><div class="stat-lbl">Correct</div></div>
+      <div class="stat-box"><div class="stat-num" id="r-wrong" style="color:#ef4444"></div><div class="stat-lbl">Incorrect</div></div>
+      <div class="stat-box"><div class="stat-num" id="r-skipped" style="color:#f59e0b"></div><div class="stat-lbl">Unanswered</div></div>
+    </div>
+    <div id="results-actions">
+      <button class="ra-btn" style="background:#3b82f6;color:#fff" onclick="reviewAnswers()">Review Answers</button>
+      <button class="ra-btn" style="background:#334155;color:#e2e8f0" onclick="restartTest()">Restart Test</button>
+      <a href="index.html" class="ra-btn" style="background:#1e293b;color:#94a3b8;border:1px solid #334155">← Index</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions=[
+{q:"An organization's RPO for their order processing system is 4 hours. What does this mean?",opts:["The system must be restored within 4 hours of a disaster","The organization can tolerate losing up to 4 hours of data","The system requires a 4-hour maintenance window each month","Recovery must complete before 4 hours of business impact accumulates"],ans:1,exp:"RPO (Recovery Point Objective) defines the maximum acceptable amount of data loss measured in time — how old the oldest recovered data can be. An RPO of 4 hours means the organization accepts losing up to 4 hours of data. RPO drives backup frequency decisions. RTO (Recovery Time Objective) is about downtime duration, not data loss."},
+{q:"An organization's RTO for their e-commerce platform is 30 minutes. What does this mean?",opts:["The maximum data that can be lost is 30 minutes worth","The system must be fully operational within 30 minutes of a disaster being declared","A DR drill must be completed in under 30 minutes","The primary system automatically fails over within 30 minutes"],ans:1,exp:"RTO (Recovery Time Objective) defines the maximum acceptable time to restore service after a disaster — how long the business can tolerate being down. An RTO of 30 minutes means the system must be operational within 30 minutes of a failure. RTO drives decisions about hot/warm/cold standby configurations. RPO is about data loss, RTO is about downtime."},
+{q:"A startup needs the lowest-cost DR strategy and can tolerate several hours of downtime and data loss. Which DR strategy is most appropriate?",opts:["Multi-Site Active-Active","Warm Standby","Pilot Light","Backup and Restore"],ans:3,exp:"Backup and Restore is the cheapest DR strategy — backups are stored (e.g., in S3) and infrastructure is rebuilt from scratch during a disaster. This has the highest RTO (hours to rebuild) and RPO (time since last backup). Cost is minimal: only backup storage. It suits workloads where high downtime tolerance and cost reduction are the primary constraints."},
+{q:"A company uses the Pilot Light DR strategy. Which statement best describes this approach?",opts:["A full-scale duplicate environment runs in the DR region at all times","Only the critical core components (typically the database) run continuously in DR; other resources are launched at failover time","All components are shut down and restored from backups at the time of disaster","Traffic is actively split between primary and DR regions at all times"],ans:1,exp:"Pilot Light: only the most critical data-tier components (typically the database with continuous replication) run 24/7 in the DR region. Application servers, load balancers, and other infrastructure are pre-configured as templates/AMIs and launched only when a disaster is declared. Lower RTO than Backup & Restore, but higher cost since the database runs continuously."},
+{q:"What is the key difference between a Warm Standby and a Pilot Light DR strategy?",opts:["Warm Standby uses synchronous replication; Pilot Light uses asynchronous","Warm Standby runs a scaled-down but fully functional environment continuously; Pilot Light runs only the data tier","Warm Standby stores backups in S3; Pilot Light stores them on EBS","Pilot Light requires manual intervention; Warm Standby is fully automated"],ans:1,exp:"Pilot Light: only the minimal data tier (e.g., database) runs in the DR region — application servers must be launched from scratch at failover. Warm Standby: a scaled-down but fully functional copy of the entire stack runs continuously. At failover, Warm Standby is scaled up. Warm Standby has lower RTO but higher ongoing cost than Pilot Light."},
+{q:"A financial services company requires RPO ≈ 0 and RTO ≈ 0. Which DR strategy meets these requirements?",opts:["Backup and Restore","Pilot Light","Warm Standby","Multi-Site Active-Active"],ans:3,exp:"Multi-Site Active-Active (Hot Standby): identical stacks run simultaneously in multiple regions, all actively serving traffic. RPO ≈ 0 because data is continuously replicated. RTO ≈ 0 because no failover is needed — traffic routing simply shifts. This is the most expensive strategy. Suitable for financial services or any workload where downtime translates directly to revenue loss."},
+{q:"An RDS MySQL instance has Multi-AZ enabled. What type of replication does Multi-AZ use and how does failover occur?",opts:["Asynchronous replication to a read replica in a different AZ","Synchronous replication to a standby in a different AZ — failover via DNS CNAME change (1-2 minutes)","Continuous S3 backup to a standby bucket in a different region","Synchronous replication to a read replica that must be manually promoted"],ans:1,exp:"RDS Multi-AZ uses synchronous replication — every write is replicated to the standby before being acknowledged. Failover is automatic: RDS updates the DNS CNAME of the primary endpoint to point to the standby, typically completing in 1-2 minutes. The standby is NOT a read replica — it cannot serve read traffic. Multi-AZ protects against AZ failure, not regional failure."},
+{q:"A team uses RDS Read Replicas for read scalability. Can a Read Replica automatically become the primary during a primary instance failure?",opts:["Yes — RDS automatically promotes the replica with the lowest replication lag","No — Read Replicas use asynchronous replication and must be manually promoted; data loss is possible","Yes — but only if Multi-AZ is also enabled on the primary","No — Read Replicas can never be promoted to primary"],ans:1,exp:"RDS Read Replicas use asynchronous replication — there may be replication lag, meaning the replica may be behind the primary at the time of failure. Promotion to primary is a manual action. Data loss is possible if the replica hasn't caught up. This contrasts with Multi-AZ, which uses synchronous replication and automatic failover. Read Replicas are for read scale-out, not HA failover."},
+{q:"An Aurora Global Database is configured with a primary cluster in us-east-1 and a secondary in eu-west-1. What is the typical replication lag and how long does managed failover take?",opts:["Replication lag: ~5 minutes; managed failover: ~15 minutes","Replication lag: < 1 second; managed failover: < 1 minute (typically ~5 seconds for planned failover)","Replication lag: < 1 second; managed failover requires manual promotion only","Replication lag: 0ms (synchronous); managed failover: ~30 seconds"],ans:1,exp:"Aurora Global Database uses dedicated storage-level replication with typical replication lag under 1 second. Managed planned failover completes in under 1 minute (typically ~5 seconds). Supports up to 5 secondary regions, each with up to 16 read replicas. This far exceeds standard RDS cross-region read replica capabilities. Used for RPO < 1 second and RTO < 1 minute DR requirements."},
+{q:"When Amazon RDS Multi-AZ performs an automatic failover, how does the application connect to the new primary without a connection string change?",opts:["The application must update its connection string to the standby instance endpoint","AWS automatically updates the DNS CNAME of the primary endpoint to point to the standby","The standby receives the same Elastic IP as the failed primary","The standby sends a reconnection signal to the application layer"],ans:1,exp:"RDS Multi-AZ failover works by updating the DNS CNAME of the RDS endpoint to resolve to the standby instance. Applications using the RDS endpoint DNS name (not hardcoded IPs) reconnect automatically after their DNS TTL expires. The endpoint name stays the same — only its DNS resolution changes. Always use the RDS endpoint DNS name in connection strings, never hardcode IP addresses."},
+{q:"A company needs active-active database writes across us-east-1, eu-west-1, and ap-southeast-1 with millisecond latency globally. Which service provides multi-region active-active writes with built-in conflict resolution?",opts:["RDS Multi-AZ with cross-region read replicas","Aurora Global Database with multiple secondary clusters","DynamoDB Global Tables","ElastiCache Global Datastore"],ans:2,exp:"DynamoDB Global Tables provides fully managed, multi-active (active-active) replication across multiple AWS regions — writes can be made in any region and changes replicate to all others with last-writer-wins conflict resolution and sub-second latency. Aurora Global Database has a single write region (active-passive for writes). ElastiCache Global Datastore is active-passive. DynamoDB Global Tables is the only AWS service providing active-active multi-region writes."},
+{q:"A solutions architect wants Route 53 to route traffic to a backup S3 static website when the primary EC2 fleet fails health checks. Which routing policy achieves active-passive failover?",opts:["Latency-based routing","Failover routing","Weighted routing with 90/10 split","Multivalue answer routing"],ans:1,exp:"Route 53 Failover routing is purpose-built for active-passive: create a Primary record (with health check) pointing to the production resource and a Secondary record pointing to the backup (e.g., S3 static website). When the primary health check fails, Route 53 automatically serves the secondary record. The secondary can be any valid resource — S3, CloudFront, another ELB. Health checks must be configured on the primary record."},
+{q:"A company serves customers globally and wants Route 53 to send each user to the AWS region with the lowest network latency for their location. Which routing policy achieves this?",opts:["Geolocation routing","Latency-based routing","Geoproximity routing","Weighted routing"],ans:1,exp:"Latency-based routing measures actual network latency between the user's location and each configured AWS region, routing to whichever has the lowest measured latency. This minimizes real-world response time. Geolocation routes based on the user's country/continent (useful for data sovereignty or localization, not latency optimization). Geoproximity uses physical distance with optional bias. Latency routing = actual fastest path."},
+{q:"Route 53 Geolocation routing is configured with records for the US, EU, and a Default. A user from South Korea makes a request. Where is their traffic routed?",opts:["To the EU record, as it is geographically closer","To the Default record, as South Korea matches no specific location record","Route 53 returns NXDOMAIN since no matching record exists","Traffic is split equally between US and EU records"],ans:1,exp:"With Geolocation routing, if no record matches the user's country or continent, Route 53 routes to the Default record. Without a Default record, Route 53 returns a 'no answer' response (NOERROR, no records). Always create a Default catch-all record when using Geolocation routing to ensure users from unconfigured locations receive a valid response rather than a DNS resolution failure."},
+{q:"An Auto Scaling Group is deployed across 3 Availability Zones. One AZ becomes entirely unavailable. How does Auto Scaling respond automatically?",opts:["ASG terminates all instances and waits for the AZ to recover before re-launching","ASG launches replacement instances in the remaining healthy AZs to maintain the desired capacity","ASG pauses all scaling activity until all AZs are healthy","ASG reduces desired capacity proportionally by one-third"],ans:1,exp:"When an AZ becomes unavailable, Auto Scaling automatically launches replacement instances in the remaining healthy AZs to maintain the desired capacity. This is core multi-AZ HA behavior. After the AZ recovers, Auto Scaling's AZRebalance process gradually shifts instances back to restore even distribution. Multi-AZ deployment is the standard pattern for eliminating single-AZ as a single point of failure."},
+{q:"A team needs to replicate an S3 bucket from us-east-1 to eu-west-1 for cross-region DR. What is required to enable S3 Cross-Region Replication (CRR)?",opts:["Enable S3 Intelligent-Tiering — it automatically replicates to multiple regions","Enable S3 Versioning on both source and destination buckets, then configure a replication rule","Enable S3 Transfer Acceleration — it stores copies in multiple regions automatically","Enable S3 Event Notifications to trigger a Lambda function for cross-region copy"],ans:1,exp:"S3 CRR prerequisites: (1) Versioning must be enabled on BOTH source and destination buckets, (2) a replication rule configured (with optional prefix/tag filters), (3) an IAM role with source-bucket read and destination-bucket write permissions. CRR replicates new objects after the rule is enabled — existing objects require S3 Batch Operations or AWS CLI sync. Versioning on both buckets is mandatory."},
+{q:"An architect needs to back up EBS volumes in us-east-1 and make those backups available in us-west-2 for DR. What is the simplest native AWS approach?",opts:["Use AWS Storage Gateway to continuously replicate EBS volume data cross-region","Create EBS snapshots and use the CopySnapshot feature to copy them to us-west-2","Use S3 CRR since EBS snapshots are stored in S3","Attach the EBS volume to an EC2 instance in us-west-2 via VPN"],ans:1,exp:"EBS snapshots can be copied to any other AWS region using the CopySnapshot API (or console). Copied snapshots are independent and can create volumes in the destination region. AWS Backup automates this cross-region copy on a schedule. This is the standard EBS DR pattern. Note: EBS snapshots are stored in S3 managed by AWS but are accessed via the EBS API — they cannot be configured with S3 CRR directly by users."},
+{q:"A company wants to replicate on-premises servers to AWS for disaster recovery with RPO measured in seconds. Which AWS service is specifically designed for this use case?",opts:["AWS Storage Gateway","AWS Elastic Disaster Recovery (AWS DRS)","AWS DataSync","AWS Transfer Family"],ans:1,exp:"AWS Elastic Disaster Recovery (formerly CloudEndure Disaster Recovery) continuously replicates block storage from source servers (on-premises or other cloud) to a lightweight staging area in the target AWS region using sub-second RPO. At recovery, fully provisioned recovery instances launch in minutes from the continuously updated replicas. DataSync is for scheduled data transfers. Storage Gateway extends on-premises storage but isn't optimized for server-level DR. DataSync lacks continuous block replication."},
+{q:"How does AWS Elastic Disaster Recovery (AWS DRS) improve upon traditional backup-and-restore for disaster recovery?",opts:["It provides zero-cost DR by using spare AWS capacity","It achieves RTO of minutes and RPO of seconds by maintaining continuously updated server replicas in AWS","It eliminates the need for any DR planning since failover is fully automatic","It replicates entire data centers including networking hardware"],ans:1,exp:"AWS DRS achieves RPO of seconds (continuous block-level replication) and RTO of minutes (rapid instance launch from replicated storage) — dramatically better than backup-and-restore which typically achieves RTO of hours. During replication, a lightweight staging server in AWS maintains up-to-date copies. At recovery, full-size instances launch from the replicated storage. Cost is low during standby (small staging area) and only increases briefly during a failover."},
+{q:"A company needs to protect their RDS database against accidental deletion and data corruption. Which configuration provides the strongest protection?",opts:["Enable RDS Deletion Protection and configure automated backups with a non-zero retention period","Enable RDS Multi-AZ and read replicas in multiple regions","Take manual snapshots daily and enable storage encryption","Enable RDS Performance Insights with snapshot-before-delete hooks"],ans:0,exp:"RDS Deletion Protection prevents the database from being deleted via console, CLI, or API — must be explicitly disabled first. Automated backups enable point-in-time recovery (PITR) for any second within the retention window (1-35 days), protecting against both accidental deletion and data corruption. Together, these protect against the most common data loss scenarios. Multi-AZ protects against AZ failure but doesn't prevent deletion or recover from data corruption."},
+{q:"AWS Global Accelerator is used for a globally distributed application. Which feature specifically contributes to high availability during a regional failure?",opts:["Global Accelerator uses S3 as a caching layer to reduce origin load during failures","Global Accelerator provides two static Anycast IPs that automatically reroute traffic to the nearest healthy endpoint within seconds","Global Accelerator replicates application data across regions for active-active HA","Global Accelerator provides a dedicated private internet connection"],ans:1,exp:"AWS Global Accelerator uses two static Anycast IP addresses routed through AWS's global network. Health checks run every 10 seconds. If a regional endpoint fails, traffic is automatically rerouted to the next-nearest healthy endpoint within seconds. Clients do not need to change IPs since the Anycast addresses remain constant — unlike DNS-based failover which depends on TTL expiry. This provides near-instant failover compared to Route 53's health check detection time."},
+{q:"A company runs an application in us-east-1 with RDS Multi-AZ. A region-wide AWS outage occurs affecting all us-east-1 AZs. Does RDS Multi-AZ protect against this failure?",opts:["Yes — RDS Multi-AZ automatically fails over to a standby in a different region","No — RDS Multi-AZ provides AZ-level resilience only; a regional outage requires cross-region DR such as Aurora Global Database or an RDS cross-region read replica","Yes — AWS redirects Multi-AZ databases to the nearest available region automatically","No — but enabling Multi-AZ in two regions creates an active-active database configuration"],ans:1,exp:"RDS Multi-AZ places the standby in a different AZ within the SAME region — it does NOT protect against a regional outage. For cross-region DR: use RDS Cross-Region Read Replicas (manual promotion, possible data loss due to async replication), Aurora Global Database (managed failover, <1s RPO), or periodic snapshots/AWS Backup copies to a second region. Multi-AZ = AZ resilience only. Multi-region = regional resilience. This distinction is heavily tested."},
+{q:"A solutions architect is designing high availability for a stateless web application tier. Which combination provides the highest availability for the compute layer?",opts:["A single large EC2 instance with EBS and automated backup snapshots","An Auto Scaling Group across multiple Availability Zones behind an Application Load Balancer","Two EC2 instances in the same AZ behind a Network Load Balancer","EC2 Spot Instances in a single AZ for cost-effective redundancy"],ans:1,exp:"For stateless application tier HA: Auto Scaling Group + Application Load Balancer across multiple AZs is the standard pattern. ASG maintains desired instance count, automatically replacing failed instances. ALB stops routing to unhealthy instances. Multi-AZ protects against AZ failure. Spot instances in a single AZ have two failure modes: AZ failure AND Spot interruption. Two instances in the same AZ provide no AZ-level HA."},
+{q:"An application has RTO of 4 hours and RPO of 24 hours. Which DR strategy best meets these requirements at minimum cost?",opts:["Multi-Site Active-Active across two regions","Warm Standby with scaled-down EC2 fleet","Pilot Light with pre-created AMIs and CloudFormation templates","Backup and Restore using S3 and AWS Backup"],ans:3,exp:"With 24-hour RPO (daily backup is acceptable) and 4-hour RTO (hours to rebuild is acceptable), Backup and Restore is the most cost-appropriate. Daily snapshots to S3, CloudFormation templates for infrastructure, and AMIs for application tiers can achieve a 4-hour RTO. Pilot Light would also meet the RTO but incurs unnecessary continuous running cost. Warm Standby and Active-Active are significant overkill for these loose requirements."},
+{q:"A company needs RPO < 15 minutes and RTO < 30 minutes for a 3-tier application in a DR region. Which approach is most cost-effective while meeting these requirements?",opts:["Multi-Site Active-Active across two regions with DynamoDB Global Tables","Pilot Light: RDS cross-region read replica + pre-built AMIs and CloudFormation; Route 53 failover routing","Warm Standby: scaled-down EC2 fleet + RDS read replica in DR region","Backup and Restore: daily S3 snapshots with automated restore scripts"],ans:1,exp:"Pilot Light meets both targets: an RDS cross-region read replica provides RPO of seconds to minutes (async replication). Pre-built AMIs and CloudFormation enable rapid EC2 launch (~5 min). Read replica promotion takes ~5 minutes. Route 53 failover routing switches DNS on health check failure. Total RTO: ~15-25 minutes. This is more cost-effective than Warm Standby since EC2 instances aren't running continuously in the DR region."},
+{q:"An Aurora MySQL cluster experiences primary writer failure. How does Aurora perform automatic failover within the cluster?",opts:["Aurora creates a new primary from the latest automated backup","Aurora promotes one of its Read Replicas based on configured Promotion Tier priority (lower tier number = higher priority)","Aurora automatically creates a Multi-AZ standby and promotes it","Aurora waits for the failed instance to recover before resuming writes"],ans:1,exp:"Aurora automatically promotes a Read Replica to primary writer on failure. Promotion priority is determined by the replica's Promotion Tier (0-15; tier 0 = highest priority). Among same-tier replicas, larger instance size is preferred. Failover typically completes in ~30 seconds. Aurora can have up to 15 read replicas across up to 3 AZs in the same region. This is faster than standard RDS Multi-AZ failover (1-2 minutes)."},
+{q:"A company needs to replicate on-premises physical servers to AWS for DR, achieving RPO of seconds and RTO of minutes. Which AWS service is purpose-built for this?",opts:["AWS Storage Gateway File Gateway","AWS Elastic Disaster Recovery (AWS DRS)","AWS DataSync with scheduled transfers","AWS Database Migration Service (DMS)"],ans:1,exp:"AWS Elastic Disaster Recovery (DRS) continuously replicates block storage from source servers (physical, virtual, or other cloud) to a lightweight staging area in the target AWS region. RPO is seconds (continuous replication). RTO is minutes (launch recovery instances from replicated storage). DataSync is for scheduled data transfer (not continuous server replication). Storage Gateway provides hybrid storage extension. DMS is for database migration, not server DR."},
+{q:"CloudFront is configured with an origin failover group containing a primary ALB and a secondary S3 bucket. When does CloudFront use the secondary origin?",opts:["When the primary origin's response time exceeds 2 seconds","When the primary origin returns specific HTTP error codes (e.g., 5xx) or fails to respond","On a weighted round-robin basis to distribute load between origins","When the secondary region is geographically closer to the user"],ans:1,exp:"CloudFront Origin Failover: an origin group contains a primary and failover origin. CloudFront automatically uses the failover origin when the primary returns configured HTTP status codes (default: 500, 502, 503, 504; optionally 400, 403, 404) or fails to respond. This provides HA for content delivery with no client-side changes. Combine with Route 53 failover routing for full multi-region HA (Route 53 handles DNS-level failover; CloudFront handles per-request failover)."},
+{q:"A company's S3 bucket in us-east-1 contains compliance-critical data. They need protection against accidental deletion of individual objects. Which combination of features provides the best protection?",opts:["Enable S3 Transfer Acceleration and S3 Requester Pays","Enable S3 Versioning and MFA Delete","Enable S3 Intelligent-Tiering and S3 Lifecycle policies","Enable S3 Object Lock in Governance mode only"],ans:1,exp:"S3 Versioning retains all previous object versions — accidental deletes create a delete marker (not permanent deletion) and overwrites preserve old versions. MFA Delete requires multi-factor authentication to permanently delete object versions or suspend versioning, preventing unauthorized bulk deletion. Together, these are the strongest protection against accidental and unauthorized deletion. Object Lock provides time-bound WORM protection, not general deletion protection."},
+{q:"An organization requires centralized backup management for 50 AWS accounts with automated cross-region copies and compliance reporting. Which service provides this capability?",opts:["AWS Systems Manager — Patch Manager handles backup schedules","AWS Backup with AWS Organizations integration","Amazon Data Lifecycle Manager with cross-account policies","AWS Config with backup compliance rules"],ans:1,exp:"AWS Backup provides centralized, policy-driven backup management. With AWS Organizations integration, backup policies are applied from the management account to all member accounts. Supports: EBS, RDS, Aurora, DynamoDB, EFS, FSx, S3, EC2, and more. Cross-region and cross-account backup copy is natively supported. Reports compliance across all accounts. DLM manages EBS snapshot lifecycle only. Config monitors compliance but doesn't execute backups."},
+{q:"A company pre-stages its DR environment by maintaining these artifacts in the DR region. Which set of artifacts enables the fastest and most complete regional recovery for a Pilot Light architecture?",opts:["A VPN connection between regions and IP address reservations","AMIs of application servers, the latest RDS snapshot (or cross-region read replica), and Infrastructure-as-Code templates in the DR region","Stopped EC2 instances in the DR region mirroring the production fleet","Route 53 health checks only — they provision infrastructure automatically on failure"],ans:1,exp:"For Pilot Light DR preparation: (1) AMIs copied to the DR region (automate with CopyImage API), (2) RDS cross-region read replica OR regular snapshot copies for near-zero RPO, (3) CloudFormation/Terraform templates stored in the DR region's S3 for rapid infrastructure creation. Route 53 health checks route DNS traffic but don't create infrastructure. Stopped instances incur some cost and can drift from production configuration."},
+{q:"A Route 53 health check fails even though the application server responds correctly. The health check targets port 80 at path /health. What is the most likely cause?",opts:["Route 53 health checks only support HTTPS — HTTP is not supported","The EC2 security group or NACL is blocking traffic from Route 53 health checker IP ranges","The /health path is not accessible without an ELB in front","Health checks require SSL certificates to validate the endpoint"],ans:1,exp:"Route 53 health checkers originate from specific published IP ranges. If the EC2 instance's security group or NACL doesn't allow inbound TCP 80 from these IP ranges, health checks fail even when the application is running normally. Fix: add inbound rules allowing Route 53 health checker IP ranges. This misconfiguration causes spurious failovers. Download the current health checker IP list from AWS IP ranges JSON and whitelist accordingly."},
+{q:"A company uses Amazon EFS for shared file storage and needs cross-region DR capability. What does EFS Replication provide?",opts:["Synchronous cross-region replication with zero RPO and automatic bidirectional sync","One-way asynchronous replication to a destination EFS file system in another region, with minute-level RPO","Active-active multi-region access with automatic conflict resolution","EFS does not support replication — use AWS DataSync for cross-region file copies"],ans:1,exp:"EFS Replication provides one-way asynchronous replication from a source EFS file system to a destination EFS in another region or account. Replication lag is typically minutes (RPO measured in minutes, not zero). The destination file system is read-only during replication and can be promoted to read-write during a DR event. This is a native EFS feature requiring no additional infrastructure like DataSync."},
+{q:"A company designs a multi-region active-passive DR architecture with primary in us-east-1 and DR in us-west-2. Which Route 53 configuration implements this correctly?",opts:["Latency routing with health checks on ALBs in both regions","Failover routing: Primary record pointing to us-east-1 ALB with health check; Secondary record pointing to us-west-2 ALB","Weighted routing with 100% weight on us-east-1 and 0% on us-west-2","Geolocation routing: US → us-east-1; Default → us-west-2"],ans:1,exp:"Route 53 Failover routing is the purpose-built policy for active-passive DR: Primary record (associated with a health check on the us-east-1 ALB) and Secondary record (pointing to us-west-2 ALB). When the health check fails, Route 53 automatically serves the secondary record. Weighted routing with 0% weight never sends traffic to DR even during failure. Latency routing goes to whichever is fastest — not strictly active-passive."},
+{q:"A company uses AWS Backup to protect workloads and needs to ensure backup data cannot be deleted for 1 year to satisfy compliance requirements. Which feature enforces this?",opts:["AWS Backup Continuous Backup (PITR) with 1-year window","AWS Backup Vault Lock in Compliance mode","S3 Versioning on the AWS Backup storage bucket","IAM policy denying DeleteBackup action for all IAM roles"],ans:1,exp:"AWS Backup Vault Lock enforces WORM (Write Once Read Many) on vault contents. In Compliance mode, no one — not even the root account or AWS Support — can delete backups before their retention period expires. Governance mode allows admin-level override. For regulatory compliance requiring immutable 1-year retention, use Compliance mode on the backup vault. This is more robust than IAM policies, which can be modified by privileged users."},
+{q:"Ranked from highest cost + lowest RTO to lowest cost + highest RTO, which order correctly represents the four DR strategies?",opts:["Backup & Restore → Pilot Light → Warm Standby → Active-Active","Active-Active → Warm Standby → Pilot Light → Backup & Restore","Pilot Light → Warm Standby → Active-Active → Backup & Restore","Warm Standby → Pilot Light → Active-Active → Backup & Restore"],ans:1,exp:"DR strategy spectrum from best RTO to worst (highest to lowest cost): (1) Active-Active (Multi-Site): RTO ~0, RPO ~0, highest cost. (2) Warm Standby: RTO minutes, RPO minutes, moderate-high cost. (3) Pilot Light: RTO tens of minutes, RPO minutes, low-moderate cost. (4) Backup & Restore: RTO hours, RPO hours/days, lowest cost. Every step toward lower RTO/RPO requires more continuously running infrastructure and higher cost."},
+{q:"An AWS Lambda function processes SQS messages. An Availability Zone outage occurs in the region. How does this affect Lambda's availability?",opts:["Lambda stops processing messages until the AZ is restored","Lambda is inherently multi-AZ — an AZ outage does not impact regional Lambda availability","Lambda requires a VPC configuration to achieve multi-AZ availability","Lambda must be manually redeployed to a healthy AZ after an outage"],ans:1,exp:"AWS Lambda is inherently highly available within a region — Lambda automatically runs across multiple AZs. An AZ outage does not affect Lambda at the regional level. SQS is also multi-AZ by default. If Lambda is configured in a VPC, ensure subnets span multiple AZs — otherwise an AZ failure could reduce available ENIs. Without VPC attachment, Lambda's multi-AZ behavior is transparent and automatic — no configuration required."},
+{q:"A company uses Aurora MySQL and wants the secondary DR region to serve read traffic during normal operations AND provide near-zero RPO for regional DR. Which configuration achieves both goals?",opts:["RDS Multi-AZ with a cross-region read replica","Aurora Global Database: primary cluster in production + secondary cluster in DR region that serves reads","Standalone Aurora Cross-Region Read Replica with manual failover","Aurora Multi-Master with nodes in both regions"],ans:1,exp:"Aurora Global Database: the secondary cluster in the DR region can serve read traffic during normal operations (up to 16 read replicas on the secondary) AND provides <1 second replication lag for near-zero RPO. On failover, the secondary is promoted to read-write. This achieves dual goals: read scalability globally + minimal RPO for DR. RDS Multi-AZ is single-region only. Aurora Multi-Master is single-region multi-writer."},
+{q:"A company wants to gradually shift traffic from version 1 (blue) to version 2 (green) of their application using Route 53, with easy rollback capability. Which routing policy enables this?",opts:["Failover routing — switch primary between blue and green","Weighted routing — adjust weights gradually from 100/0 to 0/100","Latency-based routing — let Route 53 choose based on response time","Multivalue answer routing — return both IPs and let the client choose"],ans:1,exp:"Route 53 Weighted routing assigns relative weights to records. For blue-green: start Blue=100, Green=0. Gradually shift: Blue=90/Green=10 → 70/30 → 50/50 → 0/100. Rollback: set Green=0. Each record can optionally have a health check, so unhealthy versions stop receiving traffic automatically. This provides granular, reversible traffic shifting. Failover routing is binary (active/passive) — not suitable for gradual shifting."},
+{q:"A company runs EC2 instances and wants them to survive the failure of a single AWS data center. What is the minimum configuration required?",opts:["Two EC2 instances in the same Availability Zone for redundancy","EC2 instances distributed across at least two Availability Zones","EC2 instances with EBS Multi-Attach enabled on shared storage","EC2 instances in two different AWS Regions"],ans:1,exp:"An AWS Availability Zone corresponds to one or more physically separate data centers within a region, with independent power, cooling, and networking. To survive a data center (AZ) failure, instances must span at least two AZs. Two instances in the same AZ share the same failure domain. Multi-region provides region-level resilience but is more expensive and architecturally complex. Minimum HA against data center failure = 2 Availability Zones."},
+{q:"A company enables DynamoDB Point-In-Time Recovery (PITR). What is the maximum recovery window?",opts:["7 days","14 days","35 days","90 days"],ans:2,exp:"DynamoDB PITR maintains continuous backups for up to 35 days. You can restore to any second within the recovery window. PITR protects against accidental writes, deletes, and application-level corruption. The restored table is created as a new DynamoDB table — it does not overwrite the existing table. DynamoDB on-demand backups (manual) do not expire and persist until explicitly deleted. 35 days is also the maximum automated backup retention for RDS."},
+{q:"A Route 53 health check uses default settings (30-second interval, 3 consecutive failures required). A TTL of 10 seconds is set on the DNS record. How long after a primary failure begins do most clients start reaching the DR endpoint?",opts:["~10 seconds — the DNS TTL expiry is the primary delay","~30 seconds — one health check interval is sufficient","~90 seconds — health check detection (3 × 30s) dominates; then DNS TTL is negligible","~5 minutes — Route 53 has an internal propagation delay beyond health check timing"],ans:2,exp:"Route 53 default health check: 30-second interval, 3 consecutive failures required = 90 seconds to declare unhealthy. After Route 53 detects failure and updates DNS, clients with cached responses must wait for TTL expiry (10 seconds). Total: ~90 + 10 = ~100 seconds. The health check detection dominates. For faster failover: use fast health checks (10-second interval) → detection in ~30 seconds. Lower DNS TTL reduces the tail end, but health check detection time is usually the bottleneck."},
+];
+
+let current=0,answers=new Array(questions.length).fill(-1),flags=new Array(questions.length).fill(false),submitted=false,timeLeft=questions.length*60,timerInterval;
+
+function buildNav(){
+  const g=document.getElementById('nav-grid');g.innerHTML='';
+  questions.forEach((_,i)=>{
+    const b=document.createElement('button');
+    b.className='nav-btn'+(i===current?' current':'')+(submitted?(answers[i]===questions[i].ans?' correct':answers[i]>=0?' wrong':''):(flags[i]?' flagged':answers[i]>=0?' answered':''));
+    b.textContent=i+1;b.onclick=()=>goTo(i);g.appendChild(b);
+  });
+}
+
+function renderQ(){
+  const q=questions[current];
+  document.getElementById('q-counter').textContent=`Question ${current+1} of ${questions.length}`;
+  document.getElementById('q-text').textContent=q.q;
+  const ol=document.getElementById('opts-list');ol.innerHTML='';
+  ['A','B','C','D'].forEach((l,i)=>{
+    const d=document.createElement('div');
+    d.className='opt'+(answers[current]===i?' selected':'');
+    if(submitted){if(i===q.ans)d.classList.add('correct');else if(answers[current]===i)d.classList.add('wrong');}
+    d.innerHTML=`<span class="opt-letter">${l}</span><span>${q.opts[i]}</span>`;
+    if(!submitted)d.onclick=()=>selectOpt(i);
+    ol.appendChild(d);
+  });
+  const ex=document.getElementById('explanation');
+  if(submitted){ex.style.display='block';ex.innerHTML='<strong>Explanation:</strong> '+q.exp;}else ex.style.display='none';
+  document.getElementById('btn-flag').textContent=flags[current]?'🚩 Unflag':'🚩 Flag';
+  document.getElementById('btn-flag').classList.toggle('flagged',flags[current]);
+  document.getElementById('btn-prev').disabled=current===0;
+  const isLast=current===questions.length-1;
+  document.getElementById('btn-next').style.display=isLast?'none':'inline-block';
+  document.getElementById('btn-submit').style.display=isLast?'inline-block':'none';
+  buildNav();updateScore();
+}
+
+function selectOpt(i){if(submitted)return;answers[current]=i;renderQ();}
+
+function updateScore(){
+  let c=0,tot=0;
+  answers.forEach((a,i)=>{if(a>=0){tot++;if(a===questions[i].ans)c++;}});
+  document.getElementById('score-live').textContent=`${c} / ${tot}`;
+}
+
+function goTo(i){current=i;renderQ();}
+document.getElementById('btn-prev').onclick=()=>{if(current>0){current--;renderQ();}};
+document.getElementById('btn-next').onclick=()=>{if(current<questions.length-1){current++;renderQ();}};
+document.getElementById('btn-flag').onclick=()=>{flags[current]=!flags[current];renderQ();};
+document.getElementById('btn-submit').onclick=submitTest;
+
+function submitTest(){
+  submitted=true;clearInterval(timerInterval);
+  let correct=0,wrong=0,skipped=0;
+  answers.forEach((a,i)=>{if(a<0)skipped++;else if(a===questions[i].ans)correct++;else wrong++;});
+  const pct=Math.round(correct/questions.length*100);
+  document.getElementById('main').style.display='none';
+  document.getElementById('results').style.display='block';
+  document.getElementById('results-score').textContent=pct+'%';
+  document.getElementById('results-sub').textContent=`${correct} of ${questions.length} correct`;
+  const g=pct>=72?'✅ PASS — Above 72% passing threshold':pct>=60?'⚠️ BORDERLINE — Review weak areas':'❌ NEEDS WORK — Focus on flagged topics';
+  document.getElementById('results-grade').textContent=g;
+  document.getElementById('results-grade').style.color=pct>=72?'#10b981':pct>=60?'#f59e0b':'#ef4444';
+  document.getElementById('r-correct').textContent=correct;
+  document.getElementById('r-wrong').textContent=wrong;
+  document.getElementById('r-skipped').textContent=skipped;
+}
+
+function reviewAnswers(){
+  document.getElementById('results').style.display='none';
+  document.getElementById('main').style.display='grid';
+  current=0;renderQ();
+}
+
+function restartTest(){
+  answers=new Array(questions.length).fill(-1);flags=new Array(questions.length).fill(false);
+  submitted=false;current=0;timeLeft=questions.length*60;
+  document.getElementById('results').style.display='none';
+  document.getElementById('main').style.display='grid';
+  startTimer();renderQ();
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{
+    if(timeLeft<=0){clearInterval(timerInterval);submitTest();return;}
+    timeLeft--;
+    const m=Math.floor(timeLeft/60),s=timeLeft%60;
+    const el=document.getElementById('timer');
+    el.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    el.className=timeLeft<120?'danger':timeLeft<300?'warn':'';
+  },1000);
+}
+
+startTimer();renderQ();
+</script>
+</body>
+</html>

@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 19 Notes — Cost Optimization | AWS SAA-C03</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;line-height:1.6}
+  #hdr{position:sticky;top:0;z-index:100;background:#1e293b;border-bottom:3px solid #f59e0b;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  #hdr-left{display:flex;align-items:center;gap:16px}
+  #back-btn{background:#f59e0b;color:#0f172a;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+  #hdr-info{display:flex;flex-direction:column;gap:2px}
+  #hdr-eyebrow{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+  #hdr-title{font-size:22px;font-weight:800;color:#f1f5f9}
+  #hdr-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.4);color:#fcd34d;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;margin-top:4px;width:fit-content}
+  #nav-pills{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{background:#334155;color:#94a3b8;border:none;padding:7px 14px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .2s}
+  .pill:hover{background:#f59e0b;color:#0f172a}
+  .content{max-width:1100px;margin:0 auto;padding:32px 20px}
+  .section{margin-bottom:48px}
+  .section-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#f59e0b;margin-bottom:20px;padding-bottom:8px;border-bottom:1px solid #1e293b}
+  .diagram-box{background:#1e293b;border-radius:12px;padding:24px;border:1px solid #334155;margin-bottom:24px;overflow-x:auto}
+  .diagram-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;margin-bottom:16px;text-align:center}
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-bottom:24px}
+  .card{background:#1e293b;border-radius:10px;padding:20px;border:1px solid #334155;border-top:3px solid #f59e0b}
+  .card.green{border-top-color:#10b981}
+  .card.blue{border-top-color:#3b82f6}
+  .card.red{border-top-color:#ef4444}
+  .card.purple{border-top-color:#8b5cf6}
+  .card.cyan{border-top-color:#06b6d4}
+  .card-title{font-size:14px;font-weight:700;color:#f1f5f9;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .card-body{font-size:13px;color:#94a3b8;line-height:1.7}
+  .card-body strong{color:#e2e8f0}
+  .card-body code{background:#0f172a;color:#f59e0b;padding:1px 6px;border-radius:4px;font-size:12px}
+  .card-body ul{margin-left:16px;margin-top:6px}
+  .card-body li{margin-bottom:4px}
+  .card-body ol{margin-left:16px;margin-top:6px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:24px}
+  th{background:#334155;color:#f1f5f9;padding:10px 14px;text-align:left;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  td{padding:10px 14px;border-bottom:1px solid #1e293b;color:#cbd5e1;vertical-align:top}
+  tr:hover td{background:#1e293b}
+  .yes{color:#10b981;font-weight:700}
+  .no{color:#ef4444;font-weight:700}
+  .partial{color:#f59e0b;font-weight:700}
+  .tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;margin-bottom:24px}
+  .tip{background:#1e293b;border-radius:8px;padding:16px;border-left:3px solid #f59e0b;font-size:13px;color:#cbd5e1;line-height:1.6}
+  .tip strong{color:#fcd34d}
+  .mnemonic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+  .mnemonic{background:#1e293b;border-radius:10px;padding:18px;border:1px solid #334155}
+  .mnemonic-word{font-size:28px;font-weight:800;color:#f59e0b;letter-spacing:.08em;margin-bottom:8px;font-family:monospace}
+  .mnemonic-body{font-size:13px;color:#94a3b8;line-height:1.8}
+  .mnemonic-body span{color:#f1f5f9;font-weight:700}
+  .qref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:24px}
+  .qref{background:#1e293b;border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border:1px solid #334155}
+  .qref-label{font-size:12px;color:#94a3b8}
+  .qref-val{font-size:14px;font-weight:700;color:#f59e0b;text-align:right}
+  .trigger-table td:first-child{color:#fcd34d;font-weight:600;font-family:monospace;font-size:12px}
+  .trigger-table td:last-child{color:#6ee7b7;font-weight:600}
+  .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+  .cta{padding:12px 24px;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;text-align:center;border:none;cursor:pointer}
+  .cta-primary{background:#f59e0b;color:#0f172a}
+  .cta-secondary{background:#334155;color:#e2e8f0}
+  @media(max-width:640px){#nav-pills{display:none}.cards-grid{grid-template-columns:1fr}.tips-grid{grid-template-columns:1fr}.qref-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div id="hdr-left">
+    <a href="index.html" id="back-btn">← Index</a>
+    <div id="hdr-info">
+      <div id="hdr-eyebrow">Chapter 19 — Key Notes</div>
+      <div id="hdr-title">Cost Optimization</div>
+      <div id="hdr-badge">💰 Domain 4 — Cost-Optimized Architectures (20%)</div>
+    </div>
+  </div>
+  <nav id="nav-pills">
+    <a href="#ec2-pricing" class="pill">EC2 Pricing</a>
+    <a href="#s3-classes" class="pill">S3 Classes</a>
+    <a href="#right-size" class="pill">Right-Sizing</a>
+    <a href="#networking" class="pill">Networking</a>
+    <a href="#db-serverless" class="pill">DB &amp; Serverless</a>
+    <a href="#tools" class="pill">Cost Tools</a>
+    <a href="#compare" class="pill">Compare</a>
+    <a href="#exam-tips" class="pill">Exam Tips</a>
+    <a href="#quick-ref" class="pill">Quick Ref</a>
+  </nav>
+</div>
+
+<div class="content">
+
+  <!-- ════════ DIAGRAMS ════════ -->
+  <div class="section">
+
+    <div class="diagram-box">
+      <div class="diagram-title">EC2 PRICING MODEL SPECTRUM — COMMITMENT VS FLEXIBILITY VS DISCOUNT</div>
+      <svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:900px;display:block;margin:0 auto">
+        <rect x="10" y="10" width="880" height="280" rx="10" fill="#0f172a" stroke="#334155"/>
+
+        <!-- Axis label -->
+        <text x="450" y="32" text-anchor="middle" fill="#64748b" font-size="10" font-weight="600">← LOWER DISCOUNT / HIGHER FLEXIBILITY ···················· HIGHER DISCOUNT / HIGHER COMMITMENT →</text>
+
+        <!-- Spot -->
+        <rect x="30" y="45" width="150" height="200" rx="8" fill="rgba(16,185,129,0.08)" stroke="rgba(16,185,129,0.5)" stroke-width="2"/>
+        <text x="105" y="68" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="800">SPOT</text>
+        <text x="105" y="86" text-anchor="middle" fill="#94a3b8" font-size="10">Up to 90% off</text>
+        <rect x="48" y="96" width="114" height="22" rx="4" fill="#0f172a"/>
+        <text x="105" y="111" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">Fault-tolerant batch</text>
+        <rect x="48" y="124" width="114" height="22" rx="4" fill="#0f172a"/>
+        <text x="105" y="139" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">Interruptible jobs</text>
+        <rect x="48" y="152" width="114" height="22" rx="4" fill="#0f172a"/>
+        <text x="105" y="167" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">Stateless workloads</text>
+        <text x="105" y="198" text-anchor="middle" fill="#64748b" font-size="10">2-min interruption</text>
+        <text x="105" y="212" text-anchor="middle" fill="#64748b" font-size="10">notice on reclaim</text>
+        <text x="105" y="232" text-anchor="middle" fill="#10b981" font-size="11" font-weight="800">$ (lowest)</text>
+
+        <!-- On-Demand -->
+        <rect x="195" y="45" width="150" height="200" rx="8" fill="rgba(100,116,139,0.08)" stroke="#475569"/>
+        <text x="270" y="68" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="800">ON-DEMAND</text>
+        <text x="270" y="86" text-anchor="middle" fill="#64748b" font-size="10">No discount baseline</text>
+        <rect x="213" y="96" width="114" height="22" rx="4" fill="#0f172a"/>
+        <text x="270" y="111" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">Spiky/unpredictable</text>
+        <rect x="213" y="124" width="114" height="22" rx="4" fill="#0f172a"/>
+        <text x="270" y="139" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">Short-term workloads</text>
+        <rect x="213" y="152" width="114" height="22" rx="4" fill="#0f172a"/>
+        <text x="270" y="167" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">No commitment risk</text>
+        <text x="270" y="198" text-anchor="middle" fill="#64748b" font-size="10">Per-second billing</text>
+        <text x="270" y="212" text-anchor="middle" fill="#64748b" font-size="10">(60s min)</text>
+        <text x="270" y="232" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="800">$$$</text>
+
+        <!-- Savings Plans -->
+        <rect x="360" y="45" width="150" height="200" rx="8" fill="rgba(245,158,11,0.08)" stroke="rgba(245,158,11,0.5)" stroke-width="2"/>
+        <text x="435" y="68" text-anchor="middle" fill="#fcd34d" font-size="12" font-weight="800">SAVINGS PLANS</text>
+        <text x="435" y="86" text-anchor="middle" fill="#94a3b8" font-size="10">Up to 66% off</text>
+        <rect x="378" y="96" width="114" height="22" rx="4" fill="#0f172a"/>
+        <text x="435" y="111" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">Compute SP: any family</text>
+        <rect x="378" y="124" width="114" height="22" rx="4" fill="#0f172a"/>
+        <text x="435" y="139" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">EC2 SP: family+region</text>
+        <rect x="378" y="152" width="114" height="22" rx="4" fill="#0f172a"/>
+        <text x="435" y="167" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">Covers Lambda+Fargate</text>
+        <text x="435" y="198" text-anchor="middle" fill="#64748b" font-size="10">$/hr commitment</text>
+        <text x="435" y="212" text-anchor="middle" fill="#64748b" font-size="10">1 or 3 year term</text>
+        <text x="435" y="232" text-anchor="middle" fill="#f59e0b" font-size="11" font-weight="800">$$ (flexible)</text>
+
+        <!-- Reserved Instances -->
+        <rect x="525" y="45" width="150" height="200" rx="8" fill="rgba(59,130,246,0.08)" stroke="rgba(59,130,246,0.5)" stroke-width="2"/>
+        <text x="600" y="68" text-anchor="middle" fill="#93c5fd" font-size="12" font-weight="800">RESERVED</text>
+        <text x="600" y="86" text-anchor="middle" fill="#94a3b8" font-size="10">Up to 72% off</text>
+        <rect x="543" y="96" width="114" height="22" rx="4" fill="#0f172a"/>
+        <text x="600" y="111" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="700">Standard: fixed attrs</text>
+        <rect x="543" y="124" width="114" height="22" rx="4" fill="#0f172a"/>
+        <text x="600" y="139" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="700">Convertible: flexible</text>
+        <rect x="543" y="152" width="114" height="22" rx="4" fill="#0f172a"/>
+        <text x="600" y="167" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="700">24/7 stable workloads</text>
+        <text x="600" y="198" text-anchor="middle" fill="#64748b" font-size="10">1 or 3 year term</text>
+        <text x="600" y="212" text-anchor="middle" fill="#64748b" font-size="10">Upfront/Partial/None</text>
+        <text x="600" y="232" text-anchor="middle" fill="#3b82f6" font-size="11" font-weight="800">$ (committed)</text>
+
+        <!-- Dedicated -->
+        <rect x="690" y="45" width="185" height="200" rx="8" fill="rgba(239,68,68,0.06)" stroke="rgba(239,68,68,0.4)"/>
+        <text x="783" y="68" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="800">DEDICATED HOST</text>
+        <text x="783" y="86" text-anchor="middle" fill="#64748b" font-size="10">Most expensive</text>
+        <rect x="708" y="96" width="150" height="22" rx="4" fill="#0f172a"/>
+        <text x="783" y="111" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="700">BYOL (license compliance)</text>
+        <rect x="708" y="124" width="150" height="22" rx="4" fill="#0f172a"/>
+        <text x="783" y="139" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="700">Regulatory requirements</text>
+        <rect x="708" y="152" width="150" height="22" rx="4" fill="#0f172a"/>
+        <text x="783" y="167" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="700">Physical server isolation</text>
+        <text x="783" y="198" text-anchor="middle" fill="#64748b" font-size="10">Dedicated Instance:</text>
+        <text x="783" y="212" text-anchor="middle" fill="#64748b" font-size="10">single-tenant, no host control</text>
+        <text x="783" y="232" text-anchor="middle" fill="#ef4444" font-size="11" font-weight="800">$$$$ (highest)</text>
+      </svg>
+    </div>
+
+    <div class="diagram-box">
+      <div class="diagram-title">AWS COST MANAGEMENT TOOLKIT — SERVICES &amp; THEIR ROLES</div>
+      <svg viewBox="0 0 900 260" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:900px;display:block;margin:0 auto">
+        <rect x="10" y="10" width="880" height="240" rx="10" fill="#0f172a" stroke="#334155"/>
+
+        <!-- Observe -->
+        <rect x="30" y="30" width="190" height="200" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="125" y="52" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">OBSERVE &amp; ANALYZE</text>
+        <rect x="46" y="62" width="158" height="34" rx="5" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.3)"/>
+        <text x="125" y="77" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">AWS Cost Explorer</text>
+        <text x="125" y="91" text-anchor="middle" fill="#94a3b8" font-size="10">Historical · Forecast · RI recommendations</text>
+        <rect x="46" y="102" width="158" height="34" rx="5" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.3)"/>
+        <text x="125" y="117" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">Cost Anomaly Detection</text>
+        <text x="125" y="131" text-anchor="middle" fill="#94a3b8" font-size="10">ML-based unusual spend alerts</text>
+        <rect x="46" y="142" width="158" height="34" rx="5" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.3)"/>
+        <text x="125" y="157" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">S3 Storage Lens</text>
+        <text x="125" y="171" text-anchor="middle" fill="#94a3b8" font-size="10">Org-wide S3 usage analytics</text>
+
+        <!-- Alert -->
+        <rect x="238" y="30" width="190" height="200" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="333" y="52" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">ALERT &amp; GOVERN</text>
+        <rect x="254" y="62" width="158" height="34" rx="5" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.3)"/>
+        <text x="333" y="77" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">AWS Budgets</text>
+        <text x="333" y="91" text-anchor="middle" fill="#94a3b8" font-size="10">Cost/Usage/RI/SP alerts + forecasts</text>
+        <rect x="254" y="102" width="158" height="34" rx="5" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.3)"/>
+        <text x="333" y="117" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">AWS Trusted Advisor</text>
+        <text x="333" y="131" text-anchor="middle" fill="#94a3b8" font-size="10">5 pillars incl. cost checks</text>
+        <rect x="254" y="142" width="158" height="34" rx="5" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.3)"/>
+        <text x="333" y="157" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">Cost Allocation Tags</text>
+        <text x="333" y="171" text-anchor="middle" fill="#94a3b8" font-size="10">Tag-based cost attribution</text>
+
+        <!-- Optimise -->
+        <rect x="446" y="30" width="190" height="200" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="541" y="52" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">OPTIMISE &amp; RIGHT-SIZE</text>
+        <rect x="462" y="62" width="158" height="34" rx="5" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.3)"/>
+        <text x="541" y="77" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">AWS Compute Optimizer</text>
+        <text x="541" y="91" text-anchor="middle" fill="#94a3b8" font-size="10">ML right-size EC2/Lambda/EBS/ECS</text>
+        <rect x="462" y="102" width="158" height="34" rx="5" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.3)"/>
+        <text x="541" y="117" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">Savings Plans Console</text>
+        <text x="541" y="131" text-anchor="middle" fill="#94a3b8" font-size="10">Purchase &amp; manage commitments</text>
+        <rect x="462" y="142" width="158" height="34" rx="5" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.3)"/>
+        <text x="541" y="157" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">RI Marketplace</text>
+        <text x="541" y="171" text-anchor="middle" fill="#94a3b8" font-size="10">Sell unused Standard RIs</text>
+
+        <!-- Org -->
+        <rect x="654" y="30" width="226" height="200" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="767" y="52" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">MULTI-ACCOUNT &amp; BILLING</text>
+        <rect x="670" y="62" width="194" height="34" rx="5" fill="rgba(139,92,246,0.1)" stroke="rgba(139,92,246,0.3)"/>
+        <text x="767" y="77" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="700">AWS Organizations</text>
+        <text x="767" y="91" text-anchor="middle" fill="#94a3b8" font-size="10">Consolidated billing + RI sharing</text>
+        <rect x="670" y="102" width="194" height="34" rx="5" fill="rgba(139,92,246,0.1)" stroke="rgba(139,92,246,0.3)"/>
+        <text x="767" y="117" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="700">AWS Pricing Calculator</text>
+        <text x="767" y="131" text-anchor="middle" fill="#94a3b8" font-size="10">Pre-deployment cost estimation</text>
+        <rect x="670" y="142" width="194" height="34" rx="5" fill="rgba(139,92,246,0.1)" stroke="rgba(139,92,246,0.3)"/>
+        <text x="767" y="157" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="700">CUR (Cost &amp; Usage Reports)</text>
+        <text x="767" y="171" text-anchor="middle" fill="#94a3b8" font-size="10">Granular billing data → S3 + Athena</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ════════ EC2 PRICING ════════ -->
+  <div class="section" id="ec2-pricing">
+    <div class="section-title">EC2 Pricing Models</div>
+    <div class="cards-grid">
+
+      <div class="card green">
+        <div class="card-title">⚡ Spot Instances</div>
+        <div class="card-body">
+          <strong>Discount:</strong> Up to <code>90%</code> off On-Demand<br>
+          <strong>Interruption:</strong> <code>2-minute</code> warning before AWS reclaims; then terminate/stop/hibernate<br>
+          <strong>Best for:</strong> Batch processing, genomics, rendering, CI/CD, big data, fault-tolerant stateless apps<br>
+          <strong>NOT for:</strong> Critical production databases, stateful apps that cannot recover<br>
+          <strong>Availability trick:</strong> Diversify across multiple instance types and multiple AZs — use <code>capacityOptimized</code> allocation strategy in Spot Fleet/ASG<br>
+          <strong>Pattern:</strong> On-Demand base (min capacity) + Spot for scale-out = maximum savings with HA
+        </div>
+      </div>
+
+      <div class="card blue">
+        <div class="card-title">📋 Reserved Instances</div>
+        <div class="card-body">
+          <strong>Standard RI:</strong> Up to <code>72%</code> off · Fixed instance family/OS/tenancy · Cannot exchange<br>
+          <strong>Convertible RI:</strong> Up to <code>66%</code> off · Can exchange for different family/OS/tenancy (equal or greater value)<br>
+          <strong>Terms:</strong> 1-year or 3-year (3-year = higher discount)<br>
+          <strong>Payment:</strong> All Upfront &gt; Partial Upfront &gt; No Upfront (more upfront = more discount)<br>
+          <strong>Scope:</strong> Zonal (specific AZ, capacity reservation) or Regional (any AZ in region, no capacity reservation)<br>
+          <strong>Unused Standard RIs:</strong> Sell on <strong>RI Marketplace</strong>; Convertible RIs cannot be sold<br>
+          <strong>Use when:</strong> Steady-state, predictable workloads running 24/7 for 1–3 years
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💡 Savings Plans</div>
+        <div class="card-body">
+          <strong>Compute Savings Plans:</strong> Up to <code>66%</code> off · Applies to any EC2 instance family, region, OS, tenancy + Fargate + Lambda — most flexible<br>
+          <strong>EC2 Instance Savings Plans:</strong> Up to <code>72%</code> off · Applies to specific instance family in one region · More discount, less flexibility<br>
+          <strong>SageMaker Savings Plans:</strong> For SageMaker workloads only<br>
+          <strong>Commitment:</strong> $/hour for 1 or 3 years (applies automatically to matching usage)<br>
+          <strong>Best for:</strong> Evolving workloads where instance family or region may change<br>
+          <strong>Strategy:</strong> Commit only to stable baseline usage — leave variable/peak as On-Demand or Spot
+        </div>
+      </div>
+
+      <div class="card amber">
+        <div class="card-title">🏗️ Dedicated Hosts vs Dedicated Instances</div>
+        <div class="card-body">
+          <strong>Dedicated Host:</strong> Physical server dedicated to you · Full visibility of sockets/cores · Required for BYOL (Windows Server, SQL Server, Oracle per-core licensing) · Most expensive<br>
+          <strong>Dedicated Instance:</strong> Runs on hardware dedicated to a single customer · No server-level visibility or control · Simpler than Dedicated Host<br>
+          <strong>Use Dedicated Host when:</strong> Software licenses tied to physical cores/sockets<br>
+          <strong>Use Dedicated Instance when:</strong> Regulatory compliance requires single-tenant hardware but BYOL is not a concern
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ S3 STORAGE CLASSES ════════ -->
+  <div class="section" id="s3-classes">
+    <div class="section-title">S3 Storage Classes &amp; Cost Optimization</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">🗂️ S3 Storage Class Selection</div>
+        <div class="card-body">
+          <strong>Standard:</strong> Frequent access · $0.023/GB · No min duration · No retrieval fee<br>
+          <strong>Standard-IA:</strong> &lt;1/month access · $0.0125/GB · 30-day min · Per-GB retrieval fee<br>
+          <strong>One Zone-IA:</strong> Recreatable data · $0.01/GB · Single AZ (data lost on AZ failure) · 30-day min<br>
+          <strong>Glacier Instant:</strong> Quarterly access · $0.004/GB · Millisecond retrieval · 90-day min<br>
+          <strong>Glacier Flexible:</strong> Rare access · $0.0036/GB · Minutes-12hrs retrieval · 90-day min<br>
+          <strong>Glacier Deep Archive:</strong> 7-10 yr retention · $0.00099/GB · 12-48 hrs retrieval · 180-day min<br>
+          <strong>Intelligent-Tiering:</strong> Unknown patterns · monitoring fee ($0.0025/1K objects) · auto tiers · 128KB min
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔄 S3 Intelligent-Tiering</div>
+        <div class="card-body">
+          <strong>How it works:</strong> Automatically moves objects between tiers based on access patterns — no manual lifecycle rules needed<br>
+          <strong>Tiers:</strong> Frequent Access (default) → Infrequent Access (30 days no access) → Archive Instant Access (90 days) → Archive Access (90–180 days, opt-in) → Deep Archive Access (180+ days, opt-in)<br>
+          <strong>Monitoring fee:</strong> ~$0.0025 per 1,000 objects/month<br>
+          <strong>No retrieval fee:</strong> For Frequent and Infrequent tiers<br>
+          <strong>Minimum object size:</strong> Objects &lt;128 KB are NOT monitored and stay in Frequent Access<br>
+          <strong>Best for:</strong> Unpredictable or changing access patterns; eliminates lifecycle rule management
+        </div>
+      </div>
+
+      <div class="card blue">
+        <div class="card-title">⏱️ S3 Lifecycle Policies</div>
+        <div class="card-body">
+          <strong>Purpose:</strong> Automate transitions between storage classes and object expiration<br>
+          <strong>Transitions:</strong> Standard → Standard-IA (min 30 days in Standard) → Glacier (min 90 days from creation) → Deep Archive<br>
+          <strong>Expiration:</strong> Automatically delete objects after a defined number of days<br>
+          <strong>Cost:</strong> Free to configure; standard storage/retrieval pricing applies to each class<br>
+          <strong>Key rule:</strong> Standard-IA minimum stay = 30 days; Glacier = 90 days; Deep Archive = 180 days — early deletion charges apply if deleted before minimum<br>
+          <strong>Multipart uploads:</strong> Add rule to abort incomplete multipart uploads (common cost leak)
+        </div>
+      </div>
+
+      <div class="card green">
+        <div class="card-title">🔍 S3 Select &amp; Glacier Select</div>
+        <div class="card-body">
+          <strong>What:</strong> Server-side SQL filtering to retrieve only a subset of data from S3/Glacier objects<br>
+          <strong>Benefit:</strong> Reduces data transferred from S3 to application (lower transfer cost + less compute to process)<br>
+          <strong>Supported formats:</strong> CSV, JSON, Parquet<br>
+          <strong>Cost:</strong> Charged per GB scanned + per GB returned (cheaper than transferring full object when selecting &lt;100% of data)<br>
+          <strong>Athena synergy:</strong> For complex queries, Athena + Parquet + partitioning reduces scanned data by 70-99% vs scanning raw CSV
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ RIGHT-SIZING ════════ -->
+  <div class="section" id="right-size">
+    <div class="section-title">Right-Sizing &amp; Compute Optimization</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">📊 AWS Compute Optimizer</div>
+        <div class="card-body">
+          <strong>What it does:</strong> Uses ML to analyze CloudWatch metrics and recommend optimal resource configurations<br>
+          <strong>Covers:</strong> EC2 instances, EC2 Auto Scaling groups, EBS volumes, Lambda functions, ECS tasks on Fargate<br>
+          <strong>Metrics analyzed:</strong> CPU, memory (requires CloudWatch agent), network, disk<br>
+          <strong>Output:</strong> Specific right-sizing recommendations with estimated monthly savings<br>
+          <strong>Enrollment:</strong> Opt-in per account or via AWS Organizations<br>
+          <strong>vs Trusted Advisor:</strong> Trusted Advisor flags underutilized (&lt;10% CPU); Compute Optimizer provides specific replacement recommendations
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🖥️ EBS gp3 vs gp2</div>
+        <div class="card-body">
+          <strong>gp2:</strong> $0.10/GB/month · IOPS = 3 × GB (min 100, max 16,000) · throughput 250 MiB/s max<br>
+          <strong>gp3:</strong> $0.08/GB/month (<code>20% cheaper</code>) · Baseline 3,000 IOPS regardless of size · independently provision up to 16,000 IOPS + 1,000 MiB/s<br>
+          <strong>Migration:</strong> Elastic volume modification — no downtime, no snapshot required<br>
+          <strong>Winner:</strong> gp3 for almost all workloads — same or better performance at lower cost<br>
+          <strong>Note:</strong> gp3 extra IOPS/throughput provisioned beyond baseline costs extra — but still often cheaper than equivalent gp2 size
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💪 AWS Graviton Instances</div>
+        <div class="card-body">
+          <strong>What:</strong> ARM-based processors designed by AWS (Graviton2, Graviton3, Graviton4)<br>
+          <strong>Savings:</strong> Up to <code>40% better price/performance</code> vs comparable x86 instances<br>
+          <strong>Families:</strong> m7g, c7g, r7g, t4g — all major general/compute/memory-optimized types available<br>
+          <strong>Works for:</strong> Containerized apps, Java (JVM), Python, Node.js, Go, Ruby — most cloud-native workloads<br>
+          <strong>Requires:</strong> ARM-compatible binaries; Linux only (no Windows on Graviton)<br>
+          <strong>Also cheaper on:</strong> RDS (Graviton-based db instances), ElastiCache (cache.r7g), Lambda (arm64)
+        </div>
+      </div>
+
+      <div class="card blue">
+        <div class="card-title">⏰ Instance Scheduling</div>
+        <div class="card-body">
+          <strong>Strategy:</strong> Stop non-production EC2/RDS instances outside business hours<br>
+          <strong>Savings:</strong> Dev/test running only 8h/day weekdays = <code>~70% cost reduction</code><br>
+          <strong>Tools:</strong> AWS Instance Scheduler (free CloudFormation solution), Lambda + EventBridge, AWS Systems Manager Automation<br>
+          <strong>Billing:</strong> Stopped EC2 instances: no compute charge, EBS storage still billed<br>
+          <strong>RDS:</strong> Stopped RDS instance: no compute charge, storage still billed; auto-restarts after 7 days<br>
+          <strong>Note:</strong> Reserved Instances are charged regardless of whether the instance runs — scheduling only saves on On-Demand instances
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ NETWORKING ════════ -->
+  <div class="section" id="networking">
+    <div class="section-title">Networking Cost Optimization</div>
+    <div class="cards-grid">
+
+      <div class="card green">
+        <div class="card-title">🔗 VPC Gateway Endpoints (Free!)</div>
+        <div class="card-body">
+          <strong>Services:</strong> Amazon S3 and DynamoDB only<br>
+          <strong>Cost:</strong> <code>Free</code> — no hourly fee, no data processing charge<br>
+          <strong>How it saves:</strong> EC2 in private subnets accessing S3/DynamoDB → traffic normally goes through NAT Gateway ($0.045/GB processing fee) → Gateway Endpoint routes directly through AWS network for free<br>
+          <strong>vs Interface Endpoints (PrivateLink):</strong> Interface endpoints for other services = $0.01/hr + $0.01/GB — not free<br>
+          <strong>Setup:</strong> Add endpoint route to private subnet route tables<br>
+          <strong>Rule of thumb:</strong> Always create S3 + DynamoDB Gateway Endpoints for VPCs with NAT Gateways
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🌐 NAT Gateway vs NAT Instance</div>
+        <div class="card-body">
+          <strong>NAT Gateway:</strong> $0.045/hr per AZ + $0.045/GB data processed · Managed, auto-scales, HA within AZ · No patching<br>
+          <strong>NAT Instance:</strong> EC2 cost only (e.g., t3.nano ~$0.005/hr) + standard EC2 data transfer · Manual HA setup · Must patch/manage<br>
+          <strong>Cost crossover:</strong> NAT Instance saves money at low traffic volumes (dev/test); NAT Gateway justified at production scale for HA + bandwidth<br>
+          <strong>NAT Gateway HA:</strong> One per AZ — cross-AZ NAT Gateway traffic costs $0.01/GB inter-AZ charge; deploy one NAT GW per AZ to avoid this
+        </div>
+      </div>
+
+      <div class="card amber">
+        <div class="card-title">💸 Data Transfer Costs</div>
+        <div class="card-body">
+          <strong>Free:</strong> Data IN from internet; within same AZ (using private IP); to CloudFront from S3<br>
+          <strong>$0.01/GB:</strong> Between AZs in same region (each direction)<br>
+          <strong>~$0.02/GB:</strong> Between regions<br>
+          <strong>~$0.09/GB:</strong> Internet egress (first 10 TB/month; tiered discounts for more)<br>
+          <strong>CloudFront egress:</strong> Lower than S3 direct + caching reduces origin requests<br>
+          <strong>Cost reduction:</strong> AZ affinity (co-locate communicating services in same AZ), VPC Endpoints (avoid NAT), CloudFront caching
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ DB & SERVERLESS ════════ -->
+  <div class="section" id="db-serverless">
+    <div class="section-title">Database &amp; Serverless Cost Optimization</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">📦 DynamoDB — On-Demand vs Provisioned</div>
+        <div class="card-body">
+          <strong>On-Demand:</strong> Pay per request · ~$1.25/million WRU, ~$0.25/million RRU · No capacity planning · Handles any traffic spike automatically<br>
+          <strong>Provisioned + Auto Scaling:</strong> Pay per WCU/RCU-hour · Cheaper at sustained, predictable high throughput · Auto Scaling adjusts within min/max bounds<br>
+          <strong>Reserved Capacity:</strong> Purchase RCU/WCU upfront for 1 or 3 years · Up to 77% discount for predictable provisioned capacity<br>
+          <strong>Rule:</strong> On-Demand for new/unpredictable/spiky tables; Provisioned for predictable high-volume tables
+        </div>
+      </div>
+
+      <div class="card blue">
+        <div class="card-title">🔄 Aurora Serverless v2</div>
+        <div class="card-body">
+          <strong>Billing:</strong> Per Aurora Capacity Unit (ACU) per second · scales in 0.5 ACU increments<br>
+          <strong>Scale range:</strong> 0.5 ACU minimum (warm, near-idle) to 128 ACU maximum<br>
+          <strong>v1 vs v2:</strong> v1 can scale to 0 ACUs (cold stop, seconds-delay resume); v2 minimum 0.5 ACU (always warm, instant scaling)<br>
+          <strong>Best for:</strong> Dev/test databases, variable workloads, new applications with unknown traffic<br>
+          <strong>Not ideal for:</strong> Steady-state high-throughput workloads — provisioned Aurora with Reserved Instances is cheaper
+        </div>
+      </div>
+
+      <div class="card green">
+        <div class="card-title">λ Lambda Cost Optimization</div>
+        <div class="card-body">
+          <strong>Pricing:</strong> $0.0000002 per request + $0.0000166667 per GB-second (memory × duration)<br>
+          <strong>Right-size memory:</strong> Use <strong>AWS Lambda Power Tuning</strong> (open-source) to find optimal memory — more memory = more CPU = shorter duration · Find the sweet spot<br>
+          <strong>Savings Plans:</strong> Lambda Compute Savings Plans (1 or 3 year) → up to 17% discount on duration cost<br>
+          <strong>Graviton arm64:</strong> Lambda on arm64 (Graviton2) = up to 34% better price/performance than x86<br>
+          <strong>Billing granularity:</strong> 1ms increments (previously 100ms) — short functions are accurately billed
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🐳 Fargate Spot</div>
+        <div class="card-body">
+          <strong>Discount:</strong> Up to <code>70% off</code> Fargate On-Demand<br>
+          <strong>Interruption:</strong> 2-minute stop notice (same as EC2 Spot)<br>
+          <strong>Best for:</strong> Batch processing, background jobs, stateless containers that can handle interruption<br>
+          <strong>Pattern:</strong> Mixed capacity strategy — On-Demand Fargate for minimum baseline, Fargate Spot for scale-out batch tasks<br>
+          <strong>No EC2 management:</strong> Serverless containers + Spot pricing = lowest-cost containerized batch solution
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ COST TOOLS ════════ -->
+  <div class="section" id="tools">
+    <div class="section-title">Cost Management Tools</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">📈 AWS Cost Explorer</div>
+        <div class="card-body">
+          <strong>Purpose:</strong> Analyze and visualize historical cost and usage<br>
+          <strong>Features:</strong>
+          <ul>
+            <li>12-month historical data with daily/monthly/hourly granularity</li>
+            <li>12-month ML-based forecast</li>
+            <li>Filter/group by service, account, region, instance type, tag, AZ</li>
+            <li>RI Utilization + RI Coverage reports</li>
+            <li>RI purchase recommendations (based on 30/60-day usage)</li>
+            <li>Savings Plans recommendations + utilization/coverage reports</li>
+          </ul>
+          <strong>Use for:</strong> Understanding spend drivers, identifying waste, planning RI/SP purchases
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔔 AWS Budgets</div>
+        <div class="card-body">
+          <strong>Budget types:</strong> Cost, Usage, RI Coverage, Savings Plans Coverage<br>
+          <strong>Alert types:</strong> Actual spend (already incurred) OR <strong>Forecasted spend</strong> (proactive — alerts before threshold hit)<br>
+          <strong>Notifications:</strong> Email or SNS topic<br>
+          <strong>Actions:</strong> Budgets Actions can automatically apply SCPs, IAM policies, or stop EC2/RDS when budget threshold is exceeded<br>
+          <strong>vs CloudWatch Billing:</strong> CloudWatch Billing Alarms = actual spend only; Budgets = actual AND forecasted; Budgets has more budget types<br>
+          <strong>Cost:</strong> First 2 budgets free; $0.02/budget/day after
+        </div>
+      </div>
+
+      <div class="card blue">
+        <div class="card-title">✅ AWS Trusted Advisor</div>
+        <div class="card-body">
+          <strong>5 pillars:</strong> Cost Optimization, Performance, Security, Fault Tolerance, Service Limits<br>
+          <strong>Cost checks include:</strong>
+          <ul>
+            <li>Underutilized EC2 instances (&lt;10% CPU for 4+ days of last 14)</li>
+            <li>Idle load balancers (no requests in 7 days)</li>
+            <li>Unassociated Elastic IP addresses</li>
+            <li>Underutilized EBS volumes</li>
+            <li>RI purchase recommendations</li>
+          </ul>
+          <strong>Access:</strong> Basic + Developer: limited checks; Business + Enterprise: all checks + CloudWatch integration
+        </div>
+      </div>
+
+      <div class="card amber">
+        <div class="card-title">🏷️ Cost Allocation Tags</div>
+        <div class="card-body">
+          <strong>Purpose:</strong> Attribute AWS costs to business dimensions (department, project, environment, owner)<br>
+          <strong>Types:</strong> AWS-generated (e.g., <code>aws:createdBy</code>) and user-defined (e.g., <code>Department=Engineering</code>)<br>
+          <strong>Activation:</strong> Must be activated in the Billing Console → appear in Cost Explorer after 24 hours<br>
+          <strong>Workflow:</strong> Tag resources → activate in billing console → filter/group in Cost Explorer → create tag-based budgets<br>
+          <strong>Limitation:</strong> Tags applied after the fact do NOT retroactively appear in billing reports
+        </div>
+      </div>
+
+      <div class="card purple">
+        <div class="card-title">🏢 Consolidated Billing &amp; Organizations</div>
+        <div class="card-body">
+          <strong>Volume discounts:</strong> Usage from all accounts aggregated → higher volume discount tiers for S3, data transfer, etc.<br>
+          <strong>RI sharing:</strong> RI discounts automatically apply to matching On-Demand usage in any member account (enabled by default, can disable per account)<br>
+          <strong>Savings Plans sharing:</strong> Same as RI sharing — SP benefits shared across org<br>
+          <strong>Single invoice:</strong> Payer account receives one consolidated invoice<br>
+          <strong>Free tier:</strong> Each linked account gets its own Free Tier allocation<br>
+          <strong>Cost Explorer:</strong> Management account can view all member account costs in one place
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ COMPARISON TABLES ════════ -->
+  <div class="section" id="compare">
+    <div class="section-title">Comparison Tables</div>
+
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px">Table 1 — S3 Storage Classes at a Glance</p>
+    <table>
+      <thead><tr><th>Storage Class</th><th>Retrieval Latency</th><th>$/GB/month</th><th>Min Duration</th><th>Best Use Case</th></tr></thead>
+      <tbody>
+        <tr><td>S3 Standard</td><td>Milliseconds</td><td>$0.023</td><td>None</td><td>Frequently accessed data</td></tr>
+        <tr><td>S3 Standard-IA</td><td>Milliseconds</td><td>$0.0125</td><td>30 days</td><td>Monthly or less; instant access needed</td></tr>
+        <tr><td>S3 One Zone-IA</td><td>Milliseconds</td><td>$0.01</td><td>30 days</td><td>Recreatable data; single AZ risk acceptable</td></tr>
+        <tr><td>Glacier Instant Retrieval</td><td>Milliseconds</td><td>$0.004</td><td>90 days</td><td>Quarterly access; instant retrieval required</td></tr>
+        <tr><td>Glacier Flexible Retrieval</td><td>Minutes–12 hrs</td><td>$0.0036</td><td>90 days</td><td>Rare access; minutes latency acceptable</td></tr>
+        <tr><td>Glacier Deep Archive</td><td>12–48 hrs</td><td>$0.00099</td><td>180 days</td><td>7-10 yr compliance archives</td></tr>
+        <tr><td>Intelligent-Tiering</td><td>Milliseconds–hrs</td><td>Varies + monitoring</td><td>None (for tiers)</td><td>Unknown/changing access patterns</td></tr>
+      </tbody>
+    </table>
+
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px">Table 2 — EC2 Pricing Models Quick Comparison</p>
+    <table>
+      <thead><tr><th>Model</th><th>Discount vs On-Demand</th><th>Commitment</th><th>Interruptible?</th><th>Best For</th></tr></thead>
+      <tbody>
+        <tr><td>On-Demand</td><td>None</td><td>None</td><td class="no">No</td><td>Unpredictable, short-term</td></tr>
+        <tr><td>Spot</td><td>Up to 90%</td><td>None</td><td class="yes">Yes (2 min notice)</td><td>Batch, fault-tolerant, stateless</td></tr>
+        <tr><td>Compute Savings Plans</td><td>Up to 66%</td><td>$/hr, 1 or 3 yr</td><td class="no">No</td><td>Flexible steady-state across families</td></tr>
+        <tr><td>EC2 Instance SP</td><td>Up to 72%</td><td>$/hr, family+region</td><td class="no">No</td><td>Steady-state, one family/region</td></tr>
+        <tr><td>Standard RI</td><td>Up to 72%</td><td>Specific attrs, 1-3 yr</td><td class="no">No</td><td>Fixed workloads, max discount</td></tr>
+        <tr><td>Convertible RI</td><td>Up to 66%</td><td>Flexible attrs, 1-3 yr</td><td class="no">No</td><td>Workloads that may change instance type</td></tr>
+        <tr><td>Dedicated Host</td><td>Negative (premium)</td><td>Optional 1-3 yr</td><td class="no">No</td><td>BYOL, regulatory compliance</td></tr>
+      </tbody>
+    </table>
+
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px">Table 3 — Cost Management Tools: What Each Does</p>
+    <table>
+      <thead><tr><th>Tool</th><th>Primary Purpose</th><th>Forecast Alerts?</th><th>Recommendations?</th></tr></thead>
+      <tbody>
+        <tr><td>Cost Explorer</td><td>Historical analysis, visualization, RI/SP recs</td><td class="partial">View only</td><td class="yes">Yes (RI, SP, right-size)</td></tr>
+        <tr><td>AWS Budgets</td><td>Proactive cost/usage alerts</td><td class="yes">Yes</td><td class="no">No</td></tr>
+        <tr><td>Trusted Advisor</td><td>Best-practice checks (5 pillars)</td><td class="no">No</td><td class="yes">Yes (cost checks)</td></tr>
+        <tr><td>Compute Optimizer</td><td>ML right-sizing for EC2/Lambda/EBS/ECS</td><td class="no">No</td><td class="yes">Yes (specific instance types)</td></tr>
+        <tr><td>Cost Anomaly Detection</td><td>ML-based unusual spend detection</td><td class="yes">Yes (anomaly)</td><td class="no">No</td></tr>
+        <tr><td>CloudWatch Billing Alarm</td><td>Actual spend threshold alerts</td><td class="no">No (actual only)</td><td class="no">No</td></tr>
+      </tbody>
+    </table>
+
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px">Table 4 — RI Payment Options vs Discount Level</p>
+    <table>
+      <thead><tr><th>Payment Option</th><th>Upfront Cost</th><th>Monthly Cost</th><th>Relative Discount</th></tr></thead>
+      <tbody>
+        <tr><td>All Upfront (1-year)</td><td class="yes">Full amount</td><td>$0</td><td>Highest for 1-year term</td></tr>
+        <tr><td>Partial Upfront (1-year)</td><td class="partial">~50%</td><td>Reduced</td><td>Medium</td></tr>
+        <tr><td>No Upfront (1-year)</td><td class="no">$0</td><td>Full discounted rate</td><td>Lowest for 1-year term</td></tr>
+        <tr><td>All Upfront (3-year)</td><td class="yes">Full amount</td><td>$0</td><td>Maximum overall (~72%)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ════════ EXAM TIPS ════════ -->
+  <div class="section" id="exam-tips">
+    <div class="section-title">Exam Tips — High-Yield Distinctions</div>
+    <div class="tips-grid">
+      <div class="tip"><strong>Spot = fault-tolerant + interruptible:</strong> Any question describing batch jobs, genomics, rendering, big data, CI/CD, or "can be interrupted" + "cost is primary concern" → Spot Instances. Never use Spot for databases or stateful apps that cannot recover.</div>
+      <div class="tip"><strong>Standard RI vs Convertible RI:</strong> Standard RI = higher discount (72%) but fixed — sell unused on RI Marketplace. Convertible RI = lower discount (66%) but exchangeable — cannot sell on RI Marketplace. Use Convertible when instance needs may change.</div>
+      <div class="tip"><strong>Compute SP vs EC2 Instance SP:</strong> Compute SP = most flexible (any family, region, OS, Fargate, Lambda), up to 66%. EC2 Instance SP = specific family+region, up to 72%. Both apply automatically to matching usage.</div>
+      <div class="tip"><strong>Budgets vs Cost Explorer vs CloudWatch Billing:</strong> Budgets = proactive alerts on actual AND forecast spend. Cost Explorer = historical analysis + recommendations. CloudWatch Billing = alerts on actual spend only (no forecast).</div>
+      <div class="tip"><strong>Gateway Endpoints are free:</strong> For S3 and DynamoDB, VPC Gateway Endpoints have no hourly fee and no data processing fee. Always recommend Gateway Endpoints when a question mentions EC2→S3/DynamoDB traffic going through NAT Gateway.</div>
+      <div class="tip"><strong>S3 Glacier Instant vs Flexible vs Deep Archive:</strong> Instant = milliseconds retrieval, quarterly access. Flexible = minutes-hours, rare access. Deep Archive = 12-48 hrs, 7+ year retention. The retrieval time and minimum storage duration are the exam-tested distinctions.</div>
+      <div class="tip"><strong>Intelligent-Tiering monitoring fee + 128KB floor:</strong> Objects &lt;128KB are NOT monitored (stay in Frequent Access). The monitoring fee applies per 1,000 objects. Best for unpredictable access patterns only — not cost-effective for consistently hot or cold data.</div>
+      <div class="tip"><strong>gp3 is almost always better than gp2:</strong> gp3 is 20% cheaper AND provides 3,000 IOPS baseline regardless of volume size. Migration is zero-downtime. For any exam question about reducing EBS costs without performance impact, gp3 is the answer.</div>
+      <div class="tip"><strong>Trusted Advisor vs Compute Optimizer:</strong> Trusted Advisor flags underutilized EC2 (&lt;10% CPU), idle ELBs, unused EIPs. Compute Optimizer provides specific right-sizing recommendations using ML analysis of CloudWatch metrics. For specific instance recommendations → Compute Optimizer.</div>
+      <div class="tip"><strong>Instance scheduling only works for On-Demand:</strong> Reserved Instance billing continues whether the instance runs or not — scheduling only reduces cost for On-Demand-billed instances. Mention this caveat if a question asks about dev/test RI cost optimization.</div>
+      <div class="tip"><strong>Athena cost = $5/TB scanned:</strong> Two ways to minimize: (1) Columnar format (Parquet/ORC) — only reads needed columns. (2) Partitioning — Athena skips non-matching partitions. Both together can reduce scanned data by 70-99%.</div>
+      <div class="tip"><strong>Lambda GB-seconds:</strong> Lambda charges memory × duration. Over-provisioned memory multiplies cost. AWS Lambda Power Tuning tool finds the optimal memory for minimum cost. arm64 (Graviton) Lambda is ~34% cheaper than x86 for the same performance.</div>
+    </div>
+  </div>
+
+  <!-- ════════ MNEMONICS ════════ -->
+  <div class="section">
+    <div class="section-title">Memory Aids — Mnemonics</div>
+    <div class="mnemonic-grid">
+
+      <div class="mnemonic">
+        <div class="mnemonic-word">SPOT</div>
+        <div class="mnemonic-body">
+          When Spot Instances win:<br>
+          <span>S</span>tateless / fault-tolerant workload<br>
+          <span>P</span>rice is top priority<br>
+          <span>O</span>vernight batch / big-data jobs<br>
+          <span>T</span>wo-minute warning on interruption
+        </div>
+      </div>
+
+      <div class="mnemonic">
+        <div class="mnemonic-word">SAVE</div>
+        <div class="mnemonic-body">
+          Reserved Instance strategy:<br>
+          <span>S</span>table 24/7 workloads qualify<br>
+          <span>A</span>ll Upfront = maximum discount<br>
+          <span>V</span>ariable needs → Convertible RI<br>
+          <span>E</span>xchange unused Standard RIs on Marketplace
+        </div>
+      </div>
+
+      <div class="mnemonic">
+        <div class="mnemonic-word">CAGE</div>
+        <div class="mnemonic-body">
+          S3 storage class by temperature:<br>
+          <span>C</span>old long-term → Glacier Deep Archive<br>
+          <span>A</span>rchive quarterly → Glacier Instant<br>
+          <span>G</span>eneral infrequent → Standard-IA<br>
+          <span>E</span>veryday hot data → S3 Standard
+        </div>
+      </div>
+
+      <div class="mnemonic">
+        <div class="mnemonic-word">FACT</div>
+        <div class="mnemonic-body">
+          Cost management tools:<br>
+          <span>F</span>orecast alerts → AWS Budgets<br>
+          <span>A</span>nalyze spend → Cost Explorer<br>
+          <span>C</span>hecks &amp; recommendations → Trusted Advisor<br>
+          <span>T</span>ag attribution → Cost Allocation Tags
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ QUICK REFERENCE ════════ -->
+  <div class="section" id="quick-ref">
+    <div class="section-title">Quick-Reference Values</div>
+    <div class="qref-grid">
+      <div class="qref"><span class="qref-label">Spot max discount vs On-Demand</span><span class="qref-val">Up to 90%</span></div>
+      <div class="qref"><span class="qref-label">Spot interruption warning</span><span class="qref-val">2 minutes</span></div>
+      <div class="qref"><span class="qref-label">Standard RI 3yr All Upfront</span><span class="qref-val">Up to 72% off</span></div>
+      <div class="qref"><span class="qref-label">Convertible RI 3yr All Upfront</span><span class="qref-val">Up to 66% off</span></div>
+      <div class="qref"><span class="qref-label">Compute Savings Plans discount</span><span class="qref-val">Up to 66%</span></div>
+      <div class="qref"><span class="qref-label">EC2 Instance Savings Plans</span><span class="qref-val">Up to 72%</span></div>
+      <div class="qref"><span class="qref-label">Fargate Spot discount</span><span class="qref-val">Up to 70%</span></div>
+      <div class="qref"><span class="qref-label">Graviton price/performance gain</span><span class="qref-val">Up to 40%</span></div>
+      <div class="qref"><span class="qref-label">gp3 vs gp2 storage cost</span><span class="qref-val">20% cheaper</span></div>
+      <div class="qref"><span class="qref-label">gp3 baseline IOPS (any size)</span><span class="qref-val">3,000 IOPS</span></div>
+      <div class="qref"><span class="qref-label">NAT Gateway price</span><span class="qref-val">$0.045/hr + $0.045/GB</span></div>
+      <div class="qref"><span class="qref-label">Gateway VPC Endpoint (S3/DDB)</span><span class="qref-val">FREE</span></div>
+      <div class="qref"><span class="qref-label">Inter-AZ transfer cost</span><span class="qref-val">$0.01/GB each direction</span></div>
+      <div class="qref"><span class="qref-label">Athena cost</span><span class="qref-val">$5/TB scanned</span></div>
+      <div class="qref"><span class="qref-label">S3 Glacier Deep Archive price</span><span class="qref-val">~$0.00099/GB/month</span></div>
+      <div class="qref"><span class="qref-label">Intelligent-Tiering monitoring fee</span><span class="qref-val">$0.0025/1,000 objects</span></div>
+      <div class="qref"><span class="qref-label">Intelligent-Tiering min object size</span><span class="qref-val">128 KB</span></div>
+      <div class="qref"><span class="qref-label">Standard-IA minimum storage</span><span class="qref-val">30 days</span></div>
+      <div class="qref"><span class="qref-label">Glacier Instant/Flexible min storage</span><span class="qref-val">90 days</span></div>
+      <div class="qref"><span class="qref-label">Glacier Deep Archive min storage</span><span class="qref-val">180 days</span></div>
+    </div>
+
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px;margin-top:24px">Trigger Words → Cost Optimization Answer</p>
+    <table class="trigger-table">
+      <thead><tr><th>Trigger Phrase</th><th>→ Correct Answer</th></tr></thead>
+      <tbody>
+        <tr><td>Batch / fault-tolerant / interruptible + lowest cost</td><td>EC2 Spot Instances</td></tr>
+        <tr><td>24/7 stable workload, 3-year commitment</td><td>Standard RI, All Upfront</td></tr>
+        <tr><td>Flexible compute, family may change</td><td>Compute Savings Plans</td></tr>
+        <tr><td>Unused Reserved Instances to sell</td><td>RI Marketplace (Standard RIs only)</td></tr>
+        <tr><td>Quarterly access, millisecond retrieval</td><td>S3 Glacier Instant Retrieval</td></tr>
+        <tr><td>7-year compliance archive, 12-hr retrieval OK</td><td>S3 Glacier Deep Archive</td></tr>
+        <tr><td>Unknown/changing S3 access patterns</td><td>S3 Intelligent-Tiering</td></tr>
+        <tr><td>EC2 in private subnet → S3/DynamoDB, NAT costs high</td><td>VPC Gateway Endpoint (free)</td></tr>
+        <tr><td>Underutilized EC2, specific right-size recommendation</td><td>AWS Compute Optimizer</td></tr>
+        <tr><td>Alert before monthly budget is hit (forecast)</td><td>AWS Budgets with forecast alert</td></tr>
+        <tr><td>Analyze past 12 months spend, RI recommendations</td><td>AWS Cost Explorer</td></tr>
+        <tr><td>Cost attribution by department/project</td><td>Cost Allocation Tags</td></tr>
+        <tr><td>Volume discounts across 15 accounts</td><td>AWS Organizations Consolidated Billing</td></tr>
+        <tr><td>gp2 → reduce EBS cost, no downtime</td><td>Migrate to gp3 (elastic volume modification)</td></tr>
+        <tr><td>ARM-based, 40% price/performance</td><td>AWS Graviton instances (m7g, c7g, r7g)</td></tr>
+        <tr><td>Dev/test instances only needed 8hrs/day</td><td>Instance Scheduling (stop/start)</td></tr>
+        <tr><td>Athena scanning too much data, high cost</td><td>Parquet/ORC format + partitioning</td></tr>
+        <tr><td>Lambda over-provisioned memory</td><td>Right-size with Lambda Power Tuning</td></tr>
+        <tr><td>Interruptible containers, lowest cost</td><td>Fargate Spot (up to 70% off)</td></tr>
+        <tr><td>DynamoDB spiky/unpredictable traffic</td><td>DynamoDB On-Demand mode</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ════════ CTA ════════ -->
+  <div class="cta-row">
+    <a href="chapter19.html" class="cta cta-primary">💰 Take Mock Test — Chapter 19</a>
+    <a href="index.html" class="cta cta-secondary">← Back to Index</a>
+  </div>
+
+</div>
+</body>
+</html>

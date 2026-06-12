@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 5 — Amazon RDS & Aurora | AWS SAA-C03 Mock Test</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f1923; color: #e2eaf4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+
+  header { background: #0a1520; border-bottom: 3px solid #10b981; padding: 14px 24px; display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
+  .back-btn { background: #1a2840; color: #FF9900; text-decoration: none; padding: 7px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; border: 1px solid #2a3850; white-space: nowrap; }
+  .hinfo { flex: 1; min-width: 160px; }
+  .hinfo .htag { font-size: 0.68rem; color: #10b981; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  .hinfo .htitle { font-size: 1.05rem; font-weight: 800; color: #fff; }
+  .hinfo .hdom { display: inline-flex; align-items: center; gap: 5px; background: rgba(16,185,129,0.12); color: #10b981; border: 1px solid #10b981; padding: 3px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; margin-top: 4px; }
+  .q-counter-hdr { background: #1a2840; border: 1px solid #2a3850; border-radius: 10px; padding: 6px 14px; text-align: center; }
+  #hdr-counter { font-size: 1.1rem; font-weight: 800; color: #10b981; }
+  .hdr-label { font-size: 0.62rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 0.5px; }
+  .timer-box { background: #0a1520; border: 2px solid #10b981; border-radius: 10px; padding: 6px 16px; text-align: center; min-width: 90px; }
+  #timer { font-size: 1.15rem; font-weight: 900; color: #10b981; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+  .timer-box.warn { border-color: #f59e0b; } .timer-box.warn #timer { color: #f59e0b; }
+  .timer-box.danger { border-color: #ef4444; } .timer-box.danger #timer { color: #ef4444; }
+
+  .progress-wrap { background: #0a1520; padding: 8px 24px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid #1e3048; }
+  .progress-bar-bg { flex: 1; height: 6px; background: #1e3048; border-radius: 3px; overflow: hidden; }
+  #progress-fill { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); border-radius: 3px; width: 0%; transition: width 0.4s ease; }
+  #progress-answered, #progress-flagged { font-size: 0.75rem; color: #8ba4bf; white-space: nowrap; }
+
+  .qmap-wrap { background: #0d1e2e; padding: 10px 24px; border-bottom: 1px solid #1e3048; display: flex; align-items: center; gap: 12px; overflow-x: auto; }
+  .qmap-label { font-size: 0.72rem; color: #8ba4bf; white-space: nowrap; font-weight: 600; }
+  #qmap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .qmap-btn { width: 32px; height: 32px; border-radius: 6px; border: 1.5px solid #2a3850; background: #1a2840; color: #8ba4bf; font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+  .qmap-btn:hover { border-color: #10b981; color: #10b981; }
+  .qmap-btn.answered { background: #10b981; border-color: #10b981; color: #fff; }
+  .qmap-btn.flagged { background: #f59e0b; border-color: #f59e0b; color: #fff; }
+  .qmap-btn.current { outline: 2px solid #fff; outline-offset: 1px; }
+
+  .main { max-width: 860px; margin: 0 auto; padding: 28px 24px 100px; }
+
+  .qcard { background: #1a2840; border-radius: 16px; border: 1px solid #2a3850; border-left: 4px solid #10b981; padding: 28px 30px; }
+  .qcard-top { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  #q-num-badge { font-size: 0.72rem; color: #8ba4bf; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .qtype-badge { font-size: 0.68rem; padding: 3px 10px; border-radius: 10px; font-weight: 700; letter-spacing: 0.3px; }
+  .qtype-badge.scenario { background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid rgba(16,185,129,0.4); }
+  .qtype-badge.concept { background: rgba(96,165,250,0.15); color: #60a5fa; border: 1px solid rgba(96,165,250,0.4); }
+  .qtype-badge.bestpractice { background: rgba(251,191,36,0.15); color: #fbbf24; border: 1px solid rgba(251,191,36,0.4); }
+  #flag-btn { margin-left: auto; background: transparent; border: 1.5px solid #2a3850; color: #8ba4bf; padding: 5px 12px; border-radius: 8px; cursor: pointer; font-size: 0.78rem; font-weight: 600; transition: all 0.15s; }
+  #flag-btn:hover, #flag-btn.flagged { border-color: #f59e0b; color: #f59e0b; background: rgba(245,158,11,0.1); }
+
+  #q-text { font-size: 1.05rem; font-weight: 600; color: #fff; line-height: 1.65; margin-bottom: 22px; }
+  #q-opts { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .opt { display: flex; align-items: flex-start; gap: 13px; padding: 14px 18px; border-radius: 10px; border: 1.5px solid #2a3850; background: #142030; cursor: pointer; transition: all 0.18s; }
+  .opt:hover { border-color: #10b981; background: rgba(16,185,129,0.06); }
+  .opt.selected { border-color: #10b981; background: rgba(16,185,129,0.1); }
+  .opt.correct { border-color: #10b981; background: rgba(16,185,129,0.15); pointer-events: none; }
+  .opt.wrong { border-color: #ef4444; background: rgba(239,68,68,0.1); pointer-events: none; }
+  .opt.disabled { pointer-events: none; opacity: 0.55; }
+  .opt-letter { width: 28px; height: 28px; border-radius: 6px; background: #1a2840; border: 1.5px solid #2a3850; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; color: #8ba4bf; flex-shrink: 0; margin-top: 1px; }
+  .opt.selected .opt-letter { background: #10b981; border-color: #10b981; color: #fff; }
+  .opt.correct .opt-letter { background: #10b981; border-color: #10b981; color: #fff; }
+  .opt.wrong .opt-letter { background: #ef4444; border-color: #ef4444; color: #fff; }
+  .opt-text { font-size: 0.92rem; color: #c9daea; line-height: 1.5; padding-top: 3px; }
+
+  .exp-box { display: none; margin-top: 20px; padding: 16px 18px; background: #0d1e2e; border-radius: 10px; border-left: 3px solid #10b981; }
+  .exp-box.show { display: block; }
+  .exp-label { font-size: 0.7rem; color: #10b981; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .exp-text { font-size: 0.88rem; color: #c9daea; line-height: 1.6; }
+  .exp-text strong { color: #fff; }
+
+  .nav-bar { display: flex; align-items: center; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+  .btn-nav { background: #1a2840; border: 1.5px solid #2a3850; color: #c9daea; padding: 10px 22px; border-radius: 10px; cursor: pointer; font-size: 0.88rem; font-weight: 700; transition: all 0.18s; }
+  .btn-nav:hover { border-color: #10b981; color: #10b981; }
+  .btn-nav:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-submit { margin-left: auto; background: #10b981; border: none; color: #fff; padding: 11px 28px; border-radius: 10px; cursor: pointer; font-size: 0.9rem; font-weight: 800; transition: opacity 0.18s; }
+  .btn-submit:hover { opacity: 0.88; }
+
+  #results-screen { display: none; max-width: 860px; margin: 28px auto; padding: 0 24px 80px; }
+  .res-card { background: #1a2840; border-radius: 16px; border: 1px solid #2a3850; padding: 36px 32px; text-align: center; }
+  .res-verdict { font-size: 1.6rem; font-weight: 900; margin-bottom: 8px; }
+  .res-verdict.pass { color: #10b981; }
+  .res-verdict.fail { color: #ef4444; }
+  .res-score-line { font-size: 3.2rem; font-weight: 900; color: #fff; margin: 10px 0; }
+  .res-score-line span { color: #10b981; }
+  .res-pct { font-size: 1.1rem; color: #8ba4bf; margin-bottom: 24px; }
+  .res-stats { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-bottom: 28px; }
+  .res-stat { background: #142030; padding: 14px 22px; border-radius: 12px; text-align: center; border: 1px solid #1e3048; }
+  .res-stat-num { font-size: 1.5rem; font-weight: 800; }
+  .res-stat-label { font-size: 0.72rem; color: #8ba4bf; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .res-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 32px; }
+  .btn-retake { background: #10b981; color: #fff; border: none; padding: 12px 28px; border-radius: 10px; font-size: 0.9rem; font-weight: 800; cursor: pointer; }
+  .btn-filter { background: #1a2840; color: #c9daea; border: 1.5px solid #2a3850; padding: 10px 20px; border-radius: 10px; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+  .btn-filter:hover, .btn-filter.active { border-color: #10b981; color: #10b981; }
+  .review-list { display: flex; flex-direction: column; gap: 14px; text-align: left; }
+  .review-item { background: #142030; border-radius: 12px; padding: 18px 20px; border-left: 4px solid #2a3850; }
+  .review-item.correct { border-left-color: #10b981; }
+  .review-item.wrong { border-left-color: #ef4444; }
+  .review-q { font-size: 0.9rem; font-weight: 600; color: #fff; margin-bottom: 10px; line-height: 1.5; }
+  .review-ans { font-size: 0.82rem; margin-bottom: 4px; }
+  .review-ans .lbl { color: #8ba4bf; }
+  .review-ans .val-correct { color: #34d399; font-weight: 700; }
+  .review-ans .val-wrong { color: #f87171; font-weight: 700; }
+  .review-exp { font-size: 0.8rem; color: #8ba4bf; margin-top: 8px; line-height: 1.5; border-top: 1px solid #1e3048; padding-top: 8px; }
+
+  @media (max-width: 600px) { .main { padding: 18px 14px 80px; } .qcard { padding: 20px 18px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="index.html" class="back-btn">← Index</a>
+  <div class="hinfo">
+    <div class="htag">Chapter 05 — Mock Test</div>
+    <div class="htitle">Amazon RDS &amp; Aurora</div>
+    <div class="hdom">🗃️ Domain 3 — High-Performing Architectures (24%)</div>
+  </div>
+  <div class="q-counter-hdr"><div id="hdr-counter">1 / 28</div><div class="hdr-label">Question</div></div>
+  <div class="timer-box"><div id="timer">30:00</div><div class="hdr-label">Time Left</div></div>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-bar-bg"><div id="progress-fill"></div></div>
+  <span id="progress-answered">0 answered</span>
+  <span id="progress-flagged">0 flagged</span>
+</div>
+
+<div class="qmap-wrap">
+  <span class="qmap-label">Jump to:</span>
+  <div id="qmap"></div>
+</div>
+
+<div class="main" id="quiz-main">
+  <div class="qcard">
+    <div class="qcard-top">
+      <span id="q-num-badge">Question 1 of 28</span>
+      <span id="q-type-badge" class="qtype-badge scenario">Scenario</span>
+      <button id="flag-btn" onclick="toggleFlag()">🚩 Flag</button>
+    </div>
+    <p id="q-text"></p>
+    <ul id="q-opts"></ul>
+    <div id="exp-box" class="exp-box"><div class="exp-label">Explanation</div><div class="exp-text" id="exp-text"></div></div>
+  </div>
+  <div class="nav-bar">
+    <button class="btn-nav" id="btn-prev" onclick="navigate(-1)" disabled>← Prev</button>
+    <button class="btn-nav" id="btn-next" onclick="navigate(1)">Next →</button>
+    <button class="btn-submit" onclick="confirmSubmit()">Submit Test</button>
+  </div>
+</div>
+
+<div id="results-screen">
+  <div class="res-card">
+    <div id="res-verdict" class="res-verdict pass">PASS</div>
+    <div class="res-score-line"><span id="res-score">0</span> / <span id="res-total">28</span></div>
+    <div class="res-pct" id="res-pct">0%</div>
+    <div class="res-stats">
+      <div class="res-stat"><div class="res-stat-num" id="r-correct" style="color:#10b981">0</div><div class="res-stat-label">Correct</div></div>
+      <div class="res-stat"><div class="res-stat-num" id="r-wrong" style="color:#ef4444">0</div><div class="res-stat-label">Wrong</div></div>
+      <div class="res-stat"><div class="res-stat-num" id="r-skipped" style="color:#f59e0b">0</div><div class="res-stat-label">Skipped</div></div>
+      <div class="res-stat"><div class="res-stat-num" id="r-time" style="color:#60a5fa">—</div><div class="res-stat-label">Time Used</div></div>
+    </div>
+    <div class="res-actions">
+      <button class="btn-retake" onclick="retake()">Retake Test</button>
+      <button class="btn-filter active" id="f-all" onclick="filterReview('all')">All</button>
+      <button class="btn-filter" id="f-wrong" onclick="filterReview('wrong')">Wrong Only</button>
+      <button class="btn-filter" id="f-correct" onclick="filterReview('correct')">Correct Only</button>
+    </div>
+    <div class="review-list" id="review-list"></div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    type: "scenario",
+    q: "A financial application runs on RDS MySQL. The database must remain available if a single Availability Zone fails, with automatic failover and no data loss. Which RDS feature should the solutions architect enable?",
+    opts: [
+      "Create a Read Replica in a different Availability Zone",
+      "Enable Multi-AZ deployment for the RDS instance",
+      "Enable automated backups with a 1-day retention period",
+      "Deploy the RDS instance in multiple subnets using a DB subnet group"
+    ],
+    ans: 1,
+    exp: "<strong>Multi-AZ deployment</strong> maintains a synchronous standby replica in a different AZ. If the primary fails, RDS automatically fails over to the standby in 1–2 minutes with no data loss. <strong>Read Replicas use asynchronous replication</strong> — they can lag and are used for read scaling, not HA. Automated backups and DB subnet groups alone do not provide automatic failover."
+  },
+  {
+    type: "concept",
+    q: "What type of replication does RDS Multi-AZ use, and what is the primary purpose of the standby instance?",
+    opts: [
+      "Asynchronous replication; the standby can serve read traffic to reduce load on the primary",
+      "Synchronous replication; the standby is used exclusively for automatic failover, not read traffic",
+      "Synchronous replication; the standby can be used for read queries during normal operations",
+      "Asynchronous replication; the standby serves as a warm standby for disaster recovery"
+    ],
+    ans: 1,
+    exp: "<strong>Multi-AZ uses synchronous replication</strong> — every write to the primary is simultaneously committed to the standby before acknowledging success, guaranteeing zero data loss on failover. The standby <strong>cannot serve read traffic</strong> — it exists solely for automatic failover. To scale reads, use Read Replicas (which use asynchronous replication)."
+  },
+  {
+    type: "scenario",
+    q: "An e-commerce platform has high read traffic on its RDS PostgreSQL database. The write load is low and the team can tolerate slight replication lag. How should they scale reads?",
+    opts: [
+      "Enable Multi-AZ — the standby automatically serves read traffic during peak load",
+      "Create up to 5 Read Replicas and direct read traffic to the replica endpoints",
+      "Increase the RDS instance size to handle both reads and writes on a single instance",
+      "Enable RDS Performance Insights to automatically reduce query load on the primary"
+    ],
+    ans: 1,
+    exp: "<strong>Read Replicas</strong> use asynchronous replication and are designed to offload read traffic from the primary. You can create up to <strong>5 Read Replicas</strong> per RDS source DB instance. Applications must be updated to send reads to replica endpoints. Multi-AZ standby does NOT serve reads — it is failover-only. Scaling the instance handles more load but does not distribute it."
+  },
+  {
+    type: "concept",
+    q: "A Read Replica for an RDS MySQL instance is promoted to a standalone database. What happens to replication after promotion?",
+    opts: [
+      "The original source DB and the promoted replica remain in sync via asynchronous replication",
+      "Replication stops immediately — the promoted replica becomes a fully independent DB instance",
+      "Promotion is not supported for MySQL; only PostgreSQL Read Replicas can be promoted",
+      "The replica retains the same endpoint as the source DB to avoid application reconfiguration"
+    ],
+    ans: 1,
+    exp: "When you <strong>promote a Read Replica</strong>, replication stops immediately and it becomes a fully independent standalone RDS DB instance with its own unique endpoint. It is no longer connected to the source. This is commonly used for DB migrations, spinning up test environments, or promoting a replica to a new primary after a regional failure."
+  },
+  {
+    type: "scenario",
+    q: "A company needs to replicate their RDS MySQL database to another AWS region for disaster recovery with low RPO. Which approach best meets this requirement?",
+    opts: [
+      "Enable Multi-AZ with automated backups and restore from snapshots to the second region",
+      "Create a cross-region Read Replica and promote it if the primary region fails",
+      "Copy RDS snapshots manually to the second region every hour",
+      "Use AWS DMS to continuously replicate data to an RDS instance in the second region"
+    ],
+    ans: 1,
+    exp: "<strong>Cross-region Read Replicas</strong> provide a near-real-time copy in another region via asynchronous replication. In a disaster, the replica can be <strong>promoted to primary</strong> within minutes, achieving low RPO (minimal data loss). Snapshot-based recovery has higher RPO. Multi-AZ is intra-region only. DMS works but adds complexity and cost."
+  },
+  {
+    type: "concept",
+    q: "An existing RDS instance was created without encryption. A security audit now requires encryption at rest. What is the correct migration path?",
+    opts: [
+      "Enable encryption directly on the existing RDS instance via the AWS console with zero downtime",
+      "Take an unencrypted snapshot, copy it with encryption enabled (specify KMS key), then restore a new DB from the encrypted snapshot",
+      "Enable Transparent Data Encryption (TDE) through the RDS parameter group on the existing instance",
+      "Create an encrypted Read Replica from the unencrypted instance — the replica encrypts data at rest"
+    ],
+    ans: 1,
+    exp: "RDS encryption <strong>cannot be enabled on an existing unencrypted instance</strong> — it must be set at creation time. The standard path is: (1) take a snapshot, (2) copy the snapshot with encryption enabled and a KMS key, (3) restore a new DB from the encrypted snapshot, (4) update application endpoints. You <strong>cannot create an encrypted Read Replica from an unencrypted source</strong> directly."
+  },
+  {
+    type: "concept",
+    q: "Which RDS feature allows applications to authenticate to the database using IAM credentials instead of a username/password, and which engines support it?",
+    opts: [
+      "IAM DB Authentication — supported for MySQL and PostgreSQL only (including Aurora variants)",
+      "IAM DB Authentication — supported for all RDS engines including Oracle and SQL Server",
+      "AWS Secrets Manager IAM integration — works with all RDS engines via automatic rotation",
+      "Cognito Identity Pools — issues temporary STS credentials for RDS database connections"
+    ],
+    ans: 0,
+    exp: "<strong>IAM Database Authentication</strong> generates a short-lived auth token (valid 15 minutes) using the AWS SDK. It is supported only for <strong>RDS MySQL, RDS PostgreSQL, Aurora MySQL, and Aurora PostgreSQL</strong>. Oracle, SQL Server, and MariaDB are NOT supported. SSL is required. This avoids embedding passwords in application code or config files."
+  },
+  {
+    type: "scenario",
+    q: "An RDS MySQL instance is running low on storage and has unpredictable growth. Which feature automatically increases storage capacity without manual intervention?",
+    opts: [
+      "RDS Multi-AZ failover, which switches to a larger standby instance when storage is exhausted",
+      "RDS Storage Auto Scaling, which automatically expands allocated storage when free space is low",
+      "Read Replica promotion to a larger instance with more storage",
+      "Amazon S3 offload integration, which moves old data out of RDS to free storage space"
+    ],
+    ans: 1,
+    exp: "<strong>RDS Storage Auto Scaling</strong> automatically scales up storage when free space drops below 10% of allocated storage AND stays low for 5+ minutes AND at least 6 hours have passed since the last scaling. You set a maximum storage threshold to control costs. There is no downtime. It works for all RDS engines and supports gp2, gp3, and io1 storage types."
+  },
+  {
+    type: "concept",
+    q: "What is the maximum automated backup retention period for Amazon RDS, and what capability does it enable beyond daily snapshots?",
+    opts: [
+      "Maximum 7 days; enables daily full snapshot restores only",
+      "Maximum 35 days; enables point-in-time recovery to any second within the retention window",
+      "Maximum 35 days; enables point-in-time recovery only to 5-minute intervals",
+      "Maximum 90 days; enables point-in-time recovery to any hour within the retention window"
+    ],
+    ans: 1,
+    exp: "RDS automated backups support <strong>1 to 35 days</strong> retention. They combine a daily full backup with <strong>transaction logs captured every 5 minutes</strong>, enabling <strong>Point-in-Time Recovery (PITR) to any second</strong> within the retention window. Restore always creates a new DB instance — it cannot overwrite the existing one."
+  },
+  {
+    type: "bestpractice",
+    q: "A company deletes an RDS instance and later needs to recover the database. They had automated backups with 7-day retention. What data can they recover?",
+    opts: [
+      "Any point within the last 7 days — automated backups are retained for 7 days after deletion",
+      "Nothing — automated backups are deleted when the RDS instance is deleted",
+      "Only the most recent automated snapshot, retained for 7 days post-deletion",
+      "Any point within the last 7 days, but only if they chose to retain automated backups at deletion time"
+    ],
+    ans: 1,
+    exp: "By default, <strong>automated backups are deleted when the RDS instance is deleted</strong>. There is an option to retain them at deletion time, but if that was not selected, all automated backups are gone. <strong>Manual DB snapshots persist indefinitely</strong> until explicitly deleted. Best practice: always take a final manual snapshot before decommissioning a production database."
+  },
+  {
+    type: "scenario",
+    q: "A serverless application uses Lambda functions that open and close RDS PostgreSQL connections on every invocation, causing connection exhaustion on the DB. What is the recommended solution?",
+    opts: [
+      "Increase the RDS instance to a memory-optimized class to support more simultaneous connections",
+      "Use Amazon RDS Proxy to pool and reuse connections, reducing the overhead for Lambda functions",
+      "Enable Multi-AZ to distribute incoming Lambda connections between primary and standby",
+      "Set Lambda reserved concurrency low enough that the DB connection limit is never reached"
+    ],
+    ans: 1,
+    exp: "<strong>RDS Proxy</strong> is a fully managed connection pooler sitting between Lambda and RDS. It multiplexes many application connections onto far fewer DB connections, eliminating the open/close overhead per Lambda invocation. RDS Proxy also integrates natively with <strong>IAM authentication and Secrets Manager</strong>. It is VPC-only — never publicly accessible. This is the canonical AWS solution for Lambda + RDS connection scaling."
+  },
+  {
+    type: "concept",
+    q: "A DBA wants OS-level metrics (per-process CPU, memory, swap, disk I/O) for their RDS instance with up to 1-second granularity. Which feature provides this?",
+    opts: [
+      "Amazon CloudWatch Detailed Monitoring for RDS — 1-second metric granularity",
+      "RDS Enhanced Monitoring — an OS agent collects metrics directly from the DB host",
+      "RDS Performance Insights — tracks DB wait events and active sessions per second",
+      "Amazon CloudWatch Container Insights — collects process-level metrics for Multi-AZ instances"
+    ],
+    ans: 1,
+    exp: "<strong>RDS Enhanced Monitoring</strong> installs an agent on the DB host that collects actual OS-level metrics (CPU per process, memory, swap, file system, disk I/O, network) with granularity from <strong>1 second to 60 seconds</strong>. Standard CloudWatch metrics for RDS come from the <strong>hypervisor</strong>, which provides less detail. <strong>Performance Insights</strong> is different — it tracks database load, query wait events, and SQL performance."
+  },
+  {
+    type: "concept",
+    q: "What is the key architectural difference between Amazon Aurora and standard RDS MySQL regarding storage durability?",
+    opts: [
+      "Aurora uses locally attached NVMe SSDs; standard RDS uses EBS gp2 volumes",
+      "Aurora maintains 6 copies of data across 3 AZs and auto-grows to 128TB; standard RDS uses a single EBS volume per instance",
+      "Aurora uses a single-AZ storage model; standard RDS replicates storage across 3 AZs by default",
+      "Aurora requires manual storage allocation up to 64TB; standard RDS auto-scales to 128TB"
+    ],
+    ans: 1,
+    exp: "Aurora uses a <strong>distributed shared storage architecture</strong> that automatically maintains <strong>6 copies across 3 AZs</strong> (2 per AZ) and grows in 10GB increments up to <strong>128TB</strong>. This provides high durability at the storage layer — tolerates loss of 2 AZ copies for writes and 3 for reads. Standard RDS uses an EBS volume attached to one instance; Multi-AZ provides a second copy via synchronous replication to a separate standby."
+  },
+  {
+    type: "concept",
+    q: "How many Read Replicas can Amazon Aurora support, and how does Aurora's failover speed compare to standard RDS Multi-AZ?",
+    opts: [
+      "Up to 5 Read Replicas; failover in 1–2 minutes — same as standard RDS Multi-AZ",
+      "Up to 15 Read Replicas; failover in under 30 seconds because a replica is promoted using shared storage",
+      "Up to 15 Read Replicas; failover in up to 5 minutes due to storage re-provisioning overhead",
+      "Up to 5 Read Replicas; failover is instantaneous because no data needs to be replicated"
+    ],
+    ans: 1,
+    exp: "Aurora supports up to <strong>15 Read Replicas</strong> vs 5 for standard RDS. Aurora failover is <strong>under 30 seconds</strong> — because all Aurora replicas share the same distributed storage, failover only requires promoting a replica to writer with no data synchronization needed. Standard RDS Multi-AZ failover takes <strong>1–2 minutes</strong> due to DNS propagation and storage-level handoff."
+  },
+  {
+    type: "scenario",
+    q: "An Aurora cluster has a Writer Endpoint and a Reader Endpoint. The cluster has 3 Read Replicas. How does the Reader Endpoint behave?",
+    opts: [
+      "Routes all connections to the oldest Read Replica; other replicas require individual endpoints",
+      "Load-balances connections automatically across all available Read Replicas in the cluster",
+      "Routes to the most recently promoted Read Replica to ensure the freshest data",
+      "Acts as a standby writer that only activates when the Writer Endpoint fails"
+    ],
+    ans: 1,
+    exp: "The Aurora <strong>Reader Endpoint</strong> automatically load-balances read connections across all available Read Replicas. When replicas are added or removed, the Reader Endpoint adapts automatically. The <strong>Writer Endpoint</strong> always routes to the current primary. After a failover, the Writer Endpoint automatically updates to point to the newly promoted primary. <strong>Custom Endpoints</strong> allow routing to specific subsets of replicas."
+  },
+  {
+    type: "scenario",
+    q: "A startup has a new application with highly unpredictable database traffic — idle for hours then heavily used for short bursts. They want to minimize costs. Which Aurora feature is most appropriate?",
+    opts: [
+      "Aurora Multi-Master with connection load balancing across multiple writer nodes",
+      "Aurora Serverless v2, which auto-scales compute capacity in fine-grained increments based on demand",
+      "Aurora with Auto Scaling for Read Replicas, triggered by CloudWatch CPU alarms",
+      "Aurora Global Database with a secondary region that absorbs burst traffic via read replicas"
+    ],
+    ans: 1,
+    exp: "<strong>Aurora Serverless v2</strong> automatically scales Aurora Capacity Units (ACUs) in fine-grained increments based on actual load — scaling up during bursts and nearly to zero during idle periods. You pay only for capacity consumed. It is ideal for <strong>infrequent, intermittent, or unpredictable workloads</strong>. v2 also supports Multi-AZ, Read Replicas, and Aurora Global Database, unlike the original Serverless v1."
+  },
+  {
+    type: "scenario",
+    q: "A globally distributed application needs database reads in multiple AWS regions with sub-second replication lag. The primary region is the only writer. RPO must be under 1 minute for DR. Which solution meets these requirements?",
+    opts: [
+      "Standard RDS Multi-AZ in each region with Route 53 latency-based routing for reads",
+      "Aurora Global Database with one primary (read/write) region and up to 5 read-only secondary regions",
+      "Aurora Multi-Master spanning multiple regions for both read and write availability",
+      "Cross-region Read Replicas on standard RDS with asynchronous replication and manual failover scripts"
+    ],
+    ans: 1,
+    exp: "<strong>Aurora Global Database</strong> uses Aurora's storage-level replication to maintain one primary region (read/write) and up to <strong>5 secondary read-only regions</strong> with typical replication lag <strong>under 1 second</strong>. For DR, a secondary can be promoted with <strong>RPO &lt; 1 minute and RTO &lt; 1 minute</strong>. Aurora Multi-Master provides multiple writers only within the same region. Cross-region RDS Read Replicas have higher replication lag."
+  },
+  {
+    type: "concept",
+    q: "What is Aurora Backtrack and what is a key limitation of this feature?",
+    opts: [
+      "Backtrack restores an Aurora cluster by creating a new DB from a snapshot — available for all Aurora engines",
+      "Backtrack rewinds the Aurora cluster in-place to any point in the backtrack window (up to 72 hours) — available for Aurora MySQL only",
+      "Backtrack continuously replicates to S3 for instant rollback — available for Aurora PostgreSQL only",
+      "Backtrack is Aurora's cross-region replication feature for Global Database disaster recovery"
+    ],
+    ans: 1,
+    exp: "<strong>Aurora Backtrack</strong> rewinds the DB cluster <strong>in-place</strong> to any point within the backtrack window (up to 72 hours) without creating a new cluster or restoring from a snapshot. This is much faster than traditional restore. Key limitation: only available for <strong>Aurora MySQL</strong>, not Aurora PostgreSQL. The database is briefly unavailable during the backtrack operation. Ideal for quickly recovering from accidental data deletion or corruption."
+  },
+  {
+    type: "concept",
+    q: "An Oracle RDS instance needs tablespace-level encryption using Oracle's native encryption mechanism. Which RDS feature enables this?",
+    opts: [
+      "KMS encryption enabled at instance creation — automatically applies Oracle's native TDE to all tablespaces",
+      "Transparent Data Encryption (TDE) enabled via an RDS Option Group associated with the instance",
+      "Server-side encryption through IAM DB Authentication policies applied to the Oracle engine",
+      "SSL/TLS certificates applied at the Oracle instance OS level through the RDS parameter group"
+    ],
+    ans: 1,
+    exp: "<strong>Transparent Data Encryption (TDE)</strong> is Oracle's native encryption mechanism. On RDS for Oracle, TDE is enabled by adding the TDE option to an <strong>Option Group</strong> and associating it with the RDS instance. Option Groups add database engine-specific features. This is distinct from KMS-based RDS encryption-at-rest (which encrypts the underlying storage volume). TDE is also supported for SQL Server on RDS."
+  },
+  {
+    type: "bestpractice",
+    q: "A DBA changes a static parameter in an RDS DB Parameter Group for a production instance. What must happen for this change to take effect?",
+    opts: [
+      "The parameter applies immediately with no action required — static parameters never need a restart",
+      "The RDS instance must be rebooted — static parameters only take effect after reboot",
+      "A new parameter group must be created and attached — parameter group replacement is zero-downtime",
+      "The change applies automatically during the next scheduled maintenance window without a reboot"
+    ],
+    ans: 1,
+    exp: "RDS Parameter Groups have two types: <strong>dynamic parameters</strong> apply immediately without a reboot, and <strong>static parameters</strong> require an instance <strong>reboot</strong> to take effect. After modifying a static parameter, RDS shows a <em>pending-reboot</em> status on the instance. Plan production reboots during a maintenance window. Check parameter types before making changes in production environments."
+  },
+  {
+    type: "scenario",
+    q: "A company must ensure their production RDS instance cannot be accidentally deleted. What is the simplest mechanism to prevent this?",
+    opts: [
+      "Enable automated backups with 35-day retention — AWS prevents deletion until all backups expire",
+      "Enable RDS Deletion Protection on the instance — delete attempts fail until it is explicitly disabled",
+      "Enable Multi-AZ — AWS prevents deletion of Multi-AZ instances to protect the standby replica",
+      "Apply a deny SCP in AWS Organizations to block rds:DeleteDBInstance in the production account"
+    ],
+    ans: 1,
+    exp: "<strong>RDS Deletion Protection</strong> is a flag on the DB instance that causes any delete attempt (via console, CLI, or API) to fail with an error. You must first explicitly disable deletion protection before deleting the instance. It is enabled by default when creating DB instances through the AWS console. This is the simplest, most direct way to guard against accidental deletion."
+  },
+  {
+    type: "concept",
+    q: "Which RDS storage type is best for a latency-sensitive OLTP database requiring consistently high, provisioned IOPS up to 256,000?",
+    opts: [
+      "gp2 (General Purpose SSD) — bursts to 3,000 IOPS using credit balance",
+      "gp3 (General Purpose SSD) — baseline 3,000 IOPS configurable up to 16,000 IOPS independently",
+      "io1/io2 (Provisioned IOPS SSD) — consistent provisioned IOPS up to 256,000 for io2 Block Express",
+      "Magnetic (Standard) — lowest latency for sequential access OLTP patterns"
+    ],
+    ans: 2,
+    exp: "<strong>io1/io2 (Provisioned IOPS SSD)</strong> delivers consistent, low-latency IOPS with up to <strong>256,000 IOPS</strong> on io2 Block Express. Use it for I/O-intensive OLTP where consistent performance is critical. <strong>gp2</strong> uses burst credits and can be throttled once depleted. <strong>gp3</strong> offers up to 16,000 IOPS at lower cost than io1 but is not suitable for extreme IOPS demands. Magnetic is legacy and has the highest latency."
+  },
+  {
+    type: "scenario",
+    q: "An application stores RDS database credentials in a config file. The security team requires credentials to rotate automatically every 30 days with no application downtime. What is the recommended approach?",
+    opts: [
+      "Use RDS IAM Database Authentication and rotate the IAM role every 30 days via a Lambda scheduled event",
+      "Store credentials in AWS Secrets Manager with automatic rotation enabled — the app retrieves credentials at runtime via the Secrets Manager API",
+      "Use AWS Systems Manager Parameter Store with SecureString and a Lambda function to update credentials every 30 days",
+      "Enable RDS Enhanced Monitoring to detect credential leaks and trigger a manual rotation workflow"
+    ],
+    ans: 1,
+    exp: "<strong>AWS Secrets Manager</strong> provides native built-in <strong>automatic rotation</strong> for RDS credentials. When enabled, a Lambda function updates the DB password in RDS and in the secret atomically. Applications retrieve the latest credentials at runtime by calling the Secrets Manager API — eliminating hardcoded passwords. This is the AWS-recommended pattern for RDS credential lifecycle management."
+  },
+  {
+    type: "concept",
+    q: "During a maintenance window, AWS applies a patch to an RDS Multi-AZ instance. What is the patching sequence and impact on availability?",
+    opts: [
+      "The primary is patched first with a full outage window; the standby is then updated with no additional downtime",
+      "The standby is patched first, then a failover occurs (brief 1–2 min downtime), then the former primary is patched as the new standby",
+      "Both primary and standby are patched simultaneously to minimize the total maintenance window duration",
+      "Patching occurs with zero downtime because Multi-AZ replication prevents any service interruption"
+    ],
+    ans: 1,
+    exp: "For Multi-AZ during maintenance, AWS patches the <strong>standby first</strong>, then performs a <strong>failover</strong> (1–2 minutes of downtime) making the patched standby the new primary, then patches the former primary as the new standby. Total application downtime is limited to the failover window only. For <strong>Single-AZ instances</strong>, patching causes a longer maintenance window of downtime. This is why Multi-AZ is recommended for production."
+  },
+  {
+    type: "scenario",
+    q: "A team needs to identify the top SQL queries consuming the most database resources on their Aurora PostgreSQL cluster. Which AWS tool should they use?",
+    opts: [
+      "RDS Enhanced Monitoring — identifies heavy queries via per-process CPU metrics on the DB host",
+      "RDS Performance Insights — shows DB load, active sessions, and top SQL statements by wait events",
+      "Amazon CloudWatch Logs — captures all SQL statements executed against Aurora for analysis",
+      "AWS X-Ray — traces application requests end-to-end and flags slow database queries"
+    ],
+    ans: 1,
+    exp: "<strong>RDS Performance Insights</strong> visualizes database load using the <strong>DB Load metric</strong> (average active sessions) broken down by wait events, SQL statements, users, and hosts. It identifies the top queries consuming the most resources. Free tier includes 7 days of history; paid tier extends to 2 years. <strong>Enhanced Monitoring</strong> shows OS-level metrics — not individual queries. CloudWatch and X-Ray don't surface per-SQL granularity."
+  },
+  {
+    type: "concept",
+    q: "An Aurora cluster has instances of different sizes. Some large instances are reserved for analytics workloads while small instances handle OLTP reads. How should traffic be routed to the correct instance group?",
+    opts: [
+      "Use multiple Reader Endpoints — one per instance size — that Aurora automatically creates based on instance class",
+      "Create Aurora Custom Endpoints pointing to specific subsets of instances for different workloads",
+      "Use Route 53 weighted routing records to direct traffic to different Aurora instance endpoints",
+      "Enable Aurora Multi-Master to allow write operations on analytics instances and reads on OLTP instances"
+    ],
+    ans: 1,
+    exp: "<strong>Aurora Custom Endpoints</strong> allow you to define a subset of DB instances behind a single endpoint. You create one custom endpoint pointing to large instances (for analytics) and use the standard Reader Endpoint for OLTP reads (hitting smaller instances). This prevents analytics queries from consuming resources on OLTP instances. Custom endpoints are managed at the cluster level and Aurora handles connection routing."
+  },
+  {
+    type: "bestpractice",
+    q: "A company wants to replicate RDS automated backups to a second AWS region for DR purposes, enabling point-in-time recovery in that region. What is the correct approach?",
+    opts: [
+      "Automated backups are automatically replicated to all AWS regions when Multi-AZ is enabled",
+      "Enable cross-region automated backup replication in RDS settings to continuously copy backups to a target region",
+      "Create Read Replicas in the second region — replicas automatically include continuous backup replication",
+      "Use AWS Backup with a cross-region copy rule to copy RDS snapshots on a nightly schedule"
+    ],
+    ans: 1,
+    exp: "RDS supports <strong>cross-region automated backup replication</strong> — when enabled per DB instance, automated backups are continuously replicated to the target region, enabling full <strong>PITR in the secondary region</strong>. This is the most complete DR solution. <strong>AWS Backup</strong> can copy snapshots cross-region on a schedule but does not replicate continuous transaction logs needed for PITR. Cross-region Read Replicas don't replicate automated backup data."
+  },
+  {
+    type: "scenario",
+    q: "A company needs the highest database availability for their Aurora MySQL cluster. Their SLA requires surviving an entire Availability Zone outage with minimal downtime. Which deployment meets this requirement?",
+    opts: [
+      "Aurora Single-AZ with the largest available instance class for maximum performance",
+      "Aurora with at least one Read Replica in a different AZ — Aurora's shared storage survives AZ failure; failover completes in under 30 seconds",
+      "Aurora Multi-Master with 3 writer nodes across 3 AZs for simultaneous write availability",
+      "Aurora Serverless v2 with auto-scaling disabled to guarantee consistent compute availability"
+    ],
+    ans: 1,
+    exp: "Aurora's <strong>distributed storage already maintains 6 copies across 3 AZs</strong>. Deploying at least one Read Replica in a different AZ from the writer means an AZ failure triggers automatic promotion of that replica to writer in <strong>under 30 seconds</strong>. This achieves near-continuous availability. Aurora is designed for <strong>99.99% availability</strong> with this multi-AZ deployment pattern. Multi-Master adds multi-writer capability but is for write scaling, not strictly required for AZ fault tolerance."
+  },
+  {
+    type: "concept",
+    q: "What is the difference between restoring from an RDS automated backup versus restoring from a manual DB snapshot?",
+    opts: [
+      "Automated backup restore overwrites the existing DB in-place; manual snapshot restore creates a new DB instance",
+      "Both create a new DB instance; automated backups enable PITR to any second while manual snapshots restore to the exact snapshot time only",
+      "Manual snapshots support PITR; automated backups only restore to the most recent daily backup",
+      "Automated backup restore is region-locked; manual snapshots can be shared and restored cross-region"
+    ],
+    ans: 1,
+    exp: "Both restore methods <strong>always create a new DB instance</strong> — neither can overwrite an existing instance. The key difference: <strong>automated backup restore</strong> supports <strong>Point-in-Time Recovery (PITR) to any second</strong> within the retention window (daily backup + transaction logs every 5 min). <strong>Manual snapshot restore</strong> restores to the exact moment the snapshot was taken — no PITR capability. Manual snapshots also persist after instance deletion and can be copied cross-region."
+  }
+];
+
+// ── State ──────────────────────────────────────────────────────────────────
+let current = 0;
+let answers = new Array(questions.length).fill(null);
+let flagged = new Array(questions.length).fill(false);
+let submitted = false;
+let timerInterval = null;
+let secondsLeft = 30 * 60;
+let startTime = Date.now();
+
+// ── Timer ──────────────────────────────────────────────────────────────────
+function startTimer() {
+  timerInterval = setInterval(() => {
+    secondsLeft--;
+    const m = Math.floor(secondsLeft / 60).toString().padStart(2,'0');
+    const s = (secondsLeft % 60).toString().padStart(2,'0');
+    document.getElementById('timer').textContent = m + ':' + s;
+    const box = document.querySelector('.timer-box');
+    box.classList.toggle('warn', secondsLeft <= 600 && secondsLeft > 180);
+    box.classList.toggle('danger', secondsLeft <= 180);
+    if (secondsLeft <= 0) { clearInterval(timerInterval); showResults(); }
+  }, 1000);
+}
+
+// ── Build question map ─────────────────────────────────────────────────────
+function buildQmap() {
+  const qmap = document.getElementById('qmap');
+  qmap.innerHTML = '';
+  questions.forEach((_, i) => {
+    const b = document.createElement('button');
+    b.className = 'qmap-btn' +
+      (answers[i] !== null ? ' answered' : '') +
+      (flagged[i] ? ' flagged' : '') +
+      (i === current ? ' current' : '');
+    b.textContent = i + 1;
+    b.onclick = () => goTo(i);
+    qmap.appendChild(b);
+  });
+}
+
+// ── Render question ────────────────────────────────────────────────────────
+function renderQuestion() {
+  const q = questions[current];
+  document.getElementById('hdr-counter').textContent = (current + 1) + ' / ' + questions.length;
+  document.getElementById('q-num-badge').textContent = 'Question ' + (current + 1) + ' of ' + questions.length;
+  const tb = document.getElementById('q-type-badge');
+  tb.textContent = q.type === 'scenario' ? 'Scenario' : q.type === 'bestpractice' ? 'Best Practice' : 'Concept';
+  tb.className = 'qtype-badge ' + q.type;
+  document.getElementById('q-text').textContent = q.q;
+  const ul = document.getElementById('q-opts');
+  ul.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const li = document.createElement('li');
+    li.className = 'opt';
+    if (submitted) {
+      if (i === q.ans) li.classList.add('correct');
+      else if (i === answers[current] && answers[current] !== q.ans) li.classList.add('wrong');
+      else li.classList.add('disabled');
+    } else if (answers[current] === i) {
+      li.classList.add('selected');
+    }
+    li.innerHTML = '<div class="opt-letter">' + String.fromCharCode(65 + i) + '</div><div class="opt-text">' + opt + '</div>';
+    if (!submitted) li.onclick = () => selectAnswer(i);
+    ul.appendChild(li);
+  });
+  const fb = document.getElementById('flag-btn');
+  fb.className = flagged[current] ? 'flagged' : '';
+  fb.textContent = flagged[current] ? '🚩 Flagged' : '🚩 Flag';
+  const expBox = document.getElementById('exp-box');
+  if (submitted) {
+    document.getElementById('exp-text').innerHTML = q.exp;
+    expBox.classList.add('show');
+  } else {
+    expBox.classList.remove('show');
+  }
+  document.getElementById('btn-prev').disabled = current === 0;
+  document.getElementById('btn-next').disabled = current === questions.length - 1;
+  buildQmap();
+  updateProgress();
+}
+
+function selectAnswer(i) {
+  if (submitted) return;
+  answers[current] = i;
+  renderQuestion();
+}
+
+function toggleFlag() {
+  flagged[current] = !flagged[current];
+  renderQuestion();
+}
+
+function navigate(dir) { goTo(current + dir); }
+function goTo(i) { current = i; renderQuestion(); }
+
+function updateProgress() {
+  const answered = answers.filter(a => a !== null).length;
+  const flags = flagged.filter(Boolean).length;
+  document.getElementById('progress-answered').textContent = answered + ' answered';
+  document.getElementById('progress-flagged').textContent = flags + ' flagged';
+  document.getElementById('progress-fill').style.width = (answered / questions.length * 100) + '%';
+}
+
+function confirmSubmit() {
+  const unanswered = answers.filter(a => a === null).length;
+  if (unanswered > 0) {
+    if (!confirm('You have ' + unanswered + ' unanswered question(s). Submit anyway?')) return;
+  }
+  showResults();
+}
+
+function showResults() {
+  clearInterval(timerInterval);
+  submitted = true;
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  const em = Math.floor(elapsed / 60).toString().padStart(2,'0');
+  const es = (elapsed % 60).toString().padStart(2,'0');
+  document.getElementById('quiz-main').style.display = 'none';
+  document.getElementById('results-screen').style.display = 'block';
+  let correct = 0;
+  questions.forEach((q, i) => { if (answers[i] === q.ans) correct++; });
+  const wrong = answers.filter((a, i) => a !== null && a !== questions[i].ans).length;
+  const skipped = answers.filter(a => a === null).length;
+  const pct = Math.round(correct / questions.length * 100);
+  const pass = pct >= 72;
+  document.getElementById('res-total').textContent = questions.length;
+  document.getElementById('res-score').textContent = correct;
+  document.getElementById('res-pct').textContent = pct + '% — ' + (pass ? 'PASS threshold is 72%' : 'Pass requires 72%');
+  document.getElementById('res-verdict').textContent = pass ? '🎉 PASS' : '📚 KEEP STUDYING';
+  document.getElementById('res-verdict').className = 'res-verdict ' + (pass ? 'pass' : 'fail');
+  document.getElementById('r-correct').textContent = correct;
+  document.getElementById('r-wrong').textContent = wrong;
+  document.getElementById('r-skipped').textContent = skipped;
+  document.getElementById('r-time').textContent = em + ':' + es;
+  filterReview('all');
+}
+
+function filterReview(type) {
+  ['all','wrong','correct'].forEach(t => document.getElementById('f-'+t).classList.toggle('active', t===type));
+  const list = document.getElementById('review-list');
+  list.innerHTML = '';
+  questions.forEach((q, i) => {
+    const isCorrect = answers[i] === q.ans;
+    const isWrong = answers[i] !== null && !isCorrect;
+    if (type === 'wrong' && !isWrong) return;
+    if (type === 'correct' && !isCorrect) return;
+    const div = document.createElement('div');
+    div.className = 'review-item ' + (isCorrect ? 'correct' : 'wrong');
+    const userAns = answers[i] !== null
+      ? String.fromCharCode(65 + answers[i]) + '. ' + q.opts[answers[i]]
+      : 'Not answered';
+    div.innerHTML =
+      '<div class="review-q">Q' + (i+1) + '. ' + q.q + '</div>' +
+      '<div class="review-ans"><span class="lbl">Your answer: </span><span class="' + (isCorrect ? 'val-correct' : 'val-wrong') + '">' + userAns + '</span></div>' +
+      '<div class="review-ans"><span class="lbl">Correct answer: </span><span class="val-correct">' + String.fromCharCode(65 + q.ans) + '. ' + q.opts[q.ans] + '</span></div>' +
+      '<div class="review-exp">' + q.exp + '</div>';
+    list.appendChild(div);
+  });
+  if (!list.innerHTML) list.innerHTML = '<p style="color:#8ba4bf;text-align:center;padding:20px">No questions in this category.</p>';
+}
+
+function retake() {
+  submitted = false;
+  answers = new Array(questions.length).fill(null);
+  flagged = new Array(questions.length).fill(false);
+  current = 0;
+  secondsLeft = 30 * 60;
+  startTime = Date.now();
+  document.getElementById('timer').textContent = '30:00';
+  document.querySelector('.timer-box').className = 'timer-box';
+  document.getElementById('quiz-main').style.display = 'block';
+  document.getElementById('results-screen').style.display = 'none';
+  startTimer();
+  renderQuestion();
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+document.getElementById('res-total').textContent = questions.length;
+renderQuestion();
+startTimer();
+</script>
+</body>
+</html>

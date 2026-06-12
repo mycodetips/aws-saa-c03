@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 13 — ElastiCache &amp; Caching | AWS SAA-C03 Mock Test</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1b2a;color:#c9d8e8;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+.hdr{background:#0f1923;border-bottom:3px solid #10b981;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:50}
+.hdr-left h1{font-size:1.15rem;font-weight:800;color:#fff}
+.hdr-left p{font-size:0.75rem;color:#8ba4bf;margin-top:2px}
+.hdr-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.timer{background:#0d1b2a;border:1.5px solid #10b981;color:#34d399;padding:6px 16px;border-radius:20px;font-size:0.85rem;font-weight:700;font-family:monospace;min-width:80px;text-align:center}
+.timer.warn{border-color:#f59e0b;color:#fbbf24}
+.timer.danger{border-color:#ef4444;color:#f87171}
+.prog-wrap{flex:1;min-width:160px;max-width:260px}
+.prog-bar{height:6px;background:#1e3044;border-radius:3px;overflow:hidden;margin-top:4px}
+.prog-fill{height:100%;background:#10b981;border-radius:3px;transition:width .3s}
+.prog-txt{font-size:0.7rem;color:#8ba4bf;display:flex;justify-content:space-between}
+.back-btn{background:transparent;border:1px solid #2a3850;color:#8ba4bf;padding:6px 14px;border-radius:8px;font-size:0.78rem;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block;transition:all .2s}
+.back-btn:hover{color:#fff;border-color:#fff}
+.main{display:grid;grid-template-columns:1fr 260px;gap:20px;max-width:1200px;margin:0 auto;padding:24px 20px 60px}
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+.q-panel{display:flex;flex-direction:column;gap:0}
+.q-card{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:28px;display:none}
+.q-card.active{display:block}
+.q-meta{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.q-num{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf}
+.domain-tag{padding:2px 10px;border-radius:12px;font-size:0.7rem;font-weight:700;background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.3)}
+.flag-btn{margin-left:auto;background:transparent;border:1px solid #2a3850;color:#8ba4bf;padding:4px 12px;border-radius:8px;font-size:0.72rem;cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .2s}
+.flag-btn:hover,.flag-btn.flagged{border-color:#f59e0b;color:#fbbf24;background:rgba(245,158,11,0.08)}
+.q-text{font-size:0.97rem;line-height:1.65;color:#dce8f4;margin-bottom:20px;font-weight:500}
+.options{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-radius:10px;border:1.5px solid #1e3044;cursor:pointer;transition:all .18s;background:#0d1b2a}
+.opt:hover{border-color:#10b981;background:rgba(16,185,129,0.04)}
+.opt.selected{border-color:#10b981;background:rgba(16,185,129,0.1)}
+.opt.correct{border-color:#10b981;background:rgba(16,185,129,0.15)!important}
+.opt.wrong{border-color:#ef4444;background:rgba(239,68,68,0.1)!important}
+.opt.reveal{border-color:#10b981;background:rgba(16,185,129,0.08)!important}
+.opt-letter{width:26px;height:26px;border-radius:50%;border:1.5px solid #2a3850;display:flex;align-items:center;justify-content:center;font-size:0.72rem;font-weight:700;color:#8ba4bf;flex-shrink:0;margin-top:1px;transition:all .18s}
+.opt.selected .opt-letter{border-color:#10b981;color:#34d399;background:rgba(16,185,129,0.15)}
+.opt.correct .opt-letter{border-color:#10b981;color:#10b981;background:rgba(16,185,129,0.2)}
+.opt.wrong .opt-letter{border-color:#ef4444;color:#ef4444;background:rgba(239,68,68,0.15)}
+.opt.reveal .opt-letter{border-color:#10b981;color:#10b981}
+.opt-text{font-size:0.88rem;color:#9ab4cc;line-height:1.55}
+.opt.correct .opt-text,.opt.reveal .opt-text{color:#c9d8e8}
+.opt.wrong .opt-text{color:#c9d8e8}
+.explanation{margin-top:16px;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);border-radius:10px;padding:14px 16px;font-size:0.83rem;color:#9ab4cc;line-height:1.65;display:none}
+.explanation.show{display:block}
+.explanation strong{color:#34d399}
+.nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:22px;gap:10px;flex-wrap:wrap}
+.btn{padding:9px 22px;border-radius:9px;font-size:0.85rem;font-weight:700;cursor:pointer;border:none;transition:all .2s}
+.btn-ghost{background:transparent;border:1.5px solid #2a3850;color:#8ba4bf}
+.btn-ghost:hover{border-color:#8ba4bf;color:#fff}
+.btn-primary{background:#10b981;color:#000}
+.btn-primary:hover{background:#34d399}
+.btn-submit{background:#3b82f6;color:#fff}
+.btn-submit:hover{background:#60a5fa}
+.sidebar{display:flex;flex-direction:column;gap:16px}
+.nav-box{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:18px}
+.nav-box h3{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;margin-bottom:12px}
+.nav-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.nb{width:32px;height:32px;border-radius:7px;border:1.5px solid #1e3044;background:#0d1b2a;color:#8ba4bf;font-size:0.72rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.nb:hover{border-color:#10b981;color:#34d399}
+.nb.done{background:rgba(16,185,129,0.15);border-color:#10b981;color:#34d399}
+.nb.flagged{background:rgba(245,158,11,0.12);border-color:#f59e0b;color:#fbbf24}
+.nb.current{background:#10b981;border-color:#10b981;color:#000}
+.legend{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.leg{display:flex;align-items:center;gap:7px;font-size:0.72rem;color:#8ba4bf}
+.leg-dot{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+.score-box{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:18px}
+.score-box h3{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;margin-bottom:10px}
+.score-val{font-size:2rem;font-weight:900;color:#10b981}
+.score-sub{font-size:0.78rem;color:#8ba4bf;margin-top:2px}
+.results-panel{display:none;background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:32px;max-width:700px;margin:40px auto}
+.results-panel.show{display:block}
+.res-title{font-size:1.4rem;font-weight:800;color:#fff;margin-bottom:6px}
+.res-score{font-size:3rem;font-weight:900;color:#10b981;margin:16px 0 4px}
+.res-sub{font-size:0.85rem;color:#8ba4bf}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+.res-stat{background:#0d1b2a;border:1px solid #1e3044;border-radius:10px;padding:14px 16px}
+.res-stat-val{font-size:1.5rem;font-weight:800;color:#fff}
+.res-stat-lbl{font-size:0.75rem;color:#8ba4bf;margin-top:2px}
+.btn-restart{margin-top:8px;background:#10b981;color:#000;padding:11px 28px;border-radius:10px;font-size:0.9rem;font-weight:700;cursor:pointer;border:none;transition:all .2s;width:100%}
+.btn-restart:hover{background:#34d399}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <h1>Chapter 13 — ElastiCache &amp; Caching</h1>
+    <p>Domain 3: High-Performing Architectures &nbsp;|&nbsp; AWS SAA-C03 Mock Test</p>
+  </div>
+  <div class="hdr-right">
+    <div class="prog-wrap">
+      <div class="prog-txt"><span id="prog-label">Question 1 of <span id="res-total">36</span></span><span id="prog-pct">0%</span></div>
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+    <div class="timer" id="timer">36:00</div>
+    <a href="index.html" class="back-btn">← Index</a>
+  </div>
+</div>
+
+<div class="main" id="quiz-main">
+  <div class="q-panel" id="q-panel"></div>
+  <div class="sidebar">
+    <div class="nav-box">
+      <h3>Question Navigator</h3>
+      <div class="nav-grid" id="nav-grid"></div>
+      <div class="legend">
+        <div class="leg"><div class="leg-dot" style="background:#10b981"></div>Answered</div>
+        <div class="leg"><div class="leg-dot" style="background:#f59e0b"></div>Flagged</div>
+        <div class="leg"><div class="leg-dot" style="background:#1e3044"></div>Unanswered</div>
+      </div>
+    </div>
+    <div class="score-box">
+      <h3>Live Score</h3>
+      <div class="score-val" id="live-score">0</div>
+      <div class="score-sub">correct so far</div>
+    </div>
+  </div>
+</div>
+
+<div class="results-panel" id="results-panel">
+  <div class="res-title">Test Complete!</div>
+  <div style="font-size:0.85rem;color:#8ba4bf">Chapter 13 — ElastiCache &amp; Caching</div>
+  <div class="res-score" id="res-score">0%</div>
+  <div class="res-sub" id="res-sub">0 / 0 correct</div>
+  <div class="res-grid">
+    <div class="res-stat"><div class="res-stat-val" style="color:#10b981" id="res-correct">0</div><div class="res-stat-lbl">Correct</div></div>
+    <div class="res-stat"><div class="res-stat-val" style="color:#ef4444" id="res-wrong">0</div><div class="res-stat-lbl">Wrong</div></div>
+    <div class="res-stat"><div class="res-stat-val" style="color:#8ba4bf" id="res-skipped">0</div><div class="res-stat-lbl">Unanswered</div></div>
+    <div class="res-stat"><div class="res-stat-val" style="color:#f59e0b" id="res-flagged">0</div><div class="res-stat-lbl">Flagged</div></div>
+  </div>
+  <button class="btn-restart" onclick="restartQuiz()">🔄 Restart Test</button>
+  <a href="index.html" style="display:block;margin-top:10px;text-align:center;color:#8ba4bf;font-size:0.83rem;text-decoration:none">← Back to Index</a>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "A company needs an in-memory caching layer that supports Multi-AZ automatic failover and read replicas for high availability. Which Amazon ElastiCache engine provides these features?",
+    opts: ["Memcached — it supports automatic node replacement across AZs","Redis — it supports replication groups with Multi-AZ automatic failover","Both Memcached and Redis support Multi-AZ automatic failover","Neither; ElastiCache does not support automatic failover"],
+    ans: 1,
+    exp: "<strong>Amazon ElastiCache for Redis</strong> supports replication groups with a primary node and up to 5 read replicas. When Multi-AZ is enabled and the primary fails, ElastiCache <strong>automatically promotes a read replica</strong> to primary with no manual intervention. <strong>Memcached</strong> does not support replication, persistence, or automatic failover — if a node fails, its data is lost. Memcached is designed for simple, high-throughput caching without HA requirements."
+  },
+  {
+    q: "An application fetches product data from an RDS database. A developer wants to implement caching where data is only loaded into the cache when it is first requested and not already present. What caching pattern is this?",
+    opts: ["Write-Through — write to cache and DB on every update","Lazy Loading (Cache-Aside) — load data into cache only on a cache miss","Write-Behind — write to cache first, asynchronously persist to DB","Read-Through — the cache automatically fetches from DB transparently"],
+    ans: 1,
+    exp: "<strong>Lazy Loading (Cache-Aside)</strong> is the pattern where: (1) the application checks the cache; (2) on a <strong>cache miss</strong>, the application reads from the database; (3) the application writes the result to the cache with a TTL; (4) future requests are served from cache. This pattern ensures only actually-requested data is cached. The downside: the <strong>first request always incurs 3 round trips</strong> (check cache → miss → read DB → write cache). Stale data is possible if the DB is updated without cache invalidation."
+  },
+  {
+    q: "A financial services application requires that every update to a record in the database is simultaneously written to the ElastiCache cluster, ensuring the cache is never stale. Which caching strategy achieves this?",
+    opts: ["Lazy Loading — only cache on reads","Write-Through — write to both DB and cache synchronously on every update","Write-Behind — write to cache only, async flush to DB","TTL-based invalidation — set short expiry on all cache entries"],
+    ans: 1,
+    exp: "<strong>Write-Through</strong> means every write operation updates <strong>both the database and the cache simultaneously</strong>. The cache is always current — no stale data. The tradeoffs: (1) <strong>Write penalty</strong>: every write requires two operations (DB + cache), slightly increasing write latency; (2) <strong>Cache churn</strong>: data written to cache may never be read, wasting memory. Write-Through is ideal when read consistency is critical and write throughput is not the bottleneck. Combine with TTL to clean up rarely-accessed cached data."
+  },
+  {
+    q: "A gaming company needs a real-time leaderboard that can rank millions of players by score, support O(log N) insertions/updates, and retrieve the top 100 ranked players in milliseconds. Which ElastiCache Redis data structure is designed for this use case?",
+    opts: ["Redis Lists (LPUSH/LRANGE) for ordered score queues","Redis Hash Maps (HSET/HGET) for storing player:score pairs","Redis Sorted Sets (ZADD/ZRANGE/ZREVRANGE) for score-ranked leaderboards","Redis Sets (SADD/SMEMBERS) for unique player tracking"],
+    ans: 2,
+    exp: "<strong>Redis Sorted Sets</strong> (<code>ZADD</code>) store members with associated scores, maintaining elements in sorted order automatically. Operations: <code>ZADD leaderboard 9500 player1</code> inserts/updates a player. <code>ZREVRANGE leaderboard 0 99 WITHSCORES</code> returns the top 100 in descending score order. All in O(log N). This is the canonical Redis data structure for leaderboards, priority queues, and rate limiting with scores. Hash Maps store key-value pairs but have no built-in sorting. Lists maintain insertion order (not score order)."
+  },
+  {
+    q: "A web application runs across 10 EC2 instances behind an ALB. User sessions must persist across requests even if a request is routed to a different EC2 instance than the one that created the session. What is the recommended architecture?",
+    opts: ["Store sessions in EC2 instance memory and use ALB sticky sessions","Store sessions in Amazon ElastiCache Redis as a centralized session store","Store sessions in S3 with per-user prefixes and pre-signed URLs","Use DynamoDB sessions table with on-demand capacity mode"],
+    ans: 1,
+    exp: "<strong>ElastiCache Redis as a centralized session store</strong> is the canonical AWS pattern for distributed session management. Every EC2 instance reads/writes session data to the same Redis cluster, so any instance can serve any user's request. Redis provides sub-millisecond latency for session operations. Sticky sessions (ALB affinity) are a fragile alternative — they break on instance failure and limit Auto Scaling flexibility. DynamoDB sessions work but have higher latency than in-memory Redis and incur read/write capacity costs per session operation."
+  },
+  {
+    q: "An ElastiCache Redis cluster is approaching its maximum memory capacity. The application's dataset has grown beyond what a single Redis primary node can hold. Which configuration change allows the data to be horizontally partitioned (sharded) across multiple node groups?",
+    opts: ["Add more read replicas to the existing replication group","Enable Redis Cluster Mode — data is automatically partitioned across multiple shards using hash slots","Upgrade to a larger Redis node type (vertical scaling)","Enable Redis AOF persistence to offload data to disk"],
+    ans: 1,
+    exp: "<strong>Redis Cluster Mode Enabled</strong> partitions data across up to 500 shards (node groups) using consistent hashing with 16,384 hash slots. Each shard holds a subset of keyspace. This allows the total cluster memory to scale horizontally beyond any single node's limit. <strong>Read replicas</strong> increase read throughput but do not expand total data capacity — all replicas hold the same data as the primary. <strong>Vertical scaling</strong> has an upper limit (largest node type). Cluster Mode is the only way to scale Redis data capacity beyond a single primary node."
+  },
+  {
+    q: "A development team needs a caching engine with a multi-threaded architecture that can fully utilize all CPU cores on each cache node, support simple horizontal scaling by adding nodes to the cluster, and does not require replication or data persistence. Which ElastiCache engine fits these requirements?",
+    opts: ["Redis — it supports multi-threading and horizontal scaling","Memcached — multi-threaded architecture, simple node-based horizontal scaling, no persistence","Redis Cluster Mode Enabled for horizontal scale","Redis with Cluster Mode Disabled for simplicity"],
+    ans: 1,
+    exp: "<strong>Amazon ElastiCache for Memcached</strong> is purpose-built for the described requirements: (1) <strong>Multi-threaded</strong> — Memcached uses multiple threads per node, fully utilizing all available CPU cores. (2) <strong>Simple horizontal scaling</strong> — add nodes to the cluster; client-side consistent hashing distributes keys. (3) <strong>No persistence or replication</strong> — Memcached is a pure cache; node failures lose the cached data (acceptable for re-fetchable data). Redis is single-threaded (I/O event loop) per node, though Redis 6.0+ has multi-threaded I/O for network."
+  },
+  {
+    q: "An application performs read-heavy queries against an Amazon DynamoDB table with a consistent requirement for microsecond read latency. The team wants an API-compatible cache layer — the application code should not need changes to distinguish between cached and non-cached reads. What should they implement?",
+    opts: ["ElastiCache Redis with lazy loading in front of DynamoDB SDK calls","ElastiCache Memcached with application-level read-through caching","Amazon DynamoDB DAX (DynamoDB Accelerator) — API-compatible in-memory cache","Amazon CloudFront with DynamoDB as an origin for edge caching"],
+    ans: 2,
+    exp: "<strong>Amazon DynamoDB DAX</strong> is a fully managed, highly available, in-memory cache purpose-built for DynamoDB. It is <strong>API-compatible</strong> — you simply replace the DynamoDB client with the DAX client and no other code changes are needed. DAX delivers up to <strong>10× performance improvement</strong> with microsecond read latency. It uses a write-through cache model. <strong>ElastiCache</strong> requires application code to explicitly check the cache, handle misses, and invalidate entries — meaningful code changes. DAX is the only truly transparent DynamoDB cache."
+  },
+  {
+    q: "A security audit requires that the ElastiCache Redis cluster is completely isolated from the internet and accessible only from specific application EC2 instances within the same VPC. What configuration achieves the strictest network isolation?",
+    opts: ["Deploy ElastiCache with a public subnet and configure NACLs to block external traffic","Deploy ElastiCache in private subnets within the VPC; restrict inbound traffic via security groups to only the application EC2 security group","Enable Redis AUTH to prevent unauthorized access even from the internet","Configure ElastiCache Global Datastore for network partitioning"],
+    ans: 1,
+    exp: "<strong>ElastiCache does not support public internet access</strong> — it can only be deployed within a VPC. Best practice: place ElastiCache in <strong>private subnets</strong> (no internet gateway route) with <strong>security group rules</strong> that allow inbound traffic on the Redis port (6379) only from the application tier's security group. This enforces both network-layer isolation (private subnet) and application-layer isolation (security group). Redis AUTH adds a password requirement but does not replace network-layer isolation."
+  },
+  {
+    q: "An ElastiCache Redis cluster has maxmemory-policy configured. When memory is full, the team wants Redis to automatically evict the key that was least recently used across all keys — regardless of whether those keys have an expiration set. Which eviction policy achieves this?",
+    opts: ["allkeys-lru — evict any key using LRU algorithm, regardless of TTL","volatile-lru — evict only keys with an expiration set, using LRU","allkeys-lfu — evict the least frequently used key across all keys","noeviction — return an error when memory is full instead of evicting"],
+    ans: 0,
+    exp: "<strong>allkeys-lru</strong> evicts the <strong>least recently used key from the entire keyspace</strong> (all keys, whether or not they have a TTL). This is the most common policy for general caches where you want Redis to behave like an LRU cache. <strong>volatile-lru</strong> only evicts keys that have an expiration set — if all keys lack TTL, nothing is evicted and writes fail. <strong>allkeys-lfu</strong> evicts the least <strong>frequently</strong> used (not recently used). <strong>noeviction</strong> returns an error on write when memory is full — suitable when you cannot afford data loss."
+  },
+  {
+    q: "An ElastiCache Redis replication group has one primary node and is experiencing high read latency during peak traffic. The application is read-heavy (95% reads, 5% writes). What is the most effective and cost-efficient scaling approach?",
+    opts: ["Upgrade the primary node to a memory-optimized instance twice the current size","Add read replicas (up to 5 per shard) and configure the application to use the reader endpoint for read operations","Enable Redis Cluster Mode to shard data across multiple primaries","Migrate to Memcached which has higher read throughput for simple key-value access"],
+    ans: 1,
+    exp: "For a <strong>read-heavy workload</strong>, adding <strong>read replicas</strong> is the most targeted solution. ElastiCache Redis supports up to <strong>5 read replicas per shard</strong>. The application directs reads to the <strong>reader endpoint</strong> (which load-balances across all replicas), distributing the read load while the primary handles writes. This scales read capacity horizontally and is more cost-effective than upgrading the primary node, which only adds capacity to a single node. Cluster Mode adds shards (useful for memory capacity, not pure read scaling)."
+  },
+  {
+    q: "An ElastiCache Redis cluster stores sensitive user data. The security team requires that application clients must authenticate using a secret token before they can issue any Redis commands. Which Redis security feature provides client authentication?",
+    opts: ["IAM roles attached to EC2 instances that access Redis","Redis AUTH — clients must send a password/token using the AUTH command before executing commands","VPC security group allowing only known IP addresses","KMS envelope encryption applied to all cache values"],
+    ans: 1,
+    exp: "<strong>Redis AUTH</strong> (and the newer <strong>Redis ACL</strong> in Redis 6.0+) provides client-level authentication. When AUTH is enabled on the cluster, clients must send <code>AUTH &lt;token&gt;</code> before any other commands. Without the correct token, all commands return an error. This is configured via the <code>--auth-token</code> parameter in ElastiCache. <strong>IAM</strong> controls management-plane operations (create/delete clusters) but does not authenticate Redis data-plane commands. Security groups control network access but do not authenticate individual clients."
+  },
+  {
+    q: "Compliance requirements mandate that all data transmitted between application servers and the ElastiCache Redis cluster must be encrypted. The encryption must protect data against network eavesdropping on the wire. What must be enabled on the ElastiCache cluster?",
+    opts: ["AWS KMS encryption at rest — encrypts data stored on the Redis node disks","In-transit encryption (TLS) — encrypts all traffic between clients and the Redis endpoint","Redis AUTH — authenticates clients and encrypts their credentials","VPC Flow Logs encryption — ensures captured traffic is encrypted"],
+    ans: 1,
+    exp: "<strong>In-transit encryption (TLS)</strong> encrypts the TCP connection between application clients and ElastiCache Redis endpoints. This protects against network-level eavesdropping (e.g., packet sniffing within the VPC or between peered VPCs). It is enabled during cluster creation and requires the Redis client library to support TLS. <strong>Encryption at rest (KMS)</strong> protects data stored on disk (for Redis snapshots and swap files) — it does not protect data moving over the network. Both encryption at rest and in-transit are often required together for compliance."
+  },
+  {
+    q: "An ElastiCache Redis cluster is deployed with Multi-AZ enabled and has one primary node with two read replicas in separate Availability Zones. The primary node's AZ experiences an outage. What happens next?",
+    opts: ["The cluster becomes unavailable until the primary AZ recovers","ElastiCache automatically detects the primary failure and promotes one of the read replicas to primary within seconds","A manual failover must be initiated via the AWS Console or CLI","All data in the cluster is lost because Redis does not persist to disk"],
+    ans: 1,
+    exp: "With <strong>Multi-AZ enabled</strong>, ElastiCache for Redis automatically detects primary node failure via health checks and <strong>promotes one of the healthy read replicas to primary</strong> without manual intervention. The DNS endpoint is updated to point to the new primary. This process typically completes within 1–2 minutes. The <strong>primary endpoint DNS entry</strong> is updated, so applications reconnect automatically if they handle connection retries. Without Multi-AZ, a manual failover is required. Data in replicas is not lost — replicas have a copy of the primary's data."
+  },
+  {
+    q: "A global company has users in North America and Europe. They use ElastiCache Redis for caching user profiles. European users experience high cache read latency because the cache is only deployed in us-east-1. What ElastiCache feature solves cross-region cache reads?",
+    opts: ["Redis Cluster Mode Enabled with cross-region shard placement","ElastiCache Global Datastore — asynchronously replicates a primary cluster to read-only secondary clusters in other regions","ElastiCache cross-region replication groups with replica endpoints","S3 cross-region replication of Redis RDB snapshots for EU cache warm-up"],
+    ans: 1,
+    exp: "<strong>ElastiCache Global Datastore</strong> enables cross-region replication for Redis. A primary (active) cluster in one region replicates to one or more secondary (passive) clusters in other regions with <strong>sub-second replication lag</strong>. European users read from the EU secondary cluster with local, low-latency access. Writes go to the primary (US) region and propagate to secondaries. Global Datastore also provides <strong>cross-region disaster recovery</strong> — a secondary can be promoted to primary if the primary region fails. This is NOT a native ElastiCache replication group feature; it is a separate Global Datastore configuration."
+  },
+  {
+    q: "An application uses lazy loading (cache-aside) for database query results. What is the primary performance drawback of this strategy during high-traffic periods?",
+    opts: ["Write operations are significantly slower because every write updates both the cache and database","Cache misses result in three round trips (check cache → miss → query database → write to cache), increasing response time for first-time or expired data","All data is pre-loaded into cache on startup, causing memory exhaustion for large datasets","The cache is always stale because reads never update the cache"],
+    ans: 1,
+    exp: "With <strong>lazy loading</strong>, a cache miss causes <strong>three sequential operations</strong>: (1) cache lookup returns miss; (2) application queries the database (slow); (3) application writes the result to cache. The user experiences a latency spike on the first request for any given key (including after TTL expiry). This is called the <strong>cache miss penalty</strong>. Mitigation strategies: cache warming (pre-populate before traffic), short TTLs with background refresh, or using a read-through pattern. The advantage of lazy loading is that only requested data is cached — no wasted memory for unread data."
+  },
+  {
+    q: "A development team implements Write-Through caching to keep their ElastiCache cluster consistent with the database. After deploying, they notice the cache is consuming significantly more memory than expected for a read-heavy workload. What is the likely cause?",
+    opts: ["Write-Through requires replication which doubles memory usage","Write-Through writes data to the cache on every database write, including data that may never be read — causing cache churn and wasted memory","The TTL is set too long and expired entries are not being evicted","Write-Through disables Redis eviction policies causing memory to fill up"],
+    ans: 1,
+    exp: "The main drawback of <strong>Write-Through</strong> caching is <strong>cache churn</strong>: every database write populates the cache, including data that may never actually be read by users. For write-heavy workloads with diverse data, the cache fills up with entries that don't benefit from caching. This wastes memory on infrequently accessed data. Solution: combine Write-Through with a <strong>TTL</strong> so rarely-accessed entries expire. Alternatively, use Write-Through only for hot data identified by lazy loading (a hybrid approach). The write penalty (slightly higher write latency) is the other Write-Through drawback."
+  },
+  {
+    q: "An application caches product prices fetched from a database with a freshness requirement of no more than 10 minutes. What is the simplest mechanism to prevent the application from serving product prices that are older than 10 minutes?",
+    opts: ["Configure Redis maxmemory-policy to volatile-ttl so expired keys are evicted first","Set a TTL (Time-to-Live) of 600 seconds on each cache entry so it automatically expires after 10 minutes","Implement a background Lambda that scans all cache keys every 10 minutes and deletes stale ones","Use Redis keyspace notifications to trigger invalidation after 10 minutes"],
+    ans: 1,
+    exp: "<strong>TTL (Time-to-Live)</strong> is the simplest cache freshness mechanism. Setting <code>SETEX key 600 value</code> (or using the EX option) automatically expires the key after 600 seconds. After expiry, the next read results in a cache miss, triggering a fresh database read. The application logic handles this transparently. TTL is the standard Redis mechanism for controlling cache staleness — it requires no background processes, no separate invalidation logic, and no operational overhead. The tradeoff is accepting up to 10 minutes of potential staleness."
+  },
+  {
+    q: "A startup wants to use Redis-compatible caching without managing cluster sizing, shard configuration, node provisioning, or capacity planning. They want the cache to automatically scale up and down based on demand. Which ElastiCache feature provides this capability?",
+    opts: ["ElastiCache Redis Cluster Mode Enabled with Auto Scaling configured","ElastiCache Serverless — automatically provisions and scales cache capacity based on usage","DynamoDB DAX with on-demand capacity mode","ElastiCache Redis with the largest available node type for maximum capacity headroom"],
+    ans: 1,
+    exp: "<strong>ElastiCache Serverless</strong> is a fully serverless caching option that automatically creates a highly available cache and scales capacity based on application traffic. You pay per use (ECU-hours and GB-hours) rather than for provisioned nodes. There is no cluster sizing, shard management, or capacity planning needed. This is ideal for applications with variable workloads, new applications without predictable traffic patterns, or teams that want to minimize operational overhead. Traditional ElastiCache (provisioned) gives more control over node types and cluster topology for cost optimization at scale."
+  },
+  {
+    q: "In ElastiCache Redis Cluster Mode Enabled, what does a 'node group' (also called a 'shard') represent?",
+    opts: ["A collection of ElastiCache clusters spread across multiple AWS regions","A primary node plus its associated read replicas, collectively responsible for a subset of the keyspace (hash slots)","A subnet group defining which VPC subnets the Redis nodes are placed in","A Redis configuration group that defines memory policies and parameter settings"],
+    ans: 1,
+    exp: "In Redis Cluster Mode Enabled, a <strong>node group (shard)</strong> consists of a <strong>primary node plus 0–5 read replicas</strong>. Each shard is responsible for a contiguous range of hash slots (out of 16,384 total). Data is distributed across shards — for example, with 4 shards, each shard handles ~4,096 hash slots. The total cluster memory = (memory per primary node) × (number of shards). Read replicas within a shard replicate the primary's data for HA and read scaling within that shard's key range. A cluster can have up to 500 shards."
+  },
+  {
+    q: "An ElastiCache Redis cluster is operating with Cluster Mode Disabled (single shard). The primary node's memory is nearly full and the dataset continues to grow beyond what the current node type can accommodate. What is the correct scaling approach to handle this?",
+    opts: ["Add more read replicas — they each hold a full copy of the data, increasing effective storage","Migrate to Redis Cluster Mode Enabled to shard data across multiple node groups, each holding a different subset of keys","Enable Redis AOF persistence so older data can be swapped to disk","Increase maxmemory-policy to allkeys-lru so older data is evicted to make room"],
+    ans: 1,
+    exp: "With <strong>Cluster Mode Disabled</strong>, all data lives on the single primary (replicas are read-only copies, not additional storage). To scale <strong>total data capacity</strong> beyond a single node's memory, you must migrate to <strong>Cluster Mode Enabled</strong>. In cluster mode, data is sharded across multiple node groups using hash slots, allowing total capacity = sum of all primary nodes' memory. ElastiCache supports online migration from Cluster Mode Disabled to Enabled. Adding read replicas only scales read throughput, not write capacity or total dataset size — every replica holds the complete dataset."
+  },
+  {
+    q: "A microservices architecture needs real-time notifications. When a payment is processed, the payment service needs to instantly notify the order service and the notification service simultaneously. Messages do not need to be stored or replayed. Which Redis feature enables this fire-and-forget pattern?",
+    opts: ["Redis Streams (XADD/XREAD) with multiple consumer groups","Redis Lists (RPUSH/BLPOP) for queued message passing","Redis Pub/Sub (PUBLISH to a channel; multiple SUBSCRIBE listeners receive it)","Redis Sorted Sets with timestamp scores for ordered event delivery"],
+    ans: 2,
+    exp: "<strong>Redis Pub/Sub</strong> (Publish/Subscribe) enables <strong>fire-and-forget</strong> messaging: a publisher sends a message to a channel with <code>PUBLISH channel message</code>, and all current subscribers on that channel receive it instantly. Multiple services can subscribe to the same channel and all receive the message simultaneously. Key characteristics: messages are <strong>not persisted</strong> (subscribers offline during publish miss the message), there is no delivery guarantee, and there is no consumer group concept. For durable, replayable messaging use Redis Streams. For tasks that need guaranteed delivery use SQS."
+  },
+  {
+    q: "An IoT platform collects millions of sensor events. Multiple independent microservices need to process the same events — each at their own pace and starting position. New services must be able to replay events from the beginning of the stream. Which Redis data structure supports multiple independent consumer groups with replay capability?",
+    opts: ["Redis Lists — RPUSH producers, BLPOP consumers (but only one consumer gets each message)","Redis Pub/Sub — subscribers receive live messages but cannot replay past messages","Redis Streams (XADD/XREADGROUP) — consumer groups with independent offsets and event persistence","Redis Sorted Sets with UNIX timestamp scores for time-ordered event retrieval"],
+    ans: 2,
+    exp: "<strong>Redis Streams</strong> is the purpose-built data structure for event streaming in Redis. Producers append events with <code>XADD</code>. Multiple independent <strong>consumer groups</strong> each maintain their own read offset, allowing group A to be at position 1,000 while group B is at position 500. A consumer group processes each event exactly once within the group (competing consumers). Events are <strong>persisted in the stream</strong> — new consumers can replay from the beginning with <code>XREAD COUNT 100 STREAMS mystream 0</code>. Redis Streams vs Pub/Sub: Streams persist messages; Pub/Sub does not."
+  },
+  {
+    q: "A company wants to implement API rate limiting using ElastiCache Redis. Each user should be limited to 100 API requests per minute. What Redis command pattern enables atomic, per-user request counting with automatic counter reset every 60 seconds?",
+    opts: ["SADD user:id to a Set per minute, check SCARD for count (non-atomic for distributed use)","INCR user:id:minute (atomic increment) + EXPIRE user:id:minute 60 (set TTL on first set) for sliding window counting","RPUSH user:id:requests for each request, LLEN to check count (expensive for large lists)","ZADD with timestamp scores for each request, ZCOUNT for rate window (sliding window approach)"],
+    ans: 1,
+    exp: "<strong>Redis INCR + EXPIRE</strong> is the standard rate-limiting pattern: <code>INCR user:123:2024060112</code> atomically increments the counter for this user in this minute window. <code>EXPIRE user:123:2024060112 60</code> sets the TTL. If INCR returns ≤ 100, allow the request. If > 100, reject. The key automatically expires and resets at the next minute boundary. Use <code>MULTI/EXEC</code> or a Lua script to make INCR+EXPIRE atomic. The ZADD/ZCOUNT approach supports precise sliding windows but is more complex. INCR + EXPIRE provides a simple fixed-window rate limiter with minimal overhead."
+  },
+  {
+    q: "An administrator is setting up an ElastiCache cluster that must be accessible from EC2 instances in three different Availability Zones within a VPC. What ElastiCache configuration must be created first to enable multi-AZ node placement?",
+    opts: ["A cache parameter group specifying the VPC CIDR range for node placement","An ElastiCache subnet group containing subnets from each of the three Availability Zones","A VPC peering connection between each AZ's subnet and the ElastiCache service endpoint","A placement group of type 'spread' to distribute ElastiCache nodes across AZs"],
+    ans: 1,
+    exp: "An <strong>ElastiCache subnet group</strong> is a collection of subnets (typically from different AZs) that you designate for your cluster. When you create a cluster, you specify the subnet group, and ElastiCache places nodes in those subnets. Including subnets from all three AZs in the subnet group allows ElastiCache to place nodes (replicas) in different AZs for Multi-AZ high availability. The subnet group is a prerequisite for VPC deployment — without it, the cluster cannot be placed in the VPC. This is analogous to RDS subnet groups."
+  },
+  {
+    q: "A company wants to create a backup of their ElastiCache Redis cluster and restore it in a different AWS region for disaster recovery purposes. How are ElastiCache Redis snapshots stored and made available for cross-region restore?",
+    opts: ["Redis snapshots are stored in an ElastiCache-internal proprietary store; cross-region restore is not supported","ElastiCache Redis snapshots (RDB files) can be exported to Amazon S3, making them accessible for import in any region","Redis snapshots are stored on EBS volumes that can be copied across regions like standard EBS snapshots","Redis snapshots are stored in Glacier for long-term archival and cannot be used for cross-region restore"],
+    ans: 1,
+    exp: "<strong>ElastiCache Redis snapshots</strong> are RDB (Redis Database) files. You can export a snapshot from an ElastiCache cluster to an <strong>Amazon S3 bucket</strong> you own. Once in S3, the file can be copied to another region's S3 bucket using S3 cross-region replication or <code>aws s3 cp</code>. You then create a new ElastiCache cluster in the target region using the <strong>seed RDB file from S3</strong> as the restore source. This is the standard cross-region DR approach for ElastiCache Redis snapshots. Snapshots can also be used to seed new clusters from existing data or for testing with production data."
+  },
+  {
+    q: "A product catalog is cached in ElastiCache Redis. When a product's price is updated in the RDS database, cached reads sometimes return the old price for up to 30 minutes. The business requires prices to be immediately accurate after an update. What is the most reliable strategy?",
+    opts: ["Reduce the cache TTL from 30 minutes to 30 seconds and accept eventual consistency","Explicitly delete (invalidate) the specific cache key when the product record is updated in the database","Switch to Write-Through caching so all database writes automatically update the cache","Use Redis keyspace notifications to detect TTL expirations and trigger DB reads"],
+    ans: 1,
+    exp: "<strong>Cache invalidation</strong> — explicitly deleting the cache key when the source data changes — is the most reliable way to ensure consistency. When the application updates a product price in RDS, it also calls <code>DEL product:&lt;id&gt;</code> on the Redis cluster. The next read results in a cache miss, fetches the fresh price from RDS, and re-populates the cache. This ensures <strong>immediate consistency</strong> after every update. Using a very short TTL (30 seconds) creates high cache miss rates and negates caching benefits. Write-Through requires writing both to RDS and Redis on every update (correct but requires architectural change)."
+  },
+  {
+    q: "A company needs to cache a 100 GB dataset in ElastiCache Redis and wants to minimize cost per GB of cached memory. Which ElastiCache node family should they prioritize?",
+    opts: ["Compute-optimized (c-family) nodes for maximum throughput at low cost","Memory-optimized (r-family) nodes (e.g., r6g) which provide the most RAM per dollar","General-purpose (m-family) nodes for balanced CPU and memory","Network-optimized nodes for the fastest data transfer between cache and application"],
+    ans: 1,
+    exp: "<strong>Memory-optimized r-family instances</strong> (r5, r6g, r7g) provide the highest RAM-to-cost ratio in ElastiCache. For large datasets (50GB+), r-family nodes maximize the amount of data cacheable per dollar spent. The <strong>r6g family</strong> (Graviton2-based) offers ~20% better price-performance than r5. Compute-optimized nodes are appropriate for compute-intensive workloads (not caching). General-purpose m-family nodes balance CPU and memory but have less memory per dollar than r-family for memory-dominated workloads. ElastiCache does not have a dedicated network-optimized node family."
+  },
+  {
+    q: "A team uses Amazon DynamoDB as their primary database and wants to add caching to reduce latency. They want the cache layer to be completely transparent — the application uses the DynamoDB SDK and should not need to implement separate cache-check/DB-fallback logic. What is the correct solution?",
+    opts: ["ElastiCache Redis with lazy loading — implement cache check in a shared utility method","ElastiCache Memcached with a DynamoDB connector library","Amazon DynamoDB Accelerator (DAX) — a drop-in replacement for the DynamoDB client","Amazon CloudFront with DynamoDB Lambda origin for API-level caching"],
+    ans: 2,
+    exp: "<strong>Amazon DynamoDB DAX</strong> is the only DynamoDB-native, API-compatible cache. The DAX SDK has the same API as the DynamoDB SDK — you replace <code>DynamoDBClient</code> with <code>AmazonDaxClient</code> and no other code changes are needed. DAX uses a <strong>write-through cache</strong> model: writes go through DAX to DynamoDB and are cached simultaneously. Reads from DAX return in <strong>microseconds</strong> on cache hits (vs single-digit milliseconds for DynamoDB). ElastiCache requires explicit application-level cache logic. DAX is specifically for DynamoDB and does not work with other databases."
+  },
+  {
+    q: "An ElastiCache Redis cluster is used exclusively as a session store. All session keys have a TTL set. When the cluster's memory is full, the team wants Redis to evict sessions using LRU (least recently used) ordering, but ONLY among keys that have a TTL — never evict keys without a TTL. Which eviction policy implements this behavior?",
+    opts: ["allkeys-lru — evicts any key by LRU regardless of TTL","volatile-lru — evicts keys that have a TTL set, using LRU ordering among them","allkeys-lfu — evicts least frequently used keys across the entire keyspace","noeviction — returns error when full; session keys are explicitly managed"],
+    ans: 1,
+    exp: "<strong>volatile-lru</strong> evicts the least recently used key from the set of keys that <strong>have an expiry (TTL) set</strong>. Since all session keys have a TTL in this use case, volatile-lru effectively applies LRU eviction only to session entries. Keys without TTL are never evicted by this policy. This is useful when you want to protect certain keys from eviction (e.g., configuration or metadata stored without TTL) while using LRU for ephemeral data. If you want LRU across ALL keys regardless of TTL, use allkeys-lru."
+  },
+  {
+    q: "An ElastiCache Redis replication group has one primary node and four read replicas. An application performs heavy read operations. What does the 'reader endpoint' provide for this cluster?",
+    opts: ["It connects directly to the primary node and routes reads there for consistency","It load-balances read requests across all available read replicas automatically using round-robin DNS","It routes reads to the replica with the lowest current CPU utilization using health checks","It is only used during primary failover to route traffic to the newly promoted primary"],
+    ans: 1,
+    exp: "The <strong>reader endpoint</strong> for an ElastiCache Redis replication group provides a single DNS endpoint that <strong>automatically load-balances read requests across all available read replicas</strong> using round-robin DNS rotation. Applications use one endpoint and get distributed reads without managing individual replica endpoints. The <strong>primary endpoint</strong> always points to the current primary node (for writes and reads requiring strong consistency). Using the reader endpoint for read-heavy applications reduces primary node load and distributes read throughput across all replicas without any application-level logic."
+  },
+  {
+    q: "A production application makes repetitive expensive SQL queries (table joins, aggregations) against an Amazon RDS database for a product catalog that is updated once per hour. Response times have degraded to 2 seconds. What architecture change should be made?",
+    opts: ["Enable RDS Performance Insights to cache query execution plans","Add a read replica and distribute queries — read replicas eliminate redundant computation","Implement ElastiCache Redis with lazy loading to cache frequent query results; invalidate or expire cache entries every hour","Migrate the product catalog to DynamoDB with Global Secondary Indexes for faster reads"],
+    ans: 2,
+    exp: "<strong>ElastiCache Redis with lazy loading</strong> in front of RDS is the standard solution for read-heavy database workloads. The application checks Redis first; on a cache miss it runs the expensive SQL query, stores the result in Redis with a 1-hour TTL (matching the update frequency), and subsequent requests are served from cache in sub-millisecond time. This reduces database load and improves response times from 2 seconds to microseconds for cached responses. RDS read replicas replicate all data and still execute full queries — they reduce primary load but don't eliminate the query cost."
+  },
+  {
+    q: "A company runs an ElastiCache Redis cluster in Cluster Mode Enabled with 4 shards. As data grows, they want to add 2 more shards to increase total memory capacity. What happens to the existing data during this operation?",
+    opts: ["All existing data is lost and must be re-populated from the source database after resharding","The cluster must be taken offline for the resharding operation causing downtime","Online resharding distributes existing data to the new shards using hash slot migration without downtime","Each shard must be manually exported to S3 and re-imported into the new topology"],
+    ans: 2,
+    exp: "<strong>Online resharding</strong> in ElastiCache Redis Cluster Mode allows you to add or remove shards <strong>without any cluster downtime</strong>. During the operation, Redis migrates hash slots (and their keys) from existing shards to new shards incrementally in the background. The cluster remains available for reads and writes throughout the process. This is a key advantage of Redis Cluster Mode — capacity can be scaled elastically without service interruption. Note: online resharding can increase latency slightly during migration. For large clusters, schedule it during low-traffic windows to minimize impact."
+  },
+  {
+    q: "A team compares ElastiCache Memcached and Redis for a new use case. Requirements: extremely simple key-value storage, maximum throughput, easy horizontal scaling by adding nodes without shard configuration, no persistence or failover needed. The workload is CPU-intensive with many concurrent connections. Which engine best fits?",
+    opts: ["Redis Cluster Mode Enabled — provides horizontal scaling and high throughput","Memcached — designed for horizontal scale, multi-threaded (uses all CPU cores), simple key-value, no configuration overhead","Redis Cluster Mode Disabled with r6g node type for maximum memory","Redis with Cluster Mode Enabled and maxmemory-policy allkeys-lru"],
+    ans: 1,
+    exp: "<strong>Memcached</strong> is ideal when all of these are true: (1) simple key-value storage (no complex data structures needed); (2) horizontal scaling by adding nodes (client-side consistent hashing, no shard configuration); (3) <strong>multi-threaded</strong> — Memcached uses all available CPU cores for maximum concurrent connection handling; (4) no persistence or failover needed (data loss on node failure is acceptable). Redis is single-threaded per process (I/O loop based) and requires more configuration for horizontal scaling (Cluster Mode). For pure throughput with CPU-intensive workloads and simple data, Memcached excels."
+  },
+  {
+    q: "A developer wants to execute a sequence of Redis commands atomically — either all commands succeed or none are applied. A concurrent client must not see an intermediate state. Which Redis feature provides atomic batch execution?",
+    opts: ["Redis Pipeline — batches commands for network efficiency but doesn't guarantee atomicity","Redis MULTI/EXEC transactions — queues commands and executes them atomically as a single unit","Redis Pub/Sub — broadcasts commands to multiple nodes simultaneously","Redis Lua scripting (EVAL) only — MULTI/EXEC does not provide true atomicity"],
+    ans: 1,
+    exp: "<strong>Redis MULTI/EXEC</strong> provides atomic transaction execution. After <code>MULTI</code>, commands are queued. When <code>EXEC</code> is called, all queued commands execute atomically in sequence — no other client can interleave commands between them. However, there is an important distinction: Redis transactions <strong>do not support rollback</strong> on runtime errors (e.g., wrong type operations return an error but other commands still execute). For true conditional atomicity with rollback, use <strong>Redis Lua scripts (EVAL)</strong>, which execute as a single atomic operation and can implement conditional logic. Pipelines batch for efficiency, not atomicity."
+  }
+];
+
+let current = 0, answered = {}, flagged = {}, score = 0;
+let timeLeft = questions.length * 60;
+let timerInterval;
+document.getElementById('res-total').textContent = questions.length;
+
+function buildUI() {
+  const panel = document.getElementById('q-panel');
+  const grid = document.getElementById('nav-grid');
+  panel.innerHTML = ''; grid.innerHTML = '';
+  questions.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'q-card' + (i === 0 ? ' active' : '');
+    card.id = 'card-' + i;
+    const letters = ['A','B','C','D'];
+    card.innerHTML = `
+      <div class="q-meta">
+        <span class="q-num">Question ${i+1} of ${questions.length}</span>
+        <span class="domain-tag">High-Performing Architectures</span>
+        <button class="flag-btn" onclick="toggleFlag(${i})" id="flag-${i}">⚑ Flag</button>
+      </div>
+      <div class="q-text">${q.q}</div>
+      <div class="options" id="opts-${i}">
+        ${q.opts.map((o,j) => `
+          <div class="opt" id="opt-${i}-${j}" onclick="selectOpt(${i},${j})">
+            <div class="opt-letter">${letters[j]}</div>
+            <div class="opt-text">${o}</div>
+          </div>`).join('')}
+      </div>
+      <div class="explanation" id="exp-${i}">${q.exp}</div>
+      <div class="nav-row">
+        <button class="btn btn-ghost" onclick="navigate(${i-1})" ${i===0?'disabled':''}>← Prev</button>
+        <span style="font-size:0.75rem;color:#8ba4bf"></span>
+        ${i === questions.length - 1
+          ? `<button class="btn btn-submit" onclick="submitQuiz()">Submit Test</button>`
+          : `<button class="btn btn-primary" onclick="navigate(${i+1})">Next →</button>`}
+      </div>`;
+    panel.appendChild(card);
+    const nb = document.createElement('button');
+    nb.className = 'nb' + (i === 0 ? ' current' : '');
+    nb.id = 'nb-' + i;
+    nb.textContent = i + 1;
+    nb.onclick = () => navigate(i);
+    grid.appendChild(nb);
+  });
+}
+
+function selectOpt(qi, oi) {
+  if (answered[qi] !== undefined) return;
+  answered[qi] = oi;
+  const correct = questions[qi].ans;
+  const opts = document.querySelectorAll(`#opts-${qi} .opt`);
+  opts.forEach((o, j) => {
+    if (j === correct) o.classList.add('correct');
+    else if (j === oi && oi !== correct) o.classList.add('wrong');
+    else if (j !== oi) o.classList.add('reveal');
+    o.style.pointerEvents = 'none';
+  });
+  if (oi === correct) { score++; document.getElementById('live-score').textContent = score; }
+  document.getElementById('exp-' + qi).classList.add('show');
+  const nb = document.getElementById('nb-' + qi);
+  if (!flagged[qi]) { nb.classList.remove('current'); nb.classList.add('done'); }
+  updateProgress();
+}
+
+function toggleFlag(qi) {
+  flagged[qi] = !flagged[qi];
+  const btn = document.getElementById('flag-' + qi);
+  const nb = document.getElementById('nb-' + qi);
+  btn.classList.toggle('flagged', flagged[qi]);
+  if (flagged[qi]) { nb.classList.remove('done'); nb.classList.add('flagged'); }
+  else { nb.classList.remove('flagged'); if (answered[qi] !== undefined) nb.classList.add('done'); }
+}
+
+function navigate(idx) {
+  if (idx < 0 || idx >= questions.length) return;
+  document.getElementById('card-' + current).classList.remove('active');
+  document.getElementById('nb-' + current).classList.remove('current');
+  if (answered[current] !== undefined && !flagged[current]) document.getElementById('nb-' + current).classList.add('done');
+  current = idx;
+  document.getElementById('card-' + current).classList.add('active');
+  const nb = document.getElementById('nb-' + current);
+  nb.classList.add('current');
+  nb.classList.remove('done', 'flagged');
+  updateProgress();
+}
+
+function updateProgress() {
+  const pct = Math.round((Object.keys(answered).length / questions.length) * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-label').textContent = `Question ${current+1} of ${questions.length}`;
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+    const s = (timeLeft % 60).toString().padStart(2, '0');
+    const el = document.getElementById('timer');
+    el.textContent = `${m}:${s}`;
+    if (timeLeft <= 300) el.className = 'timer warn';
+    if (timeLeft <= 60) el.className = 'timer danger';
+    if (timeLeft <= 0) { clearInterval(timerInterval); submitQuiz(); }
+  }, 1000);
+}
+
+function submitQuiz() {
+  clearInterval(timerInterval);
+  const total = questions.length;
+  const ans = Object.keys(answered).length;
+  const pct = Math.round((score / total) * 100);
+  document.getElementById('quiz-main').style.display = 'none';
+  const rp = document.getElementById('results-panel');
+  rp.classList.add('show');
+  document.getElementById('res-score').textContent = pct + '%';
+  document.getElementById('res-score').style.color = pct >= 72 ? '#10b981' : pct >= 50 ? '#f59e0b' : '#ef4444';
+  document.getElementById('res-sub').textContent = `${score} / ${total} correct`;
+  document.getElementById('res-correct').textContent = score;
+  document.getElementById('res-wrong').textContent = ans - score;
+  document.getElementById('res-skipped').textContent = total - ans;
+  document.getElementById('res-flagged').textContent = Object.values(flagged).filter(Boolean).length;
+}
+
+function restartQuiz() {
+  current = 0; answered = {}; flagged = {}; score = 0;
+  timeLeft = questions.length * 60;
+  document.getElementById('live-score').textContent = 0;
+  document.getElementById('timer').className = 'timer';
+  document.getElementById('quiz-main').style.display = 'grid';
+  document.getElementById('results-panel').classList.remove('show');
+  buildUI(); updateProgress(); startTimer();
+}
+
+buildUI(); updateProgress(); startTimer();
+</script>
+</body>
+</html>

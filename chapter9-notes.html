@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 09 Notes — CloudFront &amp; Route 53 | AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1b2a;color:#c9d8e8;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+.hdr{position:sticky;top:0;z-index:100;background:#0f1923;border-bottom:3px solid #3b82f6;padding:12px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hdr-left{display:flex;align-items:center;gap:14px}
+.back-btn{background:#0d1b2a;border:1px solid #2a3850;color:#8ba4bf;padding:7px 14px;border-radius:8px;font-size:0.8rem;font-weight:600;text-decoration:none;white-space:nowrap;transition:all .2s}
+.back-btn:hover{color:#fff;border-color:#8ba4bf}
+.hdr-info .cnum{font-size:0.68rem;color:#8ba4bf;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.hdr-info h1{font-size:1.2rem;font-weight:800;color:#fff;margin-top:1px}
+.domain-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.4);color:#3b82f6;font-size:0.7rem;font-weight:700;padding:2px 10px;border-radius:20px;margin-top:4px}
+.hdr-right{display:flex;gap:8px;flex-wrap:wrap}
+.pill{padding:5px 14px;border-radius:20px;font-size:0.75rem;font-weight:700;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);color:#60a5fa;cursor:pointer;transition:all .2s;text-decoration:none}
+.pill:hover{background:rgba(59,130,246,0.25);border-color:#3b82f6}
+.main{max-width:1100px;margin:0 auto;padding:32px 20px 80px}
+h2{font-size:1.25rem;font-weight:800;color:#fff;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+h2 .sec-icon{font-size:1rem}
+.section{margin-bottom:48px}
+.arch-box{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:28px;margin-bottom:20px;overflow-x:auto}
+.arch-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;margin-bottom:20px}
+.arch-svg-wrap{display:flex;justify-content:center}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.ccard{background:#0f1923;border:1px solid #1e3044;border-radius:12px;padding:20px;border-top:3px solid #3b82f6}
+.ccard.green{border-top-color:#10b981}
+.ccard.amber{border-top-color:#f59e0b}
+.ccard.red{border-top-color:#ef4444}
+.ccard.purple{border-top-color:#a855f7}
+.cc-title{font-size:0.9rem;font-weight:800;color:#fff;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.cc-body{font-size:0.83rem;color:#9ab4cc;line-height:1.65}
+.cc-body ul{padding-left:16px;margin-top:6px}
+.cc-body li{margin-bottom:4px}
+.cc-body strong{color:#c9d8e8}
+.cc-body code{background:#0d1b2a;padding:1px 5px;border-radius:4px;font-size:0.82rem;color:#a5f3fc}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:0.68rem;font-weight:700;margin-left:6px;vertical-align:middle}
+.tag.blue{background:rgba(59,130,246,0.2);color:#60a5fa;border:1px solid rgba(59,130,246,0.3)}
+.tag.green{background:rgba(16,185,129,0.2);color:#34d399;border:1px solid rgba(16,185,129,0.3)}
+.tag.amber{background:rgba(245,158,11,0.2);color:#fbbf24;border:1px solid rgba(245,158,11,0.3)}
+.tag.red{background:rgba(239,68,68,0.2);color:#f87171;border:1px solid rgba(239,68,68,0.3)}
+.tag.purple{background:rgba(168,85,247,0.2);color:#d8b4fe;border:1px solid rgba(168,85,247,0.3)}
+.tbl-wrap{overflow-x:auto;border-radius:12px;border:1px solid #1e3044;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;font-size:0.83rem}
+thead tr{background:#0d1b2a}
+thead th{padding:12px 16px;text-align:left;font-size:0.72rem;text-transform:uppercase;letter-spacing:.08em;color:#8ba4bf;font-weight:700;border-bottom:1px solid #1e3044}
+tbody tr{border-bottom:1px solid #1a2d42}
+tbody tr:last-child{border-bottom:none}
+tbody tr:nth-child(even){background:rgba(59,130,246,0.03)}
+tbody td{padding:11px 16px;color:#9ab4cc;vertical-align:top;line-height:1.55}
+tbody td:first-child{color:#c9d8e8;font-weight:600}
+.tick{color:#10b981;font-weight:800}
+.cross{color:#ef4444;font-weight:800}
+.partial{color:#f59e0b;font-weight:700}
+.tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.tip{background:#0f1923;border:1px solid #1e3044;border-left:4px solid #3b82f6;border-radius:0 10px 10px 0;padding:14px 16px}
+.tip.green{border-left-color:#10b981}
+.tip.amber{border-left-color:#f59e0b}
+.tip.red{border-left-color:#ef4444}
+.tip.purple{border-left-color:#a855f7}
+.tip-lbl{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#3b82f6;margin-bottom:5px}
+.tip.green .tip-lbl{color:#10b981}
+.tip.amber .tip-lbl{color:#f59e0b}
+.tip.red .tip-lbl{color:#ef4444}
+.tip.purple .tip-lbl{color:#a855f7}
+.tip p{font-size:0.83rem;color:#9ab4cc;line-height:1.6}
+.tip strong{color:#c9d8e8}
+.mnem-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.mnem{background:#0f1923;border:1px solid rgba(59,130,246,0.3);border-radius:12px;padding:18px;text-align:center}
+.mnem-word{font-size:2rem;font-weight:900;color:#3b82f6;letter-spacing:.12em;margin-bottom:10px}
+.mnem-rows{display:flex;flex-direction:column;gap:5px}
+.mnem-row{font-size:0.78rem;color:#9ab4cc;display:flex;gap:8px;text-align:left}
+.mnem-letter{font-weight:900;color:#60a5fa;min-width:16px}
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.qr{background:#0f1923;border:1px solid #1e3044;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.qr-val{font-size:1.1rem;font-weight:900;color:#3b82f6;line-height:1.3}
+.qr-key{font-size:0.72rem;color:#8ba4bf;line-height:1.4}
+.trigger-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.tr-row{background:#0f1923;border:1px solid #1e3044;border-radius:9px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}
+.tr-kw{font-size:0.82rem;font-weight:700;color:#60a5fa;min-width:160px;flex-shrink:0}
+.tr-ans{font-size:0.8rem;color:#9ab4cc;line-height:1.5}
+.divider{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#3b82f6;margin:32px 0 16px;padding-bottom:8px;border-bottom:1px solid rgba(59,130,246,0.2)}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <a href="index.html" class="back-btn">← Index</a>
+    <div class="hdr-info">
+      <div class="cnum">Chapter 09 — Key Notes</div>
+      <h1>CloudFront &amp; Route 53</h1>
+      <span class="domain-badge">🌐 Domain 2 — Resilient Architectures (26%)</span>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <a href="#cloudfront" class="pill">CloudFront</a>
+    <a href="#route53" class="pill">Route 53</a>
+    <a href="#compare" class="pill">Compare</a>
+    <a href="#tips" class="pill">Exam Tips</a>
+    <a href="#quickref" class="pill">Quick Ref</a>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ═══════════════════════════════ CLOUDFRONT ═══════════════════════════════ -->
+  <div class="section" id="cloudfront">
+
+    <!-- Architecture: CloudFront Distribution -->
+    <div class="arch-box">
+      <div class="arch-title">CloudFront — Request Flow</div>
+      <div class="arch-svg-wrap">
+        <svg viewBox="0 0 900 260" xmlns="http://www.w3.org/2000/svg" style="max-width:900px;width:100%">
+          <rect width="900" height="260" fill="#0d1b2a" rx="10"/>
+          <!-- User -->
+          <circle cx="60" cy="130" r="30" fill="#1e3044" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="60" y="125" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="700">USER</text>
+          <text x="60" y="138" text-anchor="middle" fill="#8ba4bf" font-size="8">Browser</text>
+          <!-- Arrow 1 -->
+          <line x1="92" y1="130" x2="148" y2="130" stroke="#3b82f6" stroke-width="1.5"/>
+          <polygon points="148,130 140,126 140,134" fill="#3b82f6"/>
+          <text x="120" y="120" text-anchor="middle" fill="#8ba4bf" font-size="8">DNS lookup</text>
+          <!-- Edge Location -->
+          <rect x="150" y="90" width="130" height="80" rx="8" fill="rgba(59,130,246,0.1)" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="215" y="116" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="700">EDGE LOCATION</text>
+          <text x="215" y="132" text-anchor="middle" fill="#8ba4bf" font-size="8">400+ PoPs globally</text>
+          <text x="215" y="148" text-anchor="middle" fill="#34d399" font-size="8">Cache HIT → return</text>
+          <text x="215" y="162" text-anchor="middle" fill="#f87171" font-size="8">Cache MISS → fetch</text>
+          <!-- Arrow cache miss -->
+          <line x1="280" y1="130" x2="336" y2="130" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <polygon points="336,130 328,126 328,134" fill="#ef4444"/>
+          <text x="308" y="120" text-anchor="middle" fill="#f87171" font-size="8">MISS</text>
+          <!-- Regional Edge Cache -->
+          <rect x="338" y="90" width="140" height="80" rx="8" fill="rgba(245,158,11,0.08)" stroke="#f59e0b" stroke-width="1.5"/>
+          <text x="408" y="116" text-anchor="middle" fill="#fbbf24" font-size="9" font-weight="700">REGIONAL EDGE</text>
+          <text x="408" y="130" text-anchor="middle" fill="#fbbf24" font-size="9" font-weight="700">CACHE</text>
+          <text x="408" y="148" text-anchor="middle" fill="#8ba4bf" font-size="8">Larger cache, fewer requests</text>
+          <text x="408" y="162" text-anchor="middle" fill="#8ba4bf" font-size="8">to Origin Shield / Origin</text>
+          <!-- Arrow to Origin Shield -->
+          <line x1="478" y1="130" x2="534" y2="130" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <polygon points="534,130 526,126 526,134" fill="#ef4444"/>
+          <!-- Origin Shield (optional) -->
+          <rect x="536" y="90" width="130" height="80" rx="8" fill="rgba(16,185,129,0.07)" stroke="#10b981" stroke-width="1" stroke-dasharray="4,3"/>
+          <text x="601" y="116" text-anchor="middle" fill="#34d399" font-size="9" font-weight="700">ORIGIN SHIELD</text>
+          <text x="601" y="132" text-anchor="middle" fill="#8ba4bf" font-size="8">(Optional)</text>
+          <text x="601" y="148" text-anchor="middle" fill="#8ba4bf" font-size="8">Centralized cache layer</text>
+          <text x="601" y="162" text-anchor="middle" fill="#8ba4bf" font-size="8">Reduces origin requests</text>
+          <!-- Arrow to Origin -->
+          <line x1="666" y1="130" x2="722" y2="130" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <polygon points="722,130 714,126 714,134" fill="#ef4444"/>
+          <!-- Origin box -->
+          <rect x="724" y="68" width="140" height="124" rx="8" fill="#0f1923" stroke="#2a4a6e" stroke-width="1"/>
+          <text x="794" y="90" text-anchor="middle" fill="#8ba4bf" font-size="9" font-weight="700">ORIGIN</text>
+          <rect x="736" y="98" width="116" height="22" rx="4" fill="rgba(59,130,246,0.1)" stroke="#3b82f6" stroke-width="1"/>
+          <text x="794" y="113" text-anchor="middle" fill="#60a5fa" font-size="8">S3 Bucket (+ OAC)</text>
+          <rect x="736" y="126" width="116" height="22" rx="4" fill="rgba(59,130,246,0.1)" stroke="#3b82f6" stroke-width="1"/>
+          <text x="794" y="141" text-anchor="middle" fill="#60a5fa" font-size="8">ALB / EC2</text>
+          <rect x="736" y="154" width="116" height="22" rx="4" fill="rgba(59,130,246,0.1)" stroke="#3b82f6" stroke-width="1"/>
+          <text x="794" y="169" text-anchor="middle" fill="#60a5fa" font-size="8">Custom HTTP / API GW</text>
+          <!-- Lambda@Edge label -->
+          <rect x="150" y="200" width="250" height="36" rx="6" fill="rgba(168,85,247,0.1)" stroke="#a855f7" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="275" y="215" text-anchor="middle" fill="#d8b4fe" font-size="8" font-weight="700">LAMBDA@EDGE / CF FUNCTIONS</text>
+          <text x="275" y="228" text-anchor="middle" fill="#9ab4cc" font-size="8">Viewer Req · Viewer Resp · Origin Req · Origin Resp</text>
+          <!-- Cache HIT arrow back -->
+          <path d="M215 90 Q215 50 130 50 Q60 50 60 100" stroke="#10b981" stroke-width="1.5" stroke-dasharray="4,3" fill="none"/>
+          <polygon points="60,100 56,92 64,92" fill="#10b981"/>
+          <text x="138" y="44" text-anchor="middle" fill="#34d399" font-size="8">Cache HIT</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Architecture: Route 53 Routing Policies -->
+    <div class="arch-box">
+      <div class="arch-title">Route 53 — Routing Policies at a Glance</div>
+      <div class="arch-svg-wrap">
+        <svg viewBox="0 0 900 190" xmlns="http://www.w3.org/2000/svg" style="max-width:900px;width:100%">
+          <rect width="900" height="190" fill="#0d1b2a" rx="10"/>
+          <!-- Simple -->
+          <rect x="20" y="30" width="118" height="130" rx="8" fill="#0f1923" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="79" y="55" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="700">SIMPLE</text>
+          <text x="79" y="75" text-anchor="middle" fill="#8ba4bf" font-size="8">One record →</text>
+          <text x="79" y="89" text-anchor="middle" fill="#8ba4bf" font-size="8">one resource</text>
+          <text x="79" y="110" text-anchor="middle" fill="#fbbf24" font-size="8">No health checks</text>
+          <text x="79" y="124" text-anchor="middle" fill="#fbbf24" font-size="8">No failover</text>
+          <text x="79" y="145" text-anchor="middle" fill="#34d399" font-size="8">Use: static sites</text>
+          <!-- Weighted -->
+          <rect x="155" y="30" width="118" height="130" rx="8" fill="#0f1923" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="214" y="55" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="700">WEIGHTED</text>
+          <text x="214" y="75" text-anchor="middle" fill="#8ba4bf" font-size="8">Traffic split by</text>
+          <text x="214" y="89" text-anchor="middle" fill="#8ba4bf" font-size="8">numeric weights</text>
+          <text x="214" y="110" text-anchor="middle" fill="#34d399" font-size="8">✓ Health checks</text>
+          <text x="214" y="124" text-anchor="middle" fill="#34d399" font-size="8">Weight 0 = disable</text>
+          <text x="214" y="145" text-anchor="middle" fill="#34d399" font-size="8">Use: A/B testing</text>
+          <!-- Latency -->
+          <rect x="290" y="30" width="118" height="130" rx="8" fill="#0f1923" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="349" y="55" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="700">LATENCY</text>
+          <text x="349" y="75" text-anchor="middle" fill="#8ba4bf" font-size="8">Lowest RTT to</text>
+          <text x="349" y="89" text-anchor="middle" fill="#8ba4bf" font-size="8">AWS region</text>
+          <text x="349" y="110" text-anchor="middle" fill="#34d399" font-size="8">✓ Health checks</text>
+          <text x="349" y="124" text-anchor="middle" fill="#fbbf24" font-size="8">≠ geographically</text>
+          <text x="349" y="138" text-anchor="middle" fill="#fbbf24" font-size="8">closest</text>
+          <text x="349" y="154" text-anchor="middle" fill="#34d399" font-size="8">Use: global perf</text>
+          <!-- Failover -->
+          <rect x="425" y="30" width="118" height="130" rx="8" fill="#0f1923" stroke="#ef4444" stroke-width="1.5"/>
+          <text x="484" y="55" text-anchor="middle" fill="#f87171" font-size="9" font-weight="700">FAILOVER</text>
+          <text x="484" y="75" text-anchor="middle" fill="#8ba4bf" font-size="8">Primary → healthy</text>
+          <text x="484" y="89" text-anchor="middle" fill="#8ba4bf" font-size="8">Secondary → backup</text>
+          <text x="484" y="110" text-anchor="middle" fill="#f87171" font-size="8">Requires health check</text>
+          <text x="484" y="124" text-anchor="middle" fill="#8ba4bf" font-size="8">on primary</text>
+          <text x="484" y="145" text-anchor="middle" fill="#34d399" font-size="8">Use: DR / HA</text>
+          <!-- Geolocation -->
+          <rect x="560" y="30" width="118" height="130" rx="8" fill="#0f1923" stroke="#10b981" stroke-width="1.5"/>
+          <text x="619" y="55" text-anchor="middle" fill="#34d399" font-size="9" font-weight="700">GEOLOCATION</text>
+          <text x="619" y="75" text-anchor="middle" fill="#8ba4bf" font-size="8">User's country /</text>
+          <text x="619" y="89" text-anchor="middle" fill="#8ba4bf" font-size="8">continent → record</text>
+          <text x="619" y="110" text-anchor="middle" fill="#34d399" font-size="8">✓ Health checks</text>
+          <text x="619" y="124" text-anchor="middle" fill="#fbbf24" font-size="8">Need default record</text>
+          <text x="619" y="145" text-anchor="middle" fill="#34d399" font-size="8">Use: compliance</text>
+          <!-- Geoproximity -->
+          <rect x="695" y="30" width="118" height="130" rx="8" fill="#0f1923" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="754" y="55" text-anchor="middle" fill="#d8b4fe" font-size="9" font-weight="700">GEOPROXIMITY</text>
+          <text x="754" y="75" text-anchor="middle" fill="#8ba4bf" font-size="8">Location + Bias</text>
+          <text x="754" y="89" text-anchor="middle" fill="#8ba4bf" font-size="8">to shift traffic</text>
+          <text x="754" y="110" text-anchor="middle" fill="#d8b4fe" font-size="8">+bias = more traffic</text>
+          <text x="754" y="124" text-anchor="middle" fill="#d8b4fe" font-size="8">-bias = less traffic</text>
+          <text x="754" y="145" text-anchor="middle" fill="#a855f7" font-size="8">Needs Traffic Flow</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- CloudFront Concept Cards -->
+    <div class="divider" id="cloudfront-concepts">☁️ CloudFront Core Concepts</div>
+    <div class="cards-grid">
+
+      <div class="ccard">
+        <div class="cc-title">🌍 What is CloudFront?</div>
+        <div class="cc-body">
+          A global <strong>Content Delivery Network (CDN)</strong> with 400+ edge locations (Points of Presence) worldwide.
+          <ul>
+            <li>Caches content closer to users → lower latency</li>
+            <li>Reduces load on origin servers</li>
+            <li>Integrates with <strong>AWS Shield Standard</strong> (free DDoS) and <strong>WAF</strong></li>
+            <li>Supports HTTP/HTTPS, WebSocket, streaming</li>
+          </ul>
+          <strong>Charged for:</strong> data transfer out + HTTP requests (not for data between origin and CF in same region).
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title">🔒 Origin Access Control (OAC)</div>
+        <div class="cc-body">
+          Restricts S3 bucket access so <strong>only CloudFront</strong> can read it — bucket stays private.
+          <ul>
+            <li>Replaces legacy OAI (Origin Access Identity)</li>
+            <li>OAC uses <strong>IAM service principal</strong> (stronger auth)</li>
+            <li>S3 bucket policy: grants <code>s3:GetObject</code> to CloudFront service principal</li>
+            <li>Supports SSE-KMS encrypted S3 objects (OAI did not)</li>
+          </ul>
+          OAI still works but OAC is recommended for new distributions.
+        </div>
+      </div>
+
+      <div class="ccard amber">
+        <div class="cc-title">📋 Behaviors &amp; Cache Policies</div>
+        <div class="cc-body">
+          A <strong>Behavior</strong> maps a path pattern to an origin with specific settings:
+          <ul>
+            <li><code>/api/*</code> → ALB origin, cache disabled</li>
+            <li><code>/static/*</code> → S3 origin, long TTL</li>
+            <li><code>/*</code> → default origin</li>
+          </ul>
+          <strong>TTL control:</strong>
+          <ul>
+            <li>Default TTL: <strong>86,400s</strong> (24h)</li>
+            <li>Min TTL: 0 — Max TTL: 31,536,000s (1yr)</li>
+            <li>Origin can override via <code>Cache-Control: max-age</code> header</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title">🔑 Signed URLs vs Signed Cookies</div>
+        <div class="cc-body">
+          Both restrict content access to authorized users.
+          <ul>
+            <li><strong>Signed URL</strong> — access to <strong>one specific file</strong>. URL contains expiry + policy embedded.</li>
+            <li><strong>Signed Cookie</strong> — access to <strong>multiple files</strong> (e.g., entire video library). Set once, applies to all matching requests.</li>
+          </ul>
+          Both use RSA-2048 key pairs (CloudFront Key Groups). Use <strong>Trusted Key Groups</strong> (recommended) or AWS account root keys (legacy).
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title">♻️ Invalidations</div>
+        <div class="cc-body">
+          Force CloudFront to <strong>evict cached objects before TTL</strong>.
+          <ul>
+            <li>Path: <code>/index.html</code>, <code>/images/*</code>, <code>/*</code></li>
+            <li>Free: first 1,000 paths/month</li>
+            <li>Then: <strong>$0.005 per path</strong></li>
+          </ul>
+          <strong>Better alternative:</strong> Versioned filenames (<code>app.v2.js</code>) — old objects expire naturally and you never pay for invalidations.
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title">🌏 Geo-Restriction</div>
+        <div class="cc-body">
+          Block or allow access based on the viewer's <strong>country</strong> (GeoIP database).
+          <ul>
+            <li><strong>Allowlist</strong> — only named countries can access</li>
+            <li><strong>Blocklist</strong> — named countries are denied</li>
+            <li>Returns <strong>403 Forbidden</strong> for blocked requests</li>
+          </ul>
+          For country-specific <em>content</em> (not just access), use <strong>Lambda@Edge</strong> with <code>CloudFront-Viewer-Country</code> header.
+        </div>
+      </div>
+
+      <div class="ccard purple">
+        <div class="cc-title">⚡ Lambda@Edge vs CloudFront Functions</div>
+        <div class="cc-body">
+          <strong>Lambda@Edge:</strong>
+          <ul>
+            <li>All 4 events: Viewer Request/Response, Origin Request/Response</li>
+            <li>Node.js or Python, up to 30s (viewer) / 30s (origin)</li>
+            <li>10 GB memory, 1 MB package (viewer) / 50 MB (origin)</li>
+            <li>Use for: auth, body manipulation, redirects with DB lookups</li>
+          </ul>
+          <strong>CloudFront Functions:</strong>
+          <ul>
+            <li>Viewer Request &amp; Viewer Response <strong>only</strong></li>
+            <li>Sub-millisecond, 2 MB memory, 10 KB code</li>
+            <li>JS only, ~1/6 the cost of Lambda@Edge</li>
+            <li>Use for: URL rewrites, header normalization, A/B flags</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard green">
+        <div class="cc-title">🛡️ Origin Shield</div>
+        <div class="cc-body">
+          An <strong>optional additional caching layer</strong> between Regional Edge Caches and the origin.
+          <ul>
+            <li>All cache misses funnel through one regional shield location</li>
+            <li>Reduces origin requests dramatically for global traffic</li>
+            <li>Reduces origin bandwidth and load</li>
+            <li>Best for: origins with high egress costs (on-prem, non-AWS)</li>
+          </ul>
+          Enable per origin in the distribution settings.
+        </div>
+      </div>
+
+      <div class="ccard amber">
+        <div class="cc-title">💰 Price Classes</div>
+        <div class="cc-body">
+          Control costs by limiting which edge locations serve content:
+          <ul>
+            <li><strong>Price Class All</strong> — all regions, best performance</li>
+            <li><strong>Price Class 200</strong> — most regions (excludes most expensive)</li>
+            <li><strong>Price Class 100</strong> — North America + Europe only, lowest cost</li>
+          </ul>
+          Users in excluded regions are served from the nearest included edge location — higher latency but lower cost.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ═══════════════════════════════ ROUTE 53 ═══════════════════════════════ -->
+    <div class="divider" id="route53">🔵 Route 53 Core Concepts</div>
+    <div class="cards-grid">
+
+      <div class="ccard">
+        <div class="cc-title">📡 Alias vs CNAME</div>
+        <div class="cc-body">
+          <strong>CNAME:</strong>
+          <ul>
+            <li>Maps hostname → hostname</li>
+            <li><span style="color:#ef4444">✗</span> Cannot be used at <strong>zone apex</strong> (naked domain, e.g., <code>example.com</code>)</li>
+            <li>Charged per query</li>
+            <li>Works with any hostname (external too)</li>
+          </ul>
+          <strong>Alias:</strong>
+          <ul>
+            <li>Maps hostname → AWS resource endpoint</li>
+            <li><span style="color:#10b981">✓</span> Works at zone apex</li>
+            <li><strong>Free</strong> — no extra DNS query charge</li>
+            <li>Supports: ALB, NLB, CloudFront, S3 website, API GW, Beanstalk</li>
+            <li>Cannot target EC2 DNS names directly</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title">🏠 Hosted Zones</div>
+        <div class="cc-body">
+          <strong>Public Hosted Zone:</strong>
+          <ul>
+            <li>Resolves domain names on the public internet</li>
+            <li>Cost: $0.50/month/zone</li>
+          </ul>
+          <strong>Private Hosted Zone:</strong>
+          <ul>
+            <li>Resolves within associated VPCs only</li>
+            <li>Example: <code>db.internal</code> → 10.0.1.5</li>
+            <li>Not accessible from internet</li>
+            <li>Must enable <code>enableDnsSupport</code> + <code>enableDnsHostnames</code> in VPC</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard green">
+        <div class="cc-title">❤️ Health Checks</div>
+        <div class="cc-body">
+          Route 53 health checkers probe from <strong>15 global locations</strong>.
+          <ul>
+            <li><strong>Endpoint health check</strong> — HTTP/HTTPS/TCP probes</li>
+            <li>Healthy if <strong>≥18% of checkers</strong> report healthy</li>
+            <li><strong>Calculated health check</strong> — combines multiple child checks (AND/OR logic)</li>
+            <li><strong>CloudWatch alarm health check</strong> — for private resources; uses CW alarm state</li>
+          </ul>
+          Health checks drive <strong>Failover</strong> and <strong>Weighted</strong> (weight 0 disabled) routing.
+        </div>
+      </div>
+
+      <div class="ccard red">
+        <div class="cc-title">🔄 Failover Routing</div>
+        <div class="cc-body">
+          <strong>Active-Passive</strong> pattern:
+          <ul>
+            <li><strong>Primary</strong> record — serves traffic when healthy</li>
+            <li><strong>Secondary</strong> record — serves traffic when primary fails</li>
+            <li>Requires health check on primary</li>
+            <li>Secondary can be static S3 website (low-cost DR)</li>
+          </ul>
+          Combine with low TTL (60s) to minimize propagation delay during failover. <strong>Route 53 does NOT push updates</strong> — clients re-query after TTL expires.
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title">⚖️ Weighted Routing</div>
+        <div class="cc-body">
+          Distribute traffic proportionally:
+          <ul>
+            <li>Traffic share = <strong>record weight / total weight</strong></li>
+            <li>Weight <strong>0</strong> = record receives no traffic (but not deleted)</li>
+            <li>All weights 0 = traffic distributed equally</li>
+          </ul>
+          <strong>Use cases:</strong> blue/green deploy, canary release (10/90), A/B testing, gradual regional migration.
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title">🌍 Geolocation vs Geoproximity</div>
+        <div class="cc-body">
+          <strong>Geolocation:</strong>
+          <ul>
+            <li>Routes based on <em>where the user is</em> (country → continent → default)</li>
+            <li>Always create a <strong>default record</strong> (catch-all for unmatched locations)</li>
+            <li>Use: data sovereignty, localized content</li>
+          </ul>
+          <strong>Geoproximity</strong> (Traffic Flow only):
+          <ul>
+            <li>Routes based on user + resource location + <strong>bias</strong></li>
+            <li>Bias <code>+1 to +99</code> = expand reach toward resource</li>
+            <li>Bias <code>-1 to -99</code> = shrink reach</li>
+            <li>Use: gradual traffic shift between regions</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard purple">
+        <div class="cc-title">🔀 Route 53 Resolver (Hybrid DNS)</div>
+        <div class="cc-body">
+          Enables DNS resolution between VPCs and on-premises:
+          <ul>
+            <li><strong>Inbound Endpoint</strong> — on-premises DNS forwards queries <em>to</em> Route 53 for AWS-hosted domains</li>
+            <li><strong>Outbound Endpoint</strong> — VPC DNS forwards queries <em>to</em> on-premises DNS for internal domains (e.g., <code>.corp</code>)</li>
+            <li><strong>Resolver Rules</strong> — define which domains get forwarded where</li>
+          </ul>
+          Uses ENIs in your VPC. Deployed across AZs for HA.
+        </div>
+      </div>
+
+      <div class="ccard amber">
+        <div class="cc-title">📊 Route 53 Traffic Flow</div>
+        <div class="cc-body">
+          A visual policy editor for <strong>complex multi-condition routing</strong>:
+          <ul>
+            <li>Build tree-structured policies (combine Geo, Latency, Weighted, Failover)</li>
+            <li>Save as a <strong>Traffic Policy</strong> — reusable across hosted zones</li>
+            <li>Required for <strong>Geoproximity routing</strong></li>
+            <li>Version control for routing policies</li>
+          </ul>
+          Charged per policy record ($50/month/record) + per query.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- COMPARISON TABLES -->
+  <div class="section" id="compare">
+    <h2><span class="sec-icon">⚖️</span> Comparison Tables</h2>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Route 53 Routing Policies</p>
+    <div class="tbl-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Policy</th><th>Based On</th><th>Health Checks</th><th>Multiple Values</th><th>Best Use Case</th></tr></thead>
+        <tbody>
+          <tr><td>Simple</td><td>None (static)</td><td><span class="cross">✗</span></td><td><span class="partial">◑</span> Random one returned</td><td>Single resource, no routing logic</td></tr>
+          <tr><td>Weighted</td><td>Numeric weights</td><td><span class="tick">✓</span></td><td><span class="tick">✓</span></td><td>A/B testing, canary deploys</td></tr>
+          <tr><td>Latency</td><td>Network RTT to region</td><td><span class="tick">✓</span></td><td><span class="tick">✓</span></td><td>Best performance globally</td></tr>
+          <tr><td>Failover</td><td>Health check pass/fail</td><td><span class="tick">✓</span> Required</td><td><span class="cross">✗</span></td><td>Active-passive DR</td></tr>
+          <tr><td>Geolocation</td><td>User country/continent</td><td><span class="tick">✓</span></td><td><span class="cross">✗</span></td><td>Compliance, localized content</td></tr>
+          <tr><td>Geoproximity</td><td>Location + bias</td><td><span class="tick">✓</span></td><td><span class="cross">✗</span></td><td>Gradual region traffic shift</td></tr>
+          <tr><td>IP-based</td><td>CIDR of client</td><td><span class="tick">✓</span></td><td><span class="cross">✗</span></td><td>ISP-specific routing</td></tr>
+          <tr><td>Multivalue</td><td>Health-checked random</td><td><span class="tick">✓</span></td><td><span class="tick">✓</span> Up to 8</td><td>Client-side LB (not a replacement for ELB)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Lambda@Edge vs CloudFront Functions</p>
+    <div class="tbl-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Feature</th><th>CloudFront Functions</th><th>Lambda@Edge</th></tr></thead>
+        <tbody>
+          <tr><td>Runtime</td><td>JavaScript only</td><td>Node.js, Python</td></tr>
+          <tr><td>Triggered at</td><td>Viewer Request, Viewer Response</td><td>All 4 events (+ Origin Req/Resp)</td></tr>
+          <tr><td>Execution time</td><td>&lt; 1 ms</td><td>Up to 30s (viewer) / 30s (origin)</td></tr>
+          <tr><td>Memory</td><td>2 MB</td><td>128 MB – 10 GB</td></tr>
+          <tr><td>Package size</td><td>10 KB</td><td>1 MB (viewer) / 50 MB (origin)</td></tr>
+          <tr><td>Access to network/files</td><td><span class="cross">✗</span></td><td><span class="tick">✓</span></td></tr>
+          <tr><td>Request body access</td><td><span class="cross">✗</span></td><td><span class="tick">✓</span></td></tr>
+          <tr><td>Cost</td><td>~$0.10 per 1M invocations</td><td>~$0.60 per 1M invocations</td></tr>
+          <tr><td>Best for</td><td>URL rewrite, header normalize, A/B</td><td>Auth, body transform, DB lookups, redirects</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">CNAME vs Alias</p>
+    <div class="tbl-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Feature</th><th>CNAME</th><th>Alias</th></tr></thead>
+        <tbody>
+          <tr><td>Zone apex (naked domain)</td><td><span class="cross">✗</span> Not allowed</td><td><span class="tick">✓</span> Allowed</td></tr>
+          <tr><td>Target</td><td>Any hostname</td><td>AWS resources only</td></tr>
+          <tr><td>DNS query charge</td><td><span class="cross">✗</span> Charged</td><td><span class="tick">✓</span> Free</td></tr>
+          <tr><td>TTL</td><td>Configurable</td><td>AWS-managed (not configurable)</td></tr>
+          <tr><td>Health checks</td><td><span class="tick">✓</span></td><td><span class="tick">✓</span></td></tr>
+          <tr><td>Targets EC2 DNS</td><td><span class="tick">✓</span></td><td><span class="cross">✗</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Route 53 Health Check Types</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Type</th><th>How It Works</th><th>Use For</th></tr></thead>
+        <tbody>
+          <tr><td>Endpoint</td><td>15 global checkers probe via HTTP/HTTPS/TCP every 10s or 30s</td><td>Public-facing endpoints</td></tr>
+          <tr><td>Calculated</td><td>Aggregates child health checks (AND/OR, min healthy count)</td><td>Multi-component service health</td></tr>
+          <tr><td>CloudWatch Alarm</td><td>Monitors CW alarm state (good for private resources in VPC)</td><td>Private endpoints, on-prem</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- EXAM TIPS -->
+  <div class="section" id="tips">
+    <h2><span class="sec-icon">🎓</span> Exam Tips</h2>
+    <div class="tips-grid">
+      <div class="tip">
+        <div class="tip-lbl">OAC vs OAI</div>
+        <p><strong>OAC is the current recommended way</strong> to restrict S3 access to CloudFront. OAI is legacy. Any new question about "restrict S3 bucket to CloudFront only" = OAC. OAC also supports SSE-KMS; OAI does not.</p>
+      </div>
+      <div class="tip green">
+        <div class="tip-lbl">Signed URLs vs Cookies</div>
+        <p><strong>One file → Signed URL. Multiple files → Signed Cookies.</strong> Both restrict access. Cookies don't require per-URL signing — set once and all matching requests are validated.</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">Alias at Zone Apex</div>
+        <p><strong>CNAME cannot be used at example.com (zone apex).</strong> Always use Alias records for the naked domain pointing to ALB, CloudFront, S3, API GW, or Elastic Beanstalk. Alias records are also free.</p>
+      </div>
+      <div class="tip red">
+        <div class="tip-lbl">Latency ≠ Nearest</div>
+        <p><strong>Latency-based routing routes to the AWS region with lowest network RTT</strong> — not necessarily geographically closest. Different internet peering can mean a farther region has lower latency.</p>
+      </div>
+      <div class="tip purple">
+        <div class="tip-lbl">Geolocation Default Record</div>
+        <p>Always create a <strong>default record</strong> for Geolocation routing. If a user's location doesn't match any country/continent rule, Route 53 returns NXDOMAIN without a default record.</p>
+      </div>
+      <div class="tip">
+        <div class="tip-lbl">Lambda@Edge Trigger</div>
+        <p><strong>Origin Request</strong> = runs before request hits origin, after checking cache. Use for: adding headers, auth that shouldn't expose origin, caching based on query params. <strong>Origin Response</strong> = after origin responds, before caching.</p>
+      </div>
+      <div class="tip green">
+        <div class="tip-lbl">CloudFront + WAF</div>
+        <p>WAF can be attached to CloudFront to filter requests <strong>globally at the edge</strong> before they reach any origin. This is more cost-effective than regional WAF on each ALB for global DDoS/OWASP protection.</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">Private Hosted Zone</div>
+        <p>For Route 53 Private Hosted Zone to work, the VPC must have <strong>enableDnsResolution</strong> and <strong>enableDnsHostnames</strong> enabled. Without both, <code>.internal</code> domains won't resolve inside the VPC.</p>
+      </div>
+      <div class="tip red">
+        <div class="tip-lbl">TTL &amp; Failover Speed</div>
+        <p><strong>Low TTL (60s) is critical for fast failover.</strong> Route 53 cannot force clients to re-query — they serve cached answers until TTL expires. Increase TTL only after DNS changes are confirmed stable.</p>
+      </div>
+      <div class="tip">
+        <div class="tip-lbl">Route 53 Resolver</div>
+        <p>For <strong>hybrid DNS</strong> (on-prem ↔ AWS), use Route 53 Resolver with Inbound + Outbound Endpoints. Inbound = on-prem → AWS. Outbound = AWS → on-prem. Both use ENIs in your VPC subnets.</p>
+      </div>
+      <div class="tip green">
+        <div class="tip-lbl">Invalidation Best Practice</div>
+        <p>Instead of expensive invalidations, <strong>version your file names</strong> (<code>main.v3.js</code>) so new deploys use new URLs — old TTLs expire naturally and you avoid invalidation costs.</p>
+      </div>
+      <div class="tip purple">
+        <div class="tip-lbl">Geoproximity Requires Traffic Flow</div>
+        <p><strong>Geoproximity routing is only available via Route 53 Traffic Flow</strong> — it cannot be configured through regular record creation in the console. The visual editor is required.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MNEMONICS -->
+  <div class="section" id="mnemonics">
+    <h2><span class="sec-icon">🧠</span> Mnemonics</h2>
+    <div class="mnem-grid">
+      <div class="mnem">
+        <div class="mnem-word">SAFE</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">S</span><span>Signed URLs/Cookies — content auth</span></div>
+          <div class="mnem-row"><span class="mnem-letter">A</span><span>Alias — free, works at zone apex</span></div>
+          <div class="mnem-row"><span class="mnem-letter">F</span><span>Failover — primary + secondary + health check</span></div>
+          <div class="mnem-row"><span class="mnem-letter">E</span><span>Edge — Lambda@Edge for complex logic</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">GOAL</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">G</span><span>Geolocation — where user IS (country)</span></div>
+          <div class="mnem-row"><span class="mnem-letter">O</span><span>OAC — S3 private with CloudFront</span></div>
+          <div class="mnem-row"><span class="mnem-letter">A</span><span>A/B test → Weighted routing</span></div>
+          <div class="mnem-row"><span class="mnem-letter">L</span><span>Latency — best perf (not nearest geo)</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">PRICE</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">P</span><span>Price Class 100 = NA + Europe only</span></div>
+          <div class="mnem-row"><span class="mnem-letter">R</span><span>Resolver = hybrid on-prem ↔ AWS DNS</span></div>
+          <div class="mnem-row"><span class="mnem-letter">I</span><span>Invalidation = evict cache ($0.005/path)</span></div>
+          <div class="mnem-row"><span class="mnem-letter">C</span><span>CF Functions = cheap, viewer events only</span></div>
+          <div class="mnem-row"><span class="mnem-letter">E</span><span>Edge Shield = Origin Shield reduces origin load</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">WGFL</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">W</span><span>Weighted — traffic by percentage/weight</span></div>
+          <div class="mnem-row"><span class="mnem-letter">G</span><span>Geoproximity — bias to shift traffic</span></div>
+          <div class="mnem-row"><span class="mnem-letter">F</span><span>Failover — active-passive DR pattern</span></div>
+          <div class="mnem-row"><span class="mnem-letter">L</span><span>Latency — lowest RTT wins</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK REF VALUES -->
+  <div class="section" id="quickref">
+    <h2><span class="sec-icon">⚡</span> Quick Reference Values</h2>
+    <div class="qr-grid">
+      <div class="qr"><div class="qr-val">86,400 s</div><div class="qr-key">Default CloudFront Cache TTL (24h)</div></div>
+      <div class="qr"><div class="qr-val">0 → 31,536,000</div><div class="qr-key">CloudFront Min → Max TTL range</div></div>
+      <div class="qr"><div class="qr-val">1,000</div><div class="qr-key">Free CloudFront invalidation paths/month</div></div>
+      <div class="qr"><div class="qr-val">$0.005</div><div class="qr-key">Per path after free tier (invalidations)</div></div>
+      <div class="qr"><div class="qr-val">400+</div><div class="qr-key">CloudFront edge locations (PoPs)</div></div>
+      <div class="qr"><div class="qr-val">Price Class 100</div><div class="qr-key">NA + Europe only (cheapest)</div></div>
+      <div class="qr"><div class="qr-val">10 KB</div><div class="qr-key">Max CloudFront Functions code size</div></div>
+      <div class="qr"><div class="qr-val">50 MB</div><div class="qr-key">Lambda@Edge max package (origin events)</div></div>
+      <div class="qr"><div class="qr-val">15</div><div class="qr-key">Route 53 global health check locations</div></div>
+      <div class="qr"><div class="qr-val">≥ 18%</div><div class="qr-key">Checkers reporting healthy = endpoint healthy</div></div>
+      <div class="qr"><div class="qr-val">$0.50/mo</div><div class="qr-key">Route 53 hosted zone cost</div></div>
+      <div class="qr"><div class="qr-val">8</div><div class="qr-key">Max records returned by Multivalue routing</div></div>
+      <div class="qr"><div class="qr-val">0</div><div class="qr-key">Weight value to disable a Weighted record</div></div>
+      <div class="qr"><div class="qr-val">±99</div><div class="qr-key">Max bias in Geoproximity routing</div></div>
+      <div class="qr"><div class="qr-val">53</div><div class="qr-key">DNS port (why Route 53 is named so)</div></div>
+      <div class="qr"><div class="qr-val">OAC</div><div class="qr-key">Recommended S3+CloudFront auth (replaces OAI)</div></div>
+    </div>
+  </div>
+
+  <!-- TRIGGER WORDS -->
+  <div class="section" id="triggers">
+    <h2><span class="sec-icon">🎯</span> Exam Trigger Words → Answer</h2>
+    <div class="trigger-grid">
+      <div class="tr-row"><span class="tr-kw">Private S3 + CloudFront</span><span class="tr-ans">Origin Access Control (OAC) on the distribution</span></div>
+      <div class="tr-row"><span class="tr-kw">One video file restricted</span><span class="tr-ans">CloudFront Signed URL (single resource)</span></div>
+      <div class="tr-row"><span class="tr-kw">Entire video library restricted</span><span class="tr-ans">CloudFront Signed Cookies (multiple files)</span></div>
+      <div class="tr-row"><span class="tr-kw">Block certain countries</span><span class="tr-ans">CloudFront Geo-Restriction (allowlist/blocklist)</span></div>
+      <div class="tr-row"><span class="tr-kw">Different content per country</span><span class="tr-ans">Lambda@Edge — inspect CloudFront-Viewer-Country</span></div>
+      <div class="tr-row"><span class="tr-kw">Sub-ms edge customization</span><span class="tr-ans">CloudFront Functions (viewer req/resp)</span></div>
+      <div class="tr-row"><span class="tr-kw">Auth before hitting origin</span><span class="tr-ans">Lambda@Edge at Origin Request</span></div>
+      <div class="tr-row"><span class="tr-kw">Reduce origin requests</span><span class="tr-ans">CloudFront Origin Shield</span></div>
+      <div class="tr-row"><span class="tr-kw">Global WAF at edge</span><span class="tr-ans">WAF attached to CloudFront distribution</span></div>
+      <div class="tr-row"><span class="tr-kw">Force cache refresh</span><span class="tr-ans">CloudFront Invalidation (or version filenames)</span></div>
+      <div class="tr-row"><span class="tr-kw">Cost-reduce CloudFront</span><span class="tr-ans">Price Class 100 (NA + Europe only)</span></div>
+      <div class="tr-row"><span class="tr-kw">example.com → ALB (apex)</span><span class="tr-ans">Route 53 Alias record (CNAME can't be apex)</span></div>
+      <div class="tr-row"><span class="tr-kw">Best performance globally</span><span class="tr-ans">Route 53 Latency-based routing</span></div>
+      <div class="tr-row"><span class="tr-kw">Canary deploy / A/B test</span><span class="tr-ans">Route 53 Weighted routing (e.g., 10/90)</span></div>
+      <div class="tr-row"><span class="tr-kw">Active-passive DR failover</span><span class="tr-ans">Route 53 Failover routing + health checks</span></div>
+      <div class="tr-row"><span class="tr-kw">Data residency / compliance</span><span class="tr-ans">Route 53 Geolocation routing</span></div>
+      <div class="tr-row"><span class="tr-kw">Shift traffic between regions gradually</span><span class="tr-ans">Geoproximity routing with bias (Traffic Flow)</span></div>
+      <div class="tr-row"><span class="tr-kw">On-premises DNS → AWS resolution</span><span class="tr-ans">Route 53 Resolver Inbound Endpoint</span></div>
+      <div class="tr-row"><span class="tr-kw">VPC queries .corp domain</span><span class="tr-ans">Route 53 Resolver Outbound Endpoint + rule</span></div>
+      <div class="tr-row"><span class="tr-kw">db.internal resolves in VPC</span><span class="tr-ans">Route 53 Private Hosted Zone associated to VPC</span></div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:40px">
+    <a href="chapter9.html" style="display:inline-flex;align-items:center;gap:8px;background:#3b82f6;color:#fff;padding:12px 28px;border-radius:10px;font-weight:700;font-size:0.95rem;text-decoration:none">🌐 Take Mock Test — Chapter 09</a>
+    &nbsp;&nbsp;
+    <a href="index.html" style="display:inline-flex;align-items:center;gap:8px;background:#0f1923;color:#8ba4bf;border:1px solid #2a3850;padding:12px 28px;border-radius:10px;font-weight:700;font-size:0.95rem;text-decoration:none">← Back to Index</a>
+  </div>
+
+</div>
+</body>
+</html>

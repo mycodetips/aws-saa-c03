@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 14 Notes — AWS Security Services | AWS SAA-C03</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;line-height:1.6}
+  #hdr{position:sticky;top:0;z-index:100;background:#1e293b;border-bottom:3px solid #ef4444;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  #hdr-left{display:flex;align-items:center;gap:16px}
+  #back-btn{background:#ef4444;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+  #hdr-info{display:flex;flex-direction:column;gap:2px}
+  #hdr-eyebrow{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+  #hdr-title{font-size:22px;font-weight:800;color:#f1f5f9}
+  #hdr-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;margin-top:4px;width:fit-content}
+  #nav-pills{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{background:#334155;color:#94a3b8;border:none;padding:7px 14px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .2s}
+  .pill:hover,.pill.active{background:#ef4444;color:#fff}
+  .content{max-width:1100px;margin:0 auto;padding:32px 20px}
+  .section{margin-bottom:48px}
+  .section-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#ef4444;margin-bottom:20px;padding-bottom:8px;border-bottom:1px solid #1e293b}
+  .diagram-box{background:#1e293b;border-radius:12px;padding:24px;border:1px solid #334155;margin-bottom:24px;overflow-x:auto}
+  .diagram-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;margin-bottom:16px;text-align:center}
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-bottom:24px}
+  .card{background:#1e293b;border-radius:10px;padding:20px;border:1px solid #334155;border-top:3px solid #ef4444}
+  .card-title{font-size:14px;font-weight:700;color:#f1f5f9;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .card-body{font-size:13px;color:#94a3b8;line-height:1.7}
+  .card-body strong{color:#e2e8f0}
+  .card-body code{background:#0f172a;color:#ef4444;padding:1px 6px;border-radius:4px;font-size:12px}
+  .card-body ul{margin-left:16px;margin-top:6px}
+  .card-body li{margin-bottom:4px}
+  .tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;margin-right:4px;margin-bottom:4px}
+  .tag-red{background:rgba(239,68,68,0.2);color:#fca5a5}
+  .tag-green{background:rgba(16,185,129,0.2);color:#6ee7b7}
+  .tag-blue{background:rgba(59,130,246,0.2);color:#93c5fd}
+  .tag-amber{background:rgba(245,158,11,0.2);color:#fcd34d}
+  .tag-purple{background:rgba(139,92,246,0.2);color:#c4b5fd}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:24px}
+  th{background:#334155;color:#f1f5f9;padding:10px 14px;text-align:left;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  td{padding:10px 14px;border-bottom:1px solid #1e293b;color:#cbd5e1;vertical-align:top}
+  tr:hover td{background:#1e293b}
+  .yes{color:#10b981;font-weight:700}
+  .no{color:#ef4444;font-weight:700}
+  .tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;margin-bottom:24px}
+  .tip{background:#1e293b;border-radius:8px;padding:16px;border-left:3px solid #ef4444;font-size:13px;color:#cbd5e1;line-height:1.6}
+  .tip strong{color:#fca5a5}
+  .mnemonic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+  .mnemonic{background:#1e293b;border-radius:10px;padding:18px;border:1px solid #334155}
+  .mnemonic-word{font-size:28px;font-weight:800;color:#ef4444;letter-spacing:.08em;margin-bottom:8px;font-family:monospace}
+  .mnemonic-body{font-size:13px;color:#94a3b8;line-height:1.8}
+  .mnemonic-body span{color:#f1f5f9;font-weight:700}
+  .qref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:24px}
+  .qref{background:#1e293b;border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border:1px solid #334155}
+  .qref-label{font-size:12px;color:#94a3b8}
+  .qref-val{font-size:14px;font-weight:700;color:#ef4444;text-align:right}
+  .trigger-table td:first-child{color:#fcd34d;font-weight:600;font-family:monospace;font-size:12px}
+  .trigger-table td:last-child{color:#6ee7b7;font-weight:600}
+  .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+  .cta{padding:12px 24px;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;text-align:center;border:none;cursor:pointer}
+  .cta-primary{background:#ef4444;color:#fff}
+  .cta-secondary{background:#334155;color:#e2e8f0}
+  @media(max-width:640px){#nav-pills{display:none}.cards-grid{grid-template-columns:1fr}.tips-grid{grid-template-columns:1fr}.qref-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div id="hdr-left">
+    <a href="index.html" id="back-btn">← Index</a>
+    <div id="hdr-info">
+      <div id="hdr-eyebrow">Chapter 14 — Key Notes</div>
+      <div id="hdr-title">AWS Security Services</div>
+      <div id="hdr-badge">🛡️ Domain 1 — Secure Architectures (30%)</div>
+    </div>
+  </div>
+  <nav id="nav-pills">
+    <a href="#iam" class="pill">IAM</a>
+    <a href="#kms" class="pill">KMS</a>
+    <a href="#detection" class="pill">Detection</a>
+    <a href="#network" class="pill">Network</a>
+    <a href="#identity" class="pill">Identity</a>
+    <a href="#compare" class="pill">Compare</a>
+    <a href="#exam-tips" class="pill">Exam Tips</a>
+    <a href="#quick-ref" class="pill">Quick Ref</a>
+  </nav>
+</div>
+
+<div class="content">
+
+  <!-- ═══════════════════════════════════════════════════════ DIAGRAMS -->
+  <div class="section">
+
+    <div class="diagram-box">
+      <div class="diagram-title">IAM POLICY EVALUATION — DECISION FLOW</div>
+      <svg viewBox="0 0 900 320" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:900px;display:block;margin:0 auto">
+        <!-- Background panels -->
+        <rect x="10" y="10" width="880" height="300" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+
+        <!-- Step boxes -->
+        <!-- Step 1: Start -->
+        <rect x="30" y="120" width="100" height="50" rx="8" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+        <text x="80" y="141" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">REQUEST</text>
+        <text x="80" y="157" text-anchor="middle" fill="#94a3b8" font-size="10">Incoming API call</text>
+
+        <!-- Arrow -->
+        <line x1="130" y1="145" x2="155" y2="145" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+        <!-- Step 2: Explicit Deny -->
+        <rect x="155" y="110" width="110" height="70" rx="8" fill="rgba(239,68,68,0.15)" stroke="#ef4444" stroke-width="1.5"/>
+        <text x="210" y="131" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="700">① EXPLICIT</text>
+        <text x="210" y="144" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="700">DENY?</text>
+        <text x="210" y="162" text-anchor="middle" fill="#94a3b8" font-size="9">Any policy</text>
+        <text x="210" y="173" text-anchor="middle" fill="#94a3b8" font-size="9">explicit deny</text>
+        <!-- YES → DENY -->
+        <line x1="210" y1="110" x2="210" y2="70" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrd)"/>
+        <text x="220" y="92" fill="#fca5a5" font-size="10" font-weight="600">YES</text>
+        <rect x="170" y="30" width="80" height="32" rx="6" fill="#dc2626"/>
+        <text x="210" y="50" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">DENY</text>
+
+        <!-- Arrow -->
+        <line x1="265" y1="145" x2="290" y2="145" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+        <text x="277" y="139" text-anchor="middle" fill="#94a3b8" font-size="9">NO</text>
+
+        <!-- Step 3: SCPs -->
+        <rect x="290" y="110" width="110" height="70" rx="8" fill="rgba(239,68,68,0.1)" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,2"/>
+        <text x="345" y="131" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="700">② SCPs</text>
+        <text x="345" y="144" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="700">ALLOW?</text>
+        <text x="345" y="162" text-anchor="middle" fill="#94a3b8" font-size="9">Org guardrail</text>
+        <text x="345" y="173" text-anchor="middle" fill="#94a3b8" font-size="9">(member accts)</text>
+        <!-- NO → DENY -->
+        <line x1="345" y1="110" x2="345" y2="70" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrd)"/>
+        <text x="355" y="92" fill="#fca5a5" font-size="10" font-weight="600">NO</text>
+        <rect x="305" y="30" width="80" height="32" rx="6" fill="#dc2626"/>
+        <text x="345" y="50" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">DENY</text>
+
+        <!-- Arrow -->
+        <line x1="400" y1="145" x2="425" y2="145" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+        <text x="412" y="139" text-anchor="middle" fill="#94a3b8" font-size="9">YES</text>
+
+        <!-- Step 4: Resource-based -->
+        <rect x="425" y="110" width="110" height="70" rx="8" fill="rgba(59,130,246,0.1)" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="480" y="131" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="700">③ RESOURCE</text>
+        <text x="480" y="144" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="700">POLICY?</text>
+        <text x="480" y="162" text-anchor="middle" fill="#94a3b8" font-size="9">Bucket policy,</text>
+        <text x="480" y="173" text-anchor="middle" fill="#94a3b8" font-size="9">trust policy…</text>
+
+        <!-- Arrow -->
+        <line x1="535" y1="145" x2="560" y2="145" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+        <!-- Step 5: Identity-based -->
+        <rect x="560" y="110" width="110" height="70" rx="8" fill="rgba(59,130,246,0.1)" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="615" y="131" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="700">④ IDENTITY</text>
+        <text x="615" y="144" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="700">POLICY?</text>
+        <text x="615" y="162" text-anchor="middle" fill="#94a3b8" font-size="9">IAM user/role</text>
+        <text x="615" y="173" text-anchor="middle" fill="#94a3b8" font-size="9">policies</text>
+
+        <!-- Arrow -->
+        <line x1="670" y1="145" x2="695" y2="145" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+        <!-- Step 6: Permission Boundary -->
+        <rect x="695" y="110" width="115" height="70" rx="8" fill="rgba(245,158,11,0.1)" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="752" y="131" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">⑤ PERMISSION</text>
+        <text x="752" y="144" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="700">BOUNDARY?</text>
+        <text x="752" y="162" text-anchor="middle" fill="#94a3b8" font-size="9">Max ceiling</text>
+        <text x="752" y="173" text-anchor="middle" fill="#94a3b8" font-size="9">for entity</text>
+
+        <!-- YES → ALLOW -->
+        <line x1="752" y1="180" x2="752" y2="250" stroke="#10b981" stroke-width="1.5" marker-end="url(#arra)"/>
+        <rect x="712" y="250" width="80" height="32" rx="6" fill="#10b981"/>
+        <text x="752" y="270" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">ALLOW</text>
+
+        <!-- NO → DENY from boundary -->
+        <line x1="810" y1="145" x2="840" y2="145" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrd)"/>
+        <text x="825" y="139" text-anchor="middle" fill="#fca5a5" font-size="9">NO</text>
+        <rect x="840" y="129" width="48" height="32" rx="6" fill="#dc2626"/>
+        <text x="864" y="149" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">DENY</text>
+
+        <!-- Rule label bottom -->
+        <text x="450" y="300" text-anchor="middle" fill="#475569" font-size="11">Implicit deny is the default — an action must be explicitly Allowed at every applicable step</text>
+
+        <defs>
+          <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#475569"/>
+          </marker>
+          <marker id="arrd" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#ef4444"/>
+          </marker>
+          <marker id="arra" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#10b981"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+
+    <div class="diagram-box">
+      <div class="diagram-title">AWS SECURITY SERVICES LANDSCAPE</div>
+      <svg viewBox="0 0 900 380" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:900px;display:block;margin:0 auto">
+        <rect x="10" y="10" width="880" height="360" rx="10" fill="#0f172a" stroke="#334155"/>
+
+        <!-- Column 1: Identity & Access -->
+        <rect x="25" y="25" width="195" height="330" rx="8" fill="rgba(239,68,68,0.06)" stroke="rgba(239,68,68,0.3)" stroke-width="1"/>
+        <text x="122" y="46" text-anchor="middle" fill="#ef4444" font-size="11" font-weight="700">IDENTITY &amp; ACCESS</text>
+
+        <rect x="40" y="55" width="165" height="42" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="122" y="71" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">🔐 IAM</text>
+        <text x="122" y="85" text-anchor="middle" fill="#94a3b8" font-size="9">Users · Roles · Policies · Boundaries</text>
+
+        <rect x="40" y="105" width="165" height="42" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="122" y="121" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">🏢 AWS Organizations</text>
+        <text x="122" y="135" text-anchor="middle" fill="#94a3b8" font-size="9">SCPs · OUs · Mgmt account</text>
+
+        <rect x="40" y="155" width="165" height="42" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="122" y="171" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">👤 Cognito</text>
+        <text x="122" y="185" text-anchor="middle" fill="#94a3b8" font-size="9">User Pools · Identity Pools · STS</text>
+
+        <rect x="40" y="205" width="165" height="42" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="122" y="221" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">🔍 IAM Access Analyzer</text>
+        <text x="122" y="235" text-anchor="middle" fill="#94a3b8" font-size="9">External access · Policy validation</text>
+
+        <rect x="40" y="255" width="165" height="42" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="122" y="271" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">📜 AWS Artifact</text>
+        <text x="122" y="285" text-anchor="middle" fill="#94a3b8" font-size="9">SOC · PCI DSS · ISO certs</text>
+
+        <!-- Column 2: Key & Secret Mgmt -->
+        <rect x="235" y="25" width="195" height="330" rx="8" fill="rgba(245,158,11,0.06)" stroke="rgba(245,158,11,0.3)" stroke-width="1"/>
+        <text x="332" y="46" text-anchor="middle" fill="#f59e0b" font-size="11" font-weight="700">KEY &amp; SECRET MGMT</text>
+
+        <rect x="250" y="55" width="165" height="52" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="332" y="71" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">🗝️ AWS KMS</text>
+        <text x="332" y="85" text-anchor="middle" fill="#94a3b8" font-size="9">CMKs · Rotation · Encryption Context</text>
+        <text x="332" y="98" text-anchor="middle" fill="#fcd34d" font-size="9">FIPS 140-2 Level 2 · Multi-tenant</text>
+
+        <rect x="250" y="115" width="165" height="52" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="332" y="131" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">🏦 AWS CloudHSM</text>
+        <text x="332" y="145" text-anchor="middle" fill="#94a3b8" font-size="9">Dedicated HSM · Single-tenant</text>
+        <text x="332" y="158" text-anchor="middle" fill="#fcd34d" font-size="9">FIPS 140-2 Level 3 · Customer control</text>
+
+        <rect x="250" y="175" width="165" height="42" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="332" y="191" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">🔒 Secrets Manager</text>
+        <text x="332" y="205" text-anchor="middle" fill="#94a3b8" font-size="9">Auto-rotation · Lambda fn · RDS native</text>
+
+        <rect x="250" y="225" width="165" height="42" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="332" y="241" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">📋 SSM Parameter Store</text>
+        <text x="332" y="255" text-anchor="middle" fill="#94a3b8" font-size="9">SecureString (KMS) · No auto-rotation</text>
+
+        <rect x="250" y="275" width="165" height="42" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="332" y="291" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">📜 ACM</text>
+        <text x="332" y="305" text-anchor="middle" fill="#94a3b8" font-size="9">SSL/TLS · Auto-renew DNS · Free public</text>
+
+        <!-- Column 3: Detection & Monitoring -->
+        <rect x="445" y="25" width="195" height="330" rx="8" fill="rgba(16,185,129,0.06)" stroke="rgba(16,185,129,0.3)" stroke-width="1"/>
+        <text x="542" y="46" text-anchor="middle" fill="#10b981" font-size="11" font-weight="700">DETECTION &amp; MONITORING</text>
+
+        <rect x="460" y="55" width="165" height="52" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="542" y="71" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">🛡️ GuardDuty</text>
+        <text x="542" y="85" text-anchor="middle" fill="#94a3b8" font-size="9">Threat detection · ML · No agents</text>
+        <text x="542" y="98" text-anchor="middle" fill="#6ee7b7" font-size="9">VPC Logs + DNS + CloudTrail</text>
+
+        <rect x="460" y="115" width="165" height="52" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="542" y="131" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">🔬 Inspector</text>
+        <text x="542" y="145" text-anchor="middle" fill="#94a3b8" font-size="9">CVE scanning · EC2 / ECR / Lambda</text>
+        <text x="542" y="158" text-anchor="middle" fill="#6ee7b7" font-size="9">Needs SSM Agent for EC2</text>
+
+        <rect x="460" y="175" width="165" height="42" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="542" y="191" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">🔎 Amazon Macie</text>
+        <text x="542" y="205" text-anchor="middle" fill="#94a3b8" font-size="9">PII in S3 · ML classification</text>
+
+        <rect x="460" y="225" width="165" height="42" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="542" y="241" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">🏠 Security Hub</text>
+        <text x="542" y="255" text-anchor="middle" fill="#94a3b8" font-size="9">Aggregator · ASFF · CIS/PCI dashboards</text>
+
+        <rect x="460" y="275" width="165" height="42" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="542" y="291" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">📋 CloudTrail + Config</text>
+        <text x="542" y="305" text-anchor="middle" fill="#94a3b8" font-size="9">API audit + Config compliance rules</text>
+
+        <!-- Column 4: Network Security -->
+        <rect x="655" y="25" width="230" height="330" rx="8" fill="rgba(59,130,246,0.06)" stroke="rgba(59,130,246,0.3)" stroke-width="1"/>
+        <text x="770" y="46" text-anchor="middle" fill="#3b82f6" font-size="11" font-weight="700">NETWORK SECURITY</text>
+
+        <rect x="668" y="55" width="205" height="52" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="770" y="71" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">🛡️ AWS WAF</text>
+        <text x="770" y="85" text-anchor="middle" fill="#94a3b8" font-size="9">Layer 7 · CloudFront/ALB/APIGW/AppSync</text>
+        <text x="770" y="98" text-anchor="middle" fill="#93c5fd" font-size="9">Rate-based rules · Managed rule groups</text>
+
+        <rect x="668" y="115" width="205" height="52" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="770" y="131" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">🛡️ AWS Shield</text>
+        <text x="770" y="145" text-anchor="middle" fill="#94a3b8" font-size="9">Standard: free L3/L4 for all</text>
+        <text x="770" y="158" text-anchor="middle" fill="#93c5fd" font-size="9">Advanced: SRT + cost protection + diagnostics</text>
+
+        <rect x="668" y="175" width="205" height="52" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="770" y="191" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">🔥 Network Firewall</text>
+        <text x="770" y="205" text-anchor="middle" fill="#94a3b8" font-size="9">VPC inline · Firewall subnets + GWLBE</text>
+        <text x="770" y="218" text-anchor="middle" fill="#93c5fd" font-size="9">Stateful + stateless · Suricata IPS rules</text>
+
+        <rect x="668" y="235" width="205" height="42" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="770" y="251" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">🏛️ Firewall Manager</text>
+        <text x="770" y="265" text-anchor="middle" fill="#94a3b8" font-size="9">Central WAF/Shield/SG policies · Needs Orgs+Config</text>
+
+        <rect x="668" y="285" width="205" height="42" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="770" y="301" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="700">🌊 VPC Flow Logs + NACLs</text>
+        <text x="770" y="315" text-anchor="middle" fill="#94a3b8" font-size="9">Flow metadata · NACLs stateless · SGs stateful</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ IAM -->
+  <div class="section" id="iam">
+    <div class="section-title">🔐 IAM — Identity & Access Management</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">📋 IAM Policy Evaluation Order</div>
+        <div class="card-body">
+          The 6-step evaluation (first match wins on deny, last step is implicit deny):
+          <ul>
+            <li><strong>① Explicit Deny</strong> — any deny in any policy = DENY. Cannot be overridden.</li>
+            <li><strong>② SCPs</strong> — org guardrails must allow. Member accounts only.</li>
+            <li><strong>③ Resource-based policy</strong> — checked if present (e.g. S3 bucket policy).</li>
+            <li><strong>④ Identity-based policy</strong> — IAM user/role policies.</li>
+            <li><strong>⑤ Permission Boundary</strong> — max ceiling for the entity.</li>
+            <li><strong>⑥ Session Policy</strong> — limits assumed-role sessions.</li>
+          </ul>
+          <strong>Default:</strong> implicit deny — action must be explicitly Allowed at every step.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🚧 IAM Permission Boundaries</div>
+        <div class="card-body">
+          A <strong>managed policy attached to an IAM entity</strong> that defines the maximum permissions it can ever have — regardless of what identity-based policies grant.<br><br>
+          <strong>Key points:</strong>
+          <ul>
+            <li>Effective permission = <em>intersection</em> of identity-based policy AND boundary</li>
+            <li>Even an all-powerful admin cannot grant permissions beyond the boundary</li>
+            <li>Apply to IAM users and roles (NOT to groups)</li>
+            <li>Common use: delegate admin tasks without privilege escalation risk</li>
+          </ul>
+          <code>SCPs = account ceiling · Boundaries = entity ceiling</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🏢 Service Control Policies (SCPs)</div>
+        <div class="card-body">
+          Org-level guardrails attached to root, OUs, or accounts. Define the <strong>maximum available permissions</strong> for member accounts.<br><br>
+          <strong>Critical facts:</strong>
+          <ul>
+            <li><strong>Management account is EXEMPT</strong> — SCPs never apply to it</li>
+            <li>An SCP deny overrides any IAM Allow in the member account</li>
+            <li>SCPs don't grant permissions — they only restrict</li>
+            <li>FullAWSAccess SCP is attached by default (allow all)</li>
+            <li>Strategy: allow-list (start from nothing) vs deny-list (block specific actions)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔍 IAM Access Analyzer</div>
+        <div class="card-body">
+          Uses <strong>automated reasoning (provable security)</strong> to find resources accessible from outside your Zone of Trust (account or organization).<br><br>
+          <strong>Analyzes resource-based policies on:</strong>
+          <ul>
+            <li>S3 buckets, KMS keys, IAM roles (trust policies)</li>
+            <li>Lambda functions, SQS queues, Secrets Manager secrets</li>
+          </ul>
+          <strong>Also provides:</strong>
+          <ul>
+            <li>Policy validation — syntax errors, best practice warnings</li>
+            <li>Unused access analysis — over-permissive entities</li>
+            <li>Policy generation — least-privilege from CloudTrail activity</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📊 AWS CloudTrail — API Logging</div>
+        <div class="card-body">
+          Records API calls and events across AWS services for your account.<br><br>
+          <strong>Management Events (default, free):</strong>
+          <ul>
+            <li>Control-plane ops: CreateBucket, RunInstances, AttachRolePolicy</li>
+            <li>Console sign-in events, root account activity</li>
+          </ul>
+          <strong>Data Events (NOT default, charged):</strong>
+          <ul>
+            <li>S3: GetObject, PutObject, DeleteObject</li>
+            <li>Lambda: InvokeFunction · DynamoDB: GetItem, PutItem</li>
+          </ul>
+          <strong>Log file integrity validation:</strong> SHA-256 hash chain to detect tampering.<br>
+          <strong>SCP to protect trails:</strong> Deny cloudtrail:StopLogging, DeleteTrail, UpdateTrail.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚙️ aws:PrincipalOrgID Condition Key</div>
+        <div class="card-body">
+          A global IAM condition key that restricts access to only principals that are <strong>members of a specific AWS Organization</strong>.<br><br>
+          <strong>Use case:</strong> S3 bucket policy that allows only org members — prevents data exfiltration to external accounts.<br><br>
+          <code>"Condition": {"StringEquals": {"aws:PrincipalOrgID": "o-xxxx"}}</code><br><br>
+          Eliminates the need to list individual account IDs. Applied to any resource-based policy.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ KMS -->
+  <div class="section" id="kms">
+    <div class="section-title">🗝️ AWS KMS & Encryption</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">🗂️ KMS Key Types</div>
+        <div class="card-body">
+          <strong>Customer managed CMKs:</strong>
+          <ul>
+            <li>You create, own, and control (key policy, rotation, lifecycle)</li>
+            <li>Rotation: 90–2560 days (default 365), optional</li>
+            <li>Can enable/disable/delete (7–30 day wait period)</li>
+            <li>Cross-account access possible (key policy + IAM policy)</li>
+          </ul>
+          <strong>AWS managed keys</strong> (e.g., <code>aws/s3</code>, <code>aws/rds</code>):
+          <ul>
+            <li>Created by AWS services, non-modifiable key policy</li>
+            <li>Annual rotation, mandatory and automatic</li>
+            <li>Cannot be disabled or deleted by customers</li>
+          </ul>
+          <strong>AWS owned keys:</strong> entirely AWS-controlled, invisible to customers.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔄 KMS Key Rotation</div>
+        <div class="card-body">
+          Automatic rotation creates <strong>new key material</strong> for the same CMK — the ARN, key ID, and all policies remain identical.<br><br>
+          <strong>Critical exam facts:</strong>
+          <ul>
+            <li>KMS retains ALL previous key material versions indefinitely</li>
+            <li>Each ciphertext has metadata identifying which version encrypted it</li>
+            <li>Decryption automatically uses the correct old version — no re-encryption needed</li>
+            <li>Customer managed: 90–2560 days (configurable), optional</li>
+            <li>AWS managed keys: annual, mandatory</li>
+          </ul>
+          Rotation is <strong>completely non-disruptive</strong> — existing data remains accessible forever.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔏 KMS Encryption Context</div>
+        <div class="card-body">
+          <strong>Additional Authenticated Data (AAD)</strong> — a map of key-value pairs bound cryptographically to the ciphertext.<br><br>
+          <strong>Key properties:</strong>
+          <ul>
+            <li>NOT stored in the ciphertext — must be supplied separately</li>
+            <li>Exact same context <em>required</em> at decryption — mismatch = failure</li>
+            <li>Appears in CloudTrail logs for full auditability</li>
+            <li>Prevents ciphertext from being used in wrong context</li>
+          </ul>
+          <strong>Example:</strong> encrypt data with <code>{'env':'prod','type':'PII'}</code> — cannot decrypt in a dev environment even with key access.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔀 KMS Cross-Account Access</div>
+        <div class="card-body">
+          Cross-account KMS requires <strong>BOTH steps</strong>:
+          <ol style="margin-left:16px">
+            <li><strong>Key policy in source account</strong> — explicitly grant the cross-account principal (Account B's role/root)</li>
+            <li><strong>IAM policy in destination account</strong> — allow the role/user to call kms:Encrypt, kms:Decrypt on that key ARN</li>
+          </ol>
+          Either step alone is insufficient.<br><br>
+          <strong>Multi-region keys:</strong> separate key replicas in different regions — same key ID but independent rotation, different ARNs.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🏦 AWS CloudHSM</div>
+        <div class="card-body">
+          Dedicated, <strong>single-tenant hardware security modules</strong> in AWS.<br><br>
+          <strong>vs KMS:</strong>
+          <ul>
+            <li><strong>FIPS 140-2 Level 3</strong> (KMS = Level 2)</li>
+            <li>Single-tenant — AWS has no access to your keys</li>
+            <li>You manage HSM users and key operations</li>
+            <li>No AWS key policies — purely customer-controlled</li>
+          </ul>
+          <strong>Use cases:</strong> regulatory compliance requiring Level 3, custom crypto algorithms, Oracle TDE, SSL/TLS offload.<br><br>
+          Can serve as <strong>custom key store</strong> backing for KMS.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🗄️ KMS Asymmetric Keys</div>
+        <div class="card-body">
+          <strong>RSA 2048/3072/4096:</strong> configure for ENCRYPT_DECRYPT <em>or</em> SIGN_VERIFY (set at creation, cannot change).<br>
+          <strong>ECC P-256/P-384/secp256k1:</strong> SIGN_VERIFY only.<br>
+          <strong>SM2:</strong> SIGN_VERIFY (China regions only).<br><br>
+          <strong>Public key</strong> can be downloaded and used outside AWS.<br>
+          <strong>Private key</strong> never leaves KMS hardware.<br><br>
+          Use cases: sign JWTs, code signing, document signing, or encrypt data that only KMS can decrypt.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ DETECTION -->
+  <div class="section" id="detection">
+    <div class="section-title">🔬 Detection, Monitoring & Compliance</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">🛡️ Amazon GuardDuty</div>
+        <div class="card-body">
+          Managed <strong>threat detection service</strong> — no agents, no infrastructure changes needed.<br><br>
+          <strong>Default data sources:</strong>
+          <ul>
+            <li>VPC Flow Logs (network activity)</li>
+            <li>DNS logs (domain resolutions)</li>
+            <li>CloudTrail management + data events</li>
+          </ul>
+          <strong>Optional sources:</strong> S3 data events, EKS audit logs, Lambda network activity, RDS login events, Malware Protection.<br><br>
+          <strong>Severity:</strong> High (7.0–8.9) · Medium (4.0–6.9) · Low (1.0–3.9)<br>
+          <strong>Note:</strong> GuardDuty ingests Flow Logs independently — you don't need to enable them separately.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔬 Amazon Inspector v2</div>
+        <div class="card-body">
+          Automated <strong>vulnerability management</strong> — continuously scans for CVEs and misconfigurations.<br><br>
+          <strong>Scans:</strong>
+          <ul>
+            <li><strong>EC2 instances</strong> — OS packages + application libraries. Requires <strong>SSM Agent</strong>.</li>
+            <li><strong>Amazon ECR</strong> — container images on push + periodic rescans</li>
+            <li><strong>Lambda functions</strong> — code packages and Lambda layers</li>
+          </ul>
+          <strong>Does NOT scan:</strong> S3 (Macie), IAM policies (Access Analyzer), RDS, databases.<br><br>
+          Findings include a risk score and network reachability analysis.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔎 Amazon Macie</div>
+        <div class="card-body">
+          ML-powered service to <strong>discover and protect sensitive data in S3</strong>.<br><br>
+          <strong>Two scanning modes:</strong>
+          <ul>
+            <li><strong>Automated discovery:</strong> continuously samples all S3 buckets — builds broad sensitivity map, cost-effective</li>
+            <li><strong>Classification jobs:</strong> deep scan of specific buckets/prefixes on-demand or scheduled</li>
+          </ul>
+          <strong>Findings:</strong>
+          <ul>
+            <li>Sensitive data findings — PII, PHI, financial data, credentials found in objects</li>
+            <li>Policy findings — public bucket, unencrypted bucket, cross-account replication</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🏠 AWS Security Hub</div>
+        <div class="card-body">
+          <strong>Centralized aggregation and compliance scoring</strong> across multiple security services.<br><br>
+          <strong>Aggregates from:</strong> GuardDuty, Inspector, Macie, Firewall Manager, IAM Access Analyzer, + third-party tools.<br><br>
+          <strong>Normalizes all findings to ASFF</strong> (AWS Security Finding Format).<br><br>
+          <strong>Compliance standards:</strong> CIS AWS Foundations, PCI DSS, NIST CSF, AWS FSBP.<br><br>
+          <strong>Multi-account:</strong> designate a delegated administrator via Organizations — auto-aggregates member accounts.<br>
+          <strong>Multi-region:</strong> cross-region aggregation to a single region.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚙️ AWS Config</div>
+        <div class="card-body">
+          Continuously records <strong>resource configuration changes</strong> and evaluates compliance.<br><br>
+          <strong>Config Rules:</strong> evaluate resources against desired state (AWS managed + custom Lambda rules).<br><br>
+          <strong>Automatic remediation:</strong> link Config Rules to <strong>SSM Automation runbooks</strong>. Example: S3 bucket goes public → Config rule fires → SSM Automation removes public access.<br><br>
+          <strong>Conformance Packs:</strong> bundle multiple rules and remediations for organization-wide deployment.<br>
+          <strong>Required by:</strong> Firewall Manager, Security Hub standards.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📜 AWS Artifact</div>
+        <div class="card-body">
+          Self-service portal for <strong>AWS compliance documentation</strong>. Provides:<br><br>
+          <ul>
+            <li>SOC 1, SOC 2, SOC 3 reports</li>
+            <li>PCI DSS Attestation of Compliance</li>
+            <li>ISO 27001, ISO 27017, ISO 27018 certifications</li>
+            <li>HIPAA BAA (Business Associate Agreement)</li>
+            <li>FedRAMP authorization packages</li>
+          </ul>
+          These are attestations about <strong>AWS infrastructure</strong> — not your workload's compliance.<br>
+          For your workload's evidence: use <strong>AWS Audit Manager</strong>.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ NETWORK -->
+  <div class="section" id="network">
+    <div class="section-title">🌐 Network Security</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">🛡️ AWS Shield Standard vs Advanced</div>
+        <div class="card-body">
+          <strong>Shield Standard (free, automatic for all):</strong>
+          <ul>
+            <li>Layer 3/4 DDoS protection (SYN floods, UDP reflection, etc.)</li>
+            <li>Applies to EC2, ELB, CloudFront, Route 53, Global Accelerator</li>
+          </ul>
+          <strong>Shield Advanced (paid subscription):</strong>
+          <ul>
+            <li><strong>SRT</strong> — 24/7 AWS Shield Response Team access</li>
+            <li><strong>Cost protection</strong> — credits for scaling charges during DDoS</li>
+            <li><strong>Enhanced diagnostics</strong> — real-time attack metrics and reports</li>
+            <li><strong>Proactive engagement</strong> — AWS contacts you during high-severity attacks</li>
+            <li>WAF auto-mitigation rules during active attacks</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🕸️ AWS WAF</div>
+        <div class="card-body">
+          Layer 7 (HTTP/HTTPS) firewall protecting against OWASP threats.<br><br>
+          <strong>Supported resources:</strong> CloudFront, ALB, API Gateway (REST + HTTP), AWS AppSync, Cognito User Pools, Verified Access.<br>
+          <strong>NOT supported:</strong> NLBs, EC2 directly, RDS.<br><br>
+          <strong>Rule types:</strong>
+          <ul>
+            <li>IP match — allow/block specific CIDRs</li>
+            <li>Rate-based — block IPs exceeding N requests/5 min (min: 100)</li>
+            <li>Geo match — block by country</li>
+            <li>SQL injection, XSS match</li>
+            <li>Managed rule groups — AWS + partner managed</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔥 AWS Network Firewall</div>
+        <div class="card-body">
+          VPC-level managed firewall for <strong>deep packet inspection</strong> of all VPC traffic.<br><br>
+          <strong>Architecture:</strong>
+          <ul>
+            <li>Deployed in dedicated <strong>firewall subnets</strong> (one per AZ)</li>
+            <li>Uses <strong>Gateway Load Balancer endpoints (GWLBE)</strong> for transparent inline inspection</li>
+            <li>Traffic steered via VPC route tables</li>
+          </ul>
+          <strong>Capabilities:</strong> stateful + stateless rules, Suricata-compatible IPS/IDS, domain-based filtering, TLS inspection.<br><br>
+          Unlike WAF (specific services, L7), Network Firewall inspects <em>all</em> VPC traffic at L3–L7.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🏛️ AWS Firewall Manager</div>
+        <div class="card-body">
+          Centrally manage WAF, Shield, Network Firewall, and security group policies <strong>across all accounts</strong>.<br><br>
+          <strong>Prerequisites (both required):</strong>
+          <ul>
+            <li><strong>AWS Organizations</strong> — to span multiple accounts</li>
+            <li><strong>AWS Config</strong> — to evaluate resource configurations</li>
+          </ul>
+          Shield Advanced is only required for Shield Advanced policies (not WAF/SG policies).<br><br>
+          Use case: ensure all ALBs across 50 accounts have a WAF web ACL — Firewall Manager auto-remediates non-compliant resources.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🌊 VPC Flow Logs & NACLs</div>
+        <div class="card-body">
+          <strong>VPC Flow Logs</strong> capture IP traffic <em>metadata</em> (NOT payloads):
+          <ul>
+            <li>srcaddr, dstaddr, srcport, dstport, protocol</li>
+            <li>bytes, packets, start, end, action (ACCEPT/REJECT)</li>
+            <li>Published to CloudWatch Logs, S3, or Kinesis Firehose</li>
+          </ul>
+          <strong>NACLs vs Security Groups:</strong>
+          <ul>
+            <li><strong>NACLs:</strong> stateless — must explicitly allow inbound AND outbound (including ephemeral ports 1024–65535)</li>
+            <li><strong>Security Groups:</strong> stateful — return traffic auto-allowed</li>
+            <li>NACLs evaluate rules top-to-bottom (lowest number first)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔑 Secrets Manager vs Parameter Store</div>
+        <div class="card-body">
+          <strong>AWS Secrets Manager:</strong>
+          <ul>
+            <li><strong>Automatic rotation</strong> — built-in Lambda for RDS, Redshift, DocumentDB</li>
+            <li>Native integration with databases</li>
+            <li>Paid per secret per month + API calls</li>
+            <li>Cross-account access via resource policies</li>
+          </ul>
+          <strong>SSM Parameter Store:</strong>
+          <ul>
+            <li><strong>No automatic rotation</strong> (manual or custom Lambda)</li>
+            <li>Standard tier: free · Advanced tier: paid</li>
+            <li>SecureString uses KMS encryption</li>
+            <li>Good for config values, feature flags, non-credential params</li>
+          </ul>
+          Exam trigger: <em>"auto-rotate credentials"</em> → Secrets Manager.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ IDENTITY -->
+  <div class="section" id="identity">
+    <div class="section-title">👤 Identity — Cognito, ACM & STS</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">👤 Cognito User Pools</div>
+        <div class="card-body">
+          Managed <strong>user directory and authentication service</strong> for web/mobile apps.<br><br>
+          <strong>Features:</strong>
+          <ul>
+            <li>Sign-up, sign-in, MFA (TOTP/SMS), password policies</li>
+            <li>Account recovery, email/phone verification</li>
+            <li>Federated login: Google, Facebook, Apple, SAML, OIDC IdPs</li>
+          </ul>
+          <strong>Returns:</strong> JWT tokens — <code>id_token</code>, <code>access_token</code>, <code>refresh_token</code>.<br><br>
+          User Pools handle <em>authentication</em>. To call AWS services (S3, DynamoDB), the JWT must be exchanged for AWS credentials via Identity Pools.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔄 Cognito Identity Pools</div>
+        <div class="card-body">
+          Exchange identity tokens for <strong>temporary STS AWS credentials</strong>.<br><br>
+          <strong>Flow:</strong>
+          <ol style="margin-left:16px">
+            <li>User authenticates via User Pool (or Google/Facebook/SAML)</li>
+            <li>App sends token to Identity Pool</li>
+            <li>Identity Pool calls STS <code>AssumeRoleWithWebIdentity</code></li>
+            <li>App receives temporary AWS credentials (AccessKeyId, SecretKey, Token)</li>
+            <li>App calls S3, DynamoDB, etc. directly</li>
+          </ol>
+          Supports <strong>unauthenticated (guest) access</strong> with a separate IAM role. Never embed long-term IAM keys in mobile apps.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔒 AWS Certificate Manager (ACM)</div>
+        <div class="card-body">
+          Provisions and manages <strong>SSL/TLS certificates</strong> for AWS services.<br><br>
+          <strong>Public certificates:</strong>
+          <ul>
+            <li>Free — no charge for public certs</li>
+            <li>DNS validation: auto-renewed — zero action required (CNAME record must remain)</li>
+            <li>Email validation: domain owner must approve renewal email</li>
+            <li>Renewal starts 60 days before expiry</li>
+          </ul>
+          <strong>Works with:</strong> ALB, CloudFront, API Gateway, Elastic Beanstalk.<br>
+          <strong>Private CA:</strong> ACM Private CA issues certificates for internal services — charged per CA + per cert.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ COMPARE TABLES -->
+  <div class="section" id="compare">
+    <div class="section-title">📊 Comparison Tables</div>
+
+    <div style="margin-bottom:12px;font-size:13px;color:#94a3b8;font-weight:600">KMS Key Types</div>
+    <table>
+      <thead><tr><th>Feature</th><th>Customer Managed</th><th>AWS Managed</th><th>AWS Owned</th></tr></thead>
+      <tbody>
+        <tr><td>Created by</td><td>Customer</td><td>AWS service</td><td>AWS (invisible)</td></tr>
+        <tr><td>Key policy control</td><td class="yes">Full control</td><td class="no">Fixed by AWS</td><td class="no">None</td></tr>
+        <tr><td>Rotation period</td><td>90–2560 days (opt)</td><td>Annual (mandatory)</td><td>Varies (managed by AWS)</td></tr>
+        <tr><td>Can disable/delete</td><td class="yes">Yes (7–30 day wait)</td><td class="no">No</td><td class="no">No</td></tr>
+        <tr><td>Cross-account access</td><td class="yes">Yes (key + IAM policy)</td><td class="no">No</td><td class="no">No</td></tr>
+        <tr><td>Visible in account</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="no">No</td></tr>
+        <tr><td>Cost</td><td>$1/month + API calls</td><td>Free to use</td><td>Free</td></tr>
+      </tbody>
+    </table>
+
+    <div style="margin-bottom:12px;font-size:13px;color:#94a3b8;font-weight:600">Detection Services Compared</div>
+    <table>
+      <thead><tr><th>Service</th><th>Purpose</th><th>Data Sources</th><th>What It Finds</th></tr></thead>
+      <tbody>
+        <tr><td><strong>GuardDuty</strong></td><td>Threat detection (IDS)</td><td>VPC Logs, DNS, CloudTrail</td><td>Active attacks, crypto mining, C2, credential compromise</td></tr>
+        <tr><td><strong>Inspector</strong></td><td>Vulnerability management</td><td>EC2 (SSM), ECR images, Lambda</td><td>CVEs, unpatched software, network reachability</td></tr>
+        <tr><td><strong>Macie</strong></td><td>Data classification</td><td>S3 buckets and objects</td><td>PII, PHI, financial data, credentials, public buckets</td></tr>
+        <tr><td><strong>Security Hub</strong></td><td>Aggregation + compliance</td><td>All above + 3rd party</td><td>Normalized ASFF findings, CIS/PCI compliance score</td></tr>
+        <tr><td><strong>IAM Access Analyzer</strong></td><td>External access analysis</td><td>Resource-based policies</td><td>Unintended external access to resources</td></tr>
+        <tr><td><strong>Config</strong></td><td>Config compliance</td><td>Resource configuration</td><td>Drift from desired state, policy violations</td></tr>
+      </tbody>
+    </table>
+
+    <div style="margin-bottom:12px;font-size:13px;color:#94a3b8;font-weight:600">Network Security Services Compared</div>
+    <table>
+      <thead><tr><th>Service</th><th>Layer</th><th>Scope</th><th>Key Feature</th></tr></thead>
+      <tbody>
+        <tr><td><strong>WAF</strong></td><td>L7 (HTTP)</td><td>CloudFront, ALB, APIGW, AppSync, Cognito</td><td>SQL injection, XSS, rate-based rules, geo block</td></tr>
+        <tr><td><strong>Shield Standard</strong></td><td>L3/L4</td><td>All customers, automatic</td><td>Free DDoS mitigation</td></tr>
+        <tr><td><strong>Shield Advanced</strong></td><td>L3/L4/L7</td><td>Specific protected resources</td><td>SRT + cost protection + enhanced diagnostics</td></tr>
+        <tr><td><strong>Network Firewall</strong></td><td>L3–L7</td><td>VPC-inline (firewall subnets)</td><td>Stateful/stateless rules, Suricata IPS, domain filter</td></tr>
+        <tr><td><strong>Firewall Manager</strong></td><td>Management plane</td><td>Org-wide (needs Orgs + Config)</td><td>Central WAF/Shield/NF policy enforcement</td></tr>
+        <tr><td><strong>NACLs</strong></td><td>L3/L4</td><td>Subnet level</td><td>Stateless — must allow request AND response</td></tr>
+        <tr><td><strong>Security Groups</strong></td><td>L3/L4</td><td>Instance/ENI level</td><td>Stateful — return traffic auto-allowed</td></tr>
+      </tbody>
+    </table>
+
+    <div style="margin-bottom:12px;font-size:13px;color:#94a3b8;font-weight:600">Secrets Manager vs Parameter Store vs CloudHSM</div>
+    <table>
+      <thead><tr><th>Feature</th><th>Secrets Manager</th><th>SSM Parameter Store</th><th>CloudHSM</th></tr></thead>
+      <tbody>
+        <tr><td>Purpose</td><td>Credential lifecycle mgmt</td><td>Config values + secrets</td><td>Dedicated HSM hardware</td></tr>
+        <tr><td>Auto rotation</td><td class="yes">Yes (Lambda)</td><td class="no">No (manual only)</td><td>N/A</td></tr>
+        <tr><td>FIPS level</td><td>Level 2 (via KMS)</td><td>Level 2 (via KMS)</td><td class="yes">Level 3</td></tr>
+        <tr><td>Cost</td><td>$0.40/secret/month</td><td>Free (standard) / $0.05/param (advanced)</td><td>~$1.45/HSM/hour</td></tr>
+        <tr><td>Native DB rotation</td><td class="yes">RDS, Redshift, DocDB</td><td class="no">No</td><td>N/A</td></tr>
+        <tr><td>Multi-tenant</td><td>Yes</td><td>Yes</td><td class="no">No (dedicated)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ EXAM TIPS -->
+  <div class="section" id="exam-tips">
+    <div class="section-title">🎯 Exam Tips</div>
+    <div class="tips-grid">
+      <div class="tip"><strong>SCPs exempt management account:</strong> No matter how restrictive the SCP on the root OU, the management account is always exempt. SCPs only apply to member accounts.</div>
+      <div class="tip"><strong>Explicit Deny always wins:</strong> Any explicit Deny in any applicable policy (SCP, IAM, resource-based) overrides ALL Allow statements — no exceptions.</div>
+      <div class="tip"><strong>KMS rotation is non-disruptive:</strong> After rotation, old ciphertexts decrypt fine. KMS keeps all key material versions. The key ARN never changes. No re-encryption needed.</div>
+      <div class="tip"><strong>CloudHSM = Level 3, KMS = Level 2:</strong> When the exam says "FIPS 140-2 Level 3" or "dedicated HSM" or "single-tenant HSM," the answer is CloudHSM.</div>
+      <div class="tip"><strong>Cross-account KMS needs TWO changes:</strong> (1) key policy in source account to allow the cross-account principal, AND (2) IAM policy in destination account. Neither alone is sufficient.</div>
+      <div class="tip"><strong>GuardDuty vs Inspector:</strong> GuardDuty = active threat detection (behavior-based). Inspector = vulnerability management (CVE-based). Both complement each other.</div>
+      <div class="tip"><strong>Macie = PII in S3:</strong> Any question about "sensitive data discovery," "PII classification," or "S3 data privacy compliance" — Macie is the answer.</div>
+      <div class="tip"><strong>WAF doesn't work with NLBs:</strong> WAF is Layer 7 only. It works with CloudFront, ALB, API Gateway, AppSync, Cognito. If you need NLB filtering, use Network Firewall or security groups.</div>
+      <div class="tip"><strong>NACLs are stateless:</strong> Must explicitly allow both the request AND response (ephemeral ports 1024–65535). Security Groups are stateful — return traffic is automatic.</div>
+      <div class="tip"><strong>Firewall Manager prerequisites:</strong> AWS Organizations AND AWS Config are BOTH required. Not just one of them — both.</div>
+      <div class="tip"><strong>SCP to protect CloudTrail:</strong> Best practice = SCP on org root denying cloudtrail:StopLogging, cloudtrail:DeleteTrail, cloudtrail:UpdateTrail. This cannot be overridden by any IAM policy in member accounts.</div>
+      <div class="tip"><strong>Encryption Context not stored in ciphertext:</strong> You must supply the exact same key-value pairs at decrypt time. It provides AAD binding and audit trail in CloudTrail — but is NOT included in the encrypted blob.</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ MNEMONICS -->
+  <div class="section">
+    <div class="section-title">🧠 Mnemonics</div>
+    <div class="mnemonic-grid">
+      <div class="mnemonic">
+        <div class="mnemonic-word">SPARE</div>
+        <div class="mnemonic-body">
+          Shield Advanced extras over Standard:<br>
+          <span>S</span>RT access (Shield Response Team)<br>
+          <span>P</span>roactive engagement (AWS contacts you)<br>
+          <span>A</span>dvanced diagnostics (real-time metrics)<br>
+          <span>R</span>efund (cost protection during attacks)<br>
+          <span>E</span>nhanced visibility (forensics reports)
+        </div>
+      </div>
+      <div class="mnemonic">
+        <div class="mnemonic-word">GRID</div>
+        <div class="mnemonic-body">
+          GuardDuty's default data sources:<br>
+          <span>G</span>uardDuty reads<br>
+          <span>R</span>outers (VPC Flow Logs)<br>
+          <span>I</span>nternet DNS (query logs)<br>
+          <span>D</span>ata trail (CloudTrail events)
+        </div>
+      </div>
+      <div class="mnemonic">
+        <div class="mnemonic-word">DESK</div>
+        <div class="mnemonic-body">
+          KMS key type hierarchy:<br>
+          <span>D</span>efined by customer (Customer managed CMK)<br>
+          <span>E</span>nabled by AWS service (AWS managed key)<br>
+          <span>S</span>ystem-owned by AWS (AWS owned key)<br>
+          <span>K</span>ey material you import (BYOK / imported)
+        </div>
+      </div>
+      <div class="mnemonic">
+        <div class="mnemonic-word">CAVE</div>
+        <div class="mnemonic-body">
+          KMS Encryption Context properties:<br>
+          <span>C</span>ryptographically bound to ciphertext<br>
+          <span>A</span>udit trail — appears in CloudTrail<br>
+          <span>V</span>erified exactly at decrypt time<br>
+          <span>E</span>xternally stored (NOT inside ciphertext)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ QUICK REF -->
+  <div class="section" id="quick-ref">
+    <div class="section-title">⚡ Quick Reference Values</div>
+    <div class="qref-grid">
+      <div class="qref"><span class="qref-label">KMS key deletion waiting period</span><span class="qref-val">7–30 days</span></div>
+      <div class="qref"><span class="qref-label">KMS auto-rotation period</span><span class="qref-val">90–2560 days</span></div>
+      <div class="qref"><span class="qref-label">KMS default rotation (customer managed)</span><span class="qref-val">365 days</span></div>
+      <div class="qref"><span class="qref-label">CloudHSM FIPS level</span><span class="qref-val">140-2 Level 3</span></div>
+      <div class="qref"><span class="qref-label">KMS FIPS level</span><span class="qref-val">140-2 Level 2</span></div>
+      <div class="qref"><span class="qref-label">GuardDuty severity: High</span><span class="qref-val">7.0 – 8.9</span></div>
+      <div class="qref"><span class="qref-label">GuardDuty severity: Medium</span><span class="qref-val">4.0 – 6.9</span></div>
+      <div class="qref"><span class="qref-label">GuardDuty severity: Low</span><span class="qref-val">1.0 – 3.9</span></div>
+      <div class="qref"><span class="qref-label">WAF min rate-based threshold</span><span class="qref-val">100 req/5 min</span></div>
+      <div class="qref"><span class="qref-label">ACM renewal starts before expiry</span><span class="qref-val">60 days</span></div>
+      <div class="qref"><span class="qref-label">VPC ephemeral port range</span><span class="qref-val">1024 – 65535</span></div>
+      <div class="qref"><span class="qref-label">Cognito JWT tokens returned</span><span class="qref-val">id · access · refresh</span></div>
+      <div class="qref"><span class="qref-label">Secrets Manager cost</span><span class="qref-val">$0.40/secret/month</span></div>
+      <div class="qref"><span class="qref-label">CloudTrail management events</span><span class="qref-val">Free + default ON</span></div>
+      <div class="qref"><span class="qref-label">CloudTrail data events</span><span class="qref-val">Charged + default OFF</span></div>
+      <div class="qref"><span class="qref-label">Security Hub finding format</span><span class="qref-val">ASFF</span></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ TRIGGER WORDS -->
+  <div class="section">
+    <div class="section-title">🎯 Trigger Words → Answer Map</div>
+    <table class="trigger-table">
+      <thead><tr><th>Trigger Word / Phrase</th><th>→ Service / Answer</th></tr></thead>
+      <tbody>
+        <tr><td>FIPS 140-2 Level 3 / dedicated HSM / single-tenant HSM</td><td>→ AWS CloudHSM</td></tr>
+        <tr><td>PII in S3 / sensitive data discovery / data classification</td><td>→ Amazon Macie</td></tr>
+        <tr><td>Threat detection / suspicious behavior / crypto mining / C2</td><td>→ Amazon GuardDuty</td></tr>
+        <tr><td>CVE scanning / vulnerability management / unpatched software</td><td>→ Amazon Inspector</td></tr>
+        <tr><td>Aggregate findings / ASFF / CIS dashboard / PCI compliance score</td><td>→ AWS Security Hub</td></tr>
+        <tr><td>SOC reports / PCI DSS attestation / ISO certification / audit docs</td><td>→ AWS Artifact</td></tr>
+        <tr><td>Auto-rotate credentials / rotate DB password automatically</td><td>→ AWS Secrets Manager</td></tr>
+        <tr><td>User sign-up / sign-in / MFA / social login / JWT tokens</td><td>→ Cognito User Pools</td></tr>
+        <tr><td>Temporary AWS creds for mobile / exchange JWT for STS creds</td><td>→ Cognito Identity Pools</td></tr>
+        <tr><td>Automatic SSL certificate renewal / DNS-validated cert</td><td>→ ACM (auto-renews)</td></tr>
+        <tr><td>Rate limit / block IPs over N req/5min / HTTP flood</td><td>→ WAF rate-based rule</td></tr>
+        <tr><td>DDoS response team / cost protection during attack</td><td>→ Shield Advanced</td></tr>
+        <tr><td>Deep packet inspection VPC / Suricata rules / inline VPC firewall</td><td>→ AWS Network Firewall</td></tr>
+        <tr><td>Central WAF/Shield policy across accounts / org-wide firewall</td><td>→ AWS Firewall Manager (needs Orgs + Config)</td></tr>
+        <tr><td>Only org members can access resource / prevent external access</td><td>→ aws:PrincipalOrgID condition</td></tr>
+        <tr><td>Prevent admins from exceeding permissions / max ceiling for IAM entity</td><td>→ IAM Permission Boundaries</td></tr>
+        <tr><td>Prevent actions across ALL org member accounts / org guardrail</td><td>→ SCPs (management account exempt)</td></tr>
+        <tr><td>Resource shared with external account unexpectedly</td><td>→ IAM Access Analyzer</td></tr>
+        <tr><td>S3 object-level logging / Lambda invocation logging</td><td>→ CloudTrail Data Events (not default)</td></tr>
+        <tr><td>Subnet-level firewall / stateless rules / allow return traffic</td><td>→ Network ACL (NACLs are stateless)</td></tr>
+        <tr><td>KMS rotate key / old ciphertext after rotation</td><td>→ Non-disruptive — KMS keeps old key material</td></tr>
+        <tr><td>AAD / bind context to ciphertext / prevent decrypt in wrong env</td><td>→ KMS Encryption Context</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ CTA -->
+  <div class="cta-row">
+    <a href="chapter14.html" class="cta cta-primary">🛡️ Take Mock Test — Chapter 14</a>
+    <a href="index.html" class="cta cta-secondary">← Back to Index</a>
+  </div>
+
+</div>
+</body>
+</html>

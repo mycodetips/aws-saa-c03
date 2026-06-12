@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AWS SAA-C03 Study Guide</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f1923; color: #fff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+
+  header { text-align: center; padding: 50px 20px 40px; background: linear-gradient(180deg, #0a1520 0%, #0f1923 100%); border-bottom: 3px solid #FF9900; }
+  .aws-badge { display: inline-block; background: #FF9900; color: #000; font-size: 0.78rem; font-weight: 800; padding: 5px 14px; border-radius: 20px; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 18px; }
+  h1 { font-size: 2.8rem; font-weight: 800; color: #fff; line-height: 1.2; }
+  h1 span { color: #FF9900; }
+  .subtitle { color: #8ba4bf; margin-top: 12px; font-size: 1.05rem; }
+  .stats { display: flex; gap: 14px; justify-content: center; margin-top: 30px; flex-wrap: wrap; }
+  .stat { background: #1a2840; padding: 14px 26px; border-radius: 12px; text-align: center; border: 1px solid #2a3850; }
+  .stat-num { font-size: 1.9rem; font-weight: 800; color: #FF9900; }
+  .stat-label { font-size: 0.75rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 3px; }
+
+  .domain-legend { display: flex; gap: 16px; justify-content: center; margin: 28px 20px 0; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 0.8rem; color: #8ba4bf; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  .section-label { text-align: center; margin: 36px 0 14px; color: #8ba4bf; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 2.5px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; padding: 10px 40px 60px; max-width: 1440px; margin: 0 auto; }
+
+  .card { background: #1a2840; border-radius: 14px; padding: 22px 24px; border: 1px solid #2a3850; transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease; text-decoration: none; color: #fff; display: block; position: relative; overflow: hidden; }
+  .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--dc); }
+  .card:hover { transform: translateY(-5px); box-shadow: 0 14px 32px rgba(0,0,0,0.35); border-color: var(--dc); }
+
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .card-num { font-size: 0.75rem; color: #8ba4bf; font-weight: 600; letter-spacing: 0.5px; background: #0f1923; padding: 3px 9px; border-radius: 6px; }
+  .card-icon { font-size: 1.75rem; line-height: 1; }
+  .card-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; line-height: 1.4; }
+  .card-domain { font-size: 0.72rem; color: var(--dc); background: var(--dbg); padding: 3px 10px; border-radius: 20px; display: inline-block; border: 1px solid var(--dc); opacity: 0.9; }
+  .card-footer { margin-top: 16px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #2a3850; padding-top: 13px; }
+  .card-qs { font-size: 0.82rem; color: #8ba4bf; display: flex; align-items: center; gap: 6px; }
+  .card-mock { font-size: 0.62rem; background: #FF9900; color: #000; padding: 2px 7px; border-radius: 8px; font-weight: 800; letter-spacing: 0.5px; white-space: nowrap; }
+  .card-cta { font-size: 0.85rem; color: #FF9900; font-weight: 700; text-decoration: none; }
+  .notes-link { font-size: 0.78rem; color: #8ba4bf; font-weight: 600; text-decoration: none; background: #0f1923; padding: 3px 10px; border-radius: 6px; border: 1px solid #2a3850; transition: color 0.2s, border-color 0.2s; white-space: nowrap; }
+  .notes-link:hover { color: #fff; border-color: #8ba4bf; }
+
+  footer { text-align: center; padding: 28px 20px; color: #4a5d6e; font-size: 0.82rem; border-top: 1px solid #1a2840; }
+  footer p + p { margin-top: 6px; }
+
+  @media (max-width: 800px) { h1 { font-size: 2rem; } .grid { padding: 10px 20px 40px; } }
+  @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } h1 { font-size: 1.7rem; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="aws-badge">SAA-C03 Exam Prep</div>
+  <h1>AWS Solutions Architect<br><span>Associate Study Guide</span></h1>
+  <p class="subtitle">Interactive Mock Tests — 20 Chapters · All Exam Domains · Timed with Score Review</p>
+  <div class="stats">
+    <div class="stat"><div class="stat-num">20</div><div class="stat-label">Chapters</div></div>
+    <div class="stat"><div class="stat-num">707</div><div class="stat-label">Questions</div></div>
+    <div class="stat"><div class="stat-num">4</div><div class="stat-label">Domains</div></div>
+    <div class="stat"><div class="stat-num">SAA-C03</div><div class="stat-label">Exam</div></div>
+  </div>
+  <div class="domain-legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>Domain 1 — Secure Architectures (30%)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div>Domain 2 — Resilient Architectures (26%)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div>Domain 3 — High-Performing Architectures (24%)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>Domain 4 — Cost-Optimized Architectures (20%)</div>
+  </div>
+</header>
+
+<p class="section-label">Select a Chapter to Practice</p>
+
+<div class="grid">
+
+  <div class="card" style="--dc:#ef4444;--dbg:rgba(239,68,68,0.1)">
+    <a href="chapter1.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 01</span><span class="card-icon">🔐</span></div>
+      <div class="card-title">IAM &amp; Identity Management</div>
+      <span class="card-domain">Secure Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 25 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter1-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter1.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#10b981;--dbg:rgba(16,185,129,0.1)">
+    <a href="chapter2.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 02</span><span class="card-icon">💻</span></div>
+      <div class="card-title">Amazon EC2 &amp; Compute Options</div>
+      <span class="card-domain">High-Performing Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 26 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter2-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter2.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#10b981;--dbg:rgba(16,185,129,0.1)">
+    <a href="chapter3.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 03</span><span class="card-icon">🗄️</span></div>
+      <div class="card-title">Amazon S3 &amp; Object Storage</div>
+      <span class="card-domain">High-Performing Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 25 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter3-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter3.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#ef4444;--dbg:rgba(239,68,68,0.1)">
+    <a href="chapter4.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 04</span><span class="card-icon">🌐</span></div>
+      <div class="card-title">Amazon VPC &amp; Networking</div>
+      <span class="card-domain">Secure Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 28 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter4-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter4.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#10b981;--dbg:rgba(16,185,129,0.1)">
+    <a href="chapter5.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 05</span><span class="card-icon">🗃️</span></div>
+      <div class="card-title">Amazon RDS &amp; Aurora</div>
+      <span class="card-domain">High-Performing Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 28 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter5-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter5.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#10b981;--dbg:rgba(16,185,129,0.1)">
+    <a href="chapter6.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 06</span><span class="card-icon">⚡</span></div>
+      <div class="card-title">Amazon DynamoDB</div>
+      <span class="card-domain">High-Performing Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 29 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter6-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter6.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#3b82f6;--dbg:rgba(59,130,246,0.1)">
+    <a href="chapter7.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 07</span><span class="card-icon">⚖️</span></div>
+      <div class="card-title">Elastic Load Balancing (ELB)</div>
+      <span class="card-domain">Resilient Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 30 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter7-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter7.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#3b82f6;--dbg:rgba(59,130,246,0.1)">
+    <a href="chapter8.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 08</span><span class="card-icon">📈</span></div>
+      <div class="card-title">Auto Scaling Groups (ASG)</div>
+      <span class="card-domain">Resilient Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 28 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter8-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter8.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#3b82f6;--dbg:rgba(59,130,246,0.1)">
+    <a href="chapter9.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 09</span><span class="card-icon">🌐</span></div>
+      <div class="card-title">CloudFront &amp; Route 53</div>
+      <span class="card-domain">Resilient Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 34 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter9-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter9.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#10b981;--dbg:rgba(16,185,129,0.1)">
+    <a href="chapter10.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 10</span><span class="card-icon">⚡</span></div>
+      <div class="card-title">Lambda &amp; Serverless</div>
+      <span class="card-domain">High-Performing Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 34 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter10-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter10.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#f59e0b;--dbg:rgba(245,158,11,0.1)">
+    <a href="chapter11.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 11</span><span class="card-icon">📨</span></div>
+      <div class="card-title">SQS, SNS &amp; Messaging</div>
+      <span class="card-domain">High-Performing Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 34 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter11-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter11.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#10b981;--dbg:rgba(16,185,129,0.1)">
+    <a href="chapter12.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 12</span><span class="card-icon">🐳</span></div>
+      <div class="card-title">ECS &amp; EKS Containers</div>
+      <span class="card-domain">High-Performing Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 37 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter12-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter12.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#10b981;--dbg:rgba(16,185,129,0.1)">
+    <a href="chapter13.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 13</span><span class="card-icon">💾</span></div>
+      <div class="card-title">ElastiCache &amp; Caching</div>
+      <span class="card-domain">High-Performing Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 35 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter13-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter13.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#ef4444;--dbg:rgba(239,68,68,0.1)">
+    <a href="chapter14.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 14</span><span class="card-icon">🛡️</span></div>
+      <div class="card-title">AWS Security Services</div>
+      <span class="card-domain">Secure Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 40 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter14-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter14.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#10b981;--dbg:rgba(16,185,129,0.1)">
+    <a href="chapter15.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 15</span><span class="card-icon">🌊</span></div>
+      <div class="card-title">Amazon Kinesis &amp; Data Streaming</div>
+      <span class="card-domain">High-Performing Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 38 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter15-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter15.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#3b82f6;--dbg:rgba(59,130,246,0.1)">
+    <a href="chapter16.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 16</span><span class="card-icon">📊</span></div>
+      <div class="card-title">CloudWatch &amp; CloudTrail</div>
+      <span class="card-domain">Resilient Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 40 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter16-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter16.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#3b82f6;--dbg:rgba(59,130,246,0.1)">
+    <a href="chapter17.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 17</span><span class="card-icon">🔄</span></div>
+      <div class="card-title">Disaster Recovery &amp; High Availability</div>
+      <span class="card-domain">Resilient Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 42 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter17-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter17.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#10b981;--dbg:rgba(16,185,129,0.1)">
+    <a href="chapter18.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 18</span><span class="card-icon">🗄️</span></div>
+      <div class="card-title">Storage Gateway &amp; Migration</div>
+      <span class="card-domain">High-Performing Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 48 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter18-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter18.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#f59e0b;--dbg:rgba(245,158,11,0.1)">
+    <a href="chapter19.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 19</span><span class="card-icon">💰</span></div>
+      <div class="card-title">Cost Optimization</div>
+      <span class="card-domain">Cost-Optimized Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 48 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter19-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter19.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+  <div class="card" style="--dc:#10b981;--dbg:rgba(16,185,129,0.1)">
+    <a href="chapter20.html" style="text-decoration:none;color:inherit;display:block">
+      <div class="card-top"><span class="card-num">Chapter 20</span><span class="card-icon">💾</span></div>
+      <div class="card-title">EBS, EFS &amp; FSx</div>
+      <span class="card-domain">High-Performing Architectures</span>
+    </a>
+    <div class="card-footer">
+      <span class="card-qs"><span class="card-mock">MOCK TEST</span> 48 Qs</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <a href="chapter20-notes.html" class="notes-link">📋 Notes</a>
+        <a href="chapter20.html" class="card-cta">Start →</a>
+      </span>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p>AWS SAA-C03 Study Guide &nbsp;·&nbsp; 20 Chapters &nbsp;·&nbsp; 707 Practice Questions</p>
+  <p>Covering all 4 exam domains: Secure · Resilient · High-Performing · Cost-Optimized Architectures</p>
+</footer>
+</body>
+</html>

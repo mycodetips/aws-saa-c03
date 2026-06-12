@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 06 — DynamoDB Key Notes | AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d1b2a;color:#c9d8e8;line-height:1.6;font-size:15px}
+a{color:inherit;text-decoration:none}
+
+/* HEADER */
+.hdr{position:sticky;top:0;z-index:100;background:#0d1b2a;border-bottom:3px solid #10b981;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.hdr-left{display:flex;flex-direction:column;gap:4px}
+.hdr-sup{font-size:0.7rem;letter-spacing:.12em;color:#8ba4bf;text-transform:uppercase;font-weight:600}
+.hdr-title{font-size:1.55rem;font-weight:800;color:#fff}
+.hdr-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.4);color:#10b981;font-size:0.75rem;font-weight:700;padding:3px 12px;border-radius:20px;width:fit-content;margin-top:4px}
+.btn-back{background:#0f1923;border:1px solid #2a3850;color:#8ba4bf;padding:7px 14px;border-radius:8px;font-size:0.82rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .2s}
+.btn-back:hover{color:#fff;border-color:#8ba4bf}
+.btn-test{background:#10b981;color:#fff;padding:9px 20px;border-radius:8px;font-size:0.85rem;font-weight:700;white-space:nowrap;border:none;cursor:pointer;transition:background .2s}
+.btn-test:hover{background:#059669}
+
+/* LAYOUT */
+.page{max-width:1100px;margin:0 auto;padding:32px 24px 60px}
+
+/* PILLS */
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:36px}
+.pill{background:#0f1923;border:1px solid #1e3044;border-radius:24px;padding:8px 18px;font-size:0.82rem;display:flex;align-items:center;gap:8px}
+.pill b{color:#10b981}
+
+/* SECTION HEADINGS */
+.sec{font-size:0.7rem;letter-spacing:.15em;text-transform:uppercase;color:#8ba4bf;font-weight:700;margin:40px 0 18px;position:relative}
+.sec::after{content:'';position:absolute;bottom:-6px;left:0;width:100%;height:1px;background:linear-gradient(90deg,#1e3044,transparent)}
+
+/* ARCHITECTURE / DIAGRAM BOX */
+.arch-box{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:24px;margin-bottom:8px}
+.arch-title{font-size:0.8rem;letter-spacing:.1em;text-transform:uppercase;color:#10b981;font-weight:700;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.arch-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.arch-node{flex:1;min-width:150px;background:#0d1b2a;border:1px solid #1e3044;border-radius:10px;padding:14px;text-align:center}
+.arch-node.green{border-color:#10b981;background:rgba(16,185,129,0.07)}
+.arch-node.blue{border-color:#3b82f6;background:rgba(59,130,246,0.07)}
+.arch-node.purple{border-color:#8b5cf6;background:rgba(139,92,246,0.07)}
+.arch-node.orange{border-color:#f59e0b;background:rgba(245,158,11,0.07)}
+.node-label{font-size:0.68rem;text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:6px}
+.arch-node.green .node-label{color:#10b981}
+.arch-node.blue .node-label{color:#3b82f6}
+.arch-node.purple .node-label{color:#8b5cf6}
+.arch-node.orange .node-label{color:#f59e0b}
+.node-desc{font-size:0.78rem;color:#8ba4bf}
+.arch-arrow{display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:#8ba4bf;padding:0 4px;align-self:center}
+.arch-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.arch-tag{padding:5px 12px;border-radius:6px;font-size:0.75rem;font-weight:600}
+.at-green{background:rgba(16,185,129,0.15);color:#10b981;border:1px solid rgba(16,185,129,0.3)}
+.at-blue{background:rgba(59,130,246,0.15);color:#3b82f6;border:1px solid rgba(59,130,246,0.3)}
+.at-purple{background:rgba(139,92,246,0.15);color:#8b5cf6;border:1px solid rgba(139,92,246,0.3)}
+.at-orange{background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)}
+.at-red{background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)}
+.at-cyan{background:rgba(6,182,212,0.15);color:#06b6d4;border:1px solid rgba(6,182,212,0.3)}
+
+/* RCU/WCU CALC BOX */
+.calc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:8px}
+.calc-card{background:#0f1923;border:1px solid #1e3044;border-radius:10px;padding:16px}
+.calc-type{font-size:0.7rem;text-transform:uppercase;letter-spacing:.1em;color:#10b981;font-weight:700;margin-bottom:8px}
+.calc-formula{font-size:1rem;font-weight:800;color:#fff;margin-bottom:6px;font-family:monospace}
+.calc-desc{font-size:0.79rem;color:#8ba4bf}
+.calc-card.blue .calc-type{color:#3b82f6}
+.calc-card.purple .calc-type{color:#8b5cf6}
+.calc-card.orange .calc-type{color:#f59e0b}
+
+/* CARDS GRID */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-bottom:8px}
+.card{background:#0f1923;border:1px solid #1e3044;border-radius:12px;padding:20px;border-top:3px solid #10b981}
+.card.blue{border-top-color:#3b82f6}
+.card.purple{border-top-color:#8b5cf6}
+.card.orange{border-top-color:#f59e0b}
+.card.red{border-top-color:#ef4444}
+.card.yellow{border-top-color:#eab308}
+.card.cyan{border-top-color:#06b6d4}
+.card-head{font-size:0.72rem;letter-spacing:.1em;text-transform:uppercase;color:#10b981;font-weight:700;margin-bottom:10px}
+.card.blue .card-head{color:#3b82f6}
+.card.purple .card-head{color:#8b5cf6}
+.card.orange .card-head{color:#f59e0b}
+.card.red .card-head{color:#ef4444}
+.card.yellow .card-head{color:#eab308}
+.card.cyan .card-head{color:#06b6d4}
+.card-body{font-size:0.82rem;color:#9ab4cc}
+.card-body li{margin-bottom:6px;padding-left:14px;position:relative}
+.card-body li::before{content:'•';position:absolute;left:0;color:#10b981}
+.card.blue .card-body li::before{color:#3b82f6}
+.card.purple .card-body li::before{color:#8b5cf6}
+.card.orange .card-body li::before{color:#f59e0b}
+.card.red .card-body li::before{color:#ef4444}
+.card.yellow .card-body li::before{color:#eab308}
+.card.cyan .card-body li::before{color:#06b6d4}
+.card-body strong{color:#c9d8e8}
+.card-body code{background:#0d1b2a;padding:1px 6px;border-radius:4px;font-size:0.78rem;color:#10b981;font-family:monospace}
+
+/* COMPARISON TABLE */
+.tbl-wrap{overflow-x:auto;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:0.82rem}
+th{background:#0f1923;color:#8ba4bf;font-weight:700;text-align:left;padding:10px 14px;border-bottom:2px solid #1e3044;white-space:nowrap}
+td{padding:9px 14px;border-bottom:1px solid #1a2d42;color:#9ab4cc;vertical-align:top}
+tr:hover td{background:rgba(255,255,255,0.02)}
+td strong{color:#c9d8e8}
+td code{background:#0d1b2a;padding:1px 5px;border-radius:3px;font-family:monospace;font-size:0.78rem;color:#10b981}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:0.72rem;font-weight:700}
+.bg{background:rgba(16,185,129,0.15);color:#10b981}
+.bb{background:rgba(59,130,246,0.15);color:#3b82f6}
+.bp{background:rgba(139,92,246,0.15);color:#8b5cf6}
+.bo{background:rgba(245,158,11,0.15);color:#f59e0b}
+.br{background:rgba(239,68,68,0.15);color:#ef4444}
+.by{background:rgba(234,179,8,0.15);color:#eab308}
+
+/* EXAM TIPS */
+.tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:8px}
+.tip{background:#0f1923;border:1px solid #1a2d42;border-left:3px solid #10b981;border-radius:8px;padding:12px 16px;font-size:0.81rem;color:#9ab4cc}
+.tip strong{color:#10b981;display:block;margin-bottom:4px;font-size:0.75rem;text-transform:uppercase;letter-spacing:.06em}
+
+/* MNEMONICS */
+.mnemo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-bottom:8px}
+.mnemo{background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);border-radius:10px;padding:16px}
+.mnemo-word{font-size:1.4rem;font-weight:900;color:#10b981;letter-spacing:.06em;margin-bottom:6px}
+.mnemo-exp{font-size:0.79rem;color:#8ba4bf}
+.mnemo-exp span{color:#c9d8e8;font-weight:600}
+
+/* QUICK REF */
+.qref{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:8px}
+.qr{background:#0f1923;border:1px solid #1e3044;border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.qr-label{font-size:0.7rem;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;font-weight:600}
+.qr-val{font-size:0.88rem;color:#fff;font-weight:700}
+.qr-val span{color:#10b981}
+
+/* TRIGGER TABLE */
+.trigger-tbl table{font-size:0.8rem}
+.trigger-tbl th:first-child{width:38%}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div style="display:flex;align-items:center;gap:16px">
+    <a href="index.html" class="btn-back">← Index</a>
+    <div class="hdr-left">
+      <span class="hdr-sup">Chapter 06 — Key Notes &amp; Study Reference</span>
+      <span class="hdr-title">Amazon DynamoDB</span>
+      <span class="hdr-badge">⚡ Domain 3 — High-Performing Architectures (24%)</span>
+    </div>
+  </div>
+  <a href="chapter6.html" class="btn-test">Take Mock Test →</a>
+</div>
+
+<div class="page">
+
+  <!-- QUICK PILLS -->
+  <div class="pills">
+    <div class="pill"><b>NoSQL</b> fully managed key-value &amp; document database</div>
+    <div class="pill"><b>Serverless</b> no servers to provision or manage</div>
+    <div class="pill"><b>Single-digit ms</b> latency at any scale</div>
+    <div class="pill"><b>400 KB</b> max item size</div>
+    <div class="pill"><b>Unlimited</b> storage — auto-partitions horizontally</div>
+  </div>
+
+  <!-- DATA MODEL -->
+  <div class="sec">DynamoDB Data Model</div>
+  <div class="arch-box">
+    <div class="arch-title">⚡ TABLE → ITEMS → ATTRIBUTES</div>
+    <div class="arch-row">
+      <div class="arch-node green" style="text-align:left">
+        <div class="node-label">Simple Primary Key</div>
+        <div class="node-desc">• Partition Key (PK) only<br>• Each PK value must be unique<br>• e.g., UserID → unique per user</div>
+      </div>
+      <div class="arch-node blue" style="text-align:left">
+        <div class="node-label">Composite Primary Key</div>
+        <div class="node-desc">• Partition Key + Sort Key<br>• Combination must be unique<br>• e.g., UserID + OrderDate</div>
+      </div>
+      <div class="arch-node purple" style="text-align:left">
+        <div class="node-label">Item Attributes</div>
+        <div class="node-desc">• Schema-less (flexible per item)<br>• String, Number, Binary, Boolean, List, Map, Set<br>• Max item size: 400 KB</div>
+      </div>
+    </div>
+    <div class="arch-tags">
+      <span class="arch-tag at-green">Partition Key determines the storage partition (hashed)</span>
+      <span class="arch-tag at-blue">Sort Key enables range queries (begins_with, between, &lt;, &gt;)</span>
+      <span class="arch-tag at-purple">Items within same PK stored together, sorted by SK</span>
+      <span class="arch-tag at-orange">No JOINs — denormalize and embed related data</span>
+      <span class="arch-tag at-red">Choose high-cardinality PK to avoid hot partitions</span>
+    </div>
+  </div>
+
+  <!-- RCU/WCU CALCULATIONS -->
+  <div class="sec">Capacity Units — RCU &amp; WCU Calculations</div>
+  <div class="calc-grid">
+    <div class="calc-card">
+      <div class="calc-type">Strongly Consistent Read</div>
+      <div class="calc-formula">1 RCU = 4 KB</div>
+      <div class="calc-desc">⌈item_size / 4 KB⌉ × reads/sec<br>Always reflects latest write</div>
+    </div>
+    <div class="calc-card blue">
+      <div class="calc-type">Eventually Consistent Read</div>
+      <div class="calc-formula">0.5 RCU = 4 KB</div>
+      <div class="calc-desc">Half the cost — default mode<br>May return slightly stale data</div>
+    </div>
+    <div class="calc-card purple">
+      <div class="calc-type">Transactional Read</div>
+      <div class="calc-formula">2 RCU = 4 KB</div>
+      <div class="calc-desc">2× cost — TransactGetItems<br>ACID reads across items/tables</div>
+    </div>
+    <div class="calc-card orange">
+      <div class="calc-type">Write (Standard)</div>
+      <div class="calc-formula">1 WCU = 1 KB</div>
+      <div class="calc-desc">⌈item_size / 1 KB⌉ × writes/sec<br>Rounded UP to nearest 1 KB</div>
+    </div>
+    <div class="calc-card">
+      <div class="calc-type">Transactional Write</div>
+      <div class="calc-formula">2 WCU = 1 KB</div>
+      <div class="calc-desc">2× cost — TransactWriteItems<br>All-or-nothing across tables</div>
+    </div>
+    <div class="calc-card blue">
+      <div class="calc-type">Example Calculation</div>
+      <div class="calc-formula">10 × 3.5 KB writes</div>
+      <div class="calc-desc">⌈3.5 / 1⌉ = 4 WCU/item<br>10 × 4 = <strong style="color:#3b82f6">40 WCU total</strong></div>
+    </div>
+  </div>
+
+  <!-- CORE CONCEPTS -->
+  <div class="sec">Core Concepts</div>
+  <div class="cards">
+
+    <div class="card">
+      <div class="card-head">Capacity Modes</div>
+      <ul class="card-body">
+        <li><strong>Provisioned:</strong> set fixed RCU/WCU — cheaper for predictable traffic</li>
+        <li><strong>On-Demand:</strong> auto-scales, pay per request — best for unpredictable spikes</li>
+        <li>On-Demand is ~6–7× more expensive per unit than Provisioned</li>
+        <li><strong>Auto Scaling:</strong> adjusts Provisioned capacity based on target utilization</li>
+        <li>Can switch between modes (with 24-hour restriction between switches)</li>
+        <li><code>ProvisionedThroughputExceededException</code> → throttling — use exponential backoff</li>
+      </ul>
+    </div>
+
+    <div class="card blue">
+      <div class="card-head">DynamoDB Accelerator (DAX)</div>
+      <ul class="card-body">
+        <li>Fully managed <strong>in-memory cache</strong> for DynamoDB</li>
+        <li>Microsecond read latency (vs single-digit ms for DynamoDB)</li>
+        <li><strong>Transparent</strong> to application — same DynamoDB API</li>
+        <li>Reduces read load on table for repeated item lookups</li>
+        <li>Does <strong>NOT</strong> support strongly consistent reads (eventual only)</li>
+        <li>Does NOT help with write-heavy workloads</li>
+        <li>Multi-AZ cluster, VPC only, 5-minute default TTL for cache</li>
+      </ul>
+    </div>
+
+    <div class="card purple">
+      <div class="card-head">Global Secondary Index (GSI)</div>
+      <ul class="card-body">
+        <li>Query using an <strong>alternate partition key</strong> (different from base table PK)</li>
+        <li>Optional alternate Sort Key on the GSI</li>
+        <li>Can be <strong>created or deleted any time</strong></li>
+        <li>Has its own RCU/WCU (or shares with On-Demand)</li>
+        <li>Only supports <strong>Eventually Consistent</strong> reads</li>
+        <li>Useful for: query by Email, Status, Category, etc.</li>
+        <li>Up to <strong>20 GSIs</strong> per table</li>
+      </ul>
+    </div>
+
+    <div class="card orange">
+      <div class="card-head">Local Secondary Index (LSI)</div>
+      <ul class="card-body">
+        <li>Alternate <strong>Sort Key</strong> — <strong>same Partition Key</strong> as base table</li>
+        <li>Must be defined <strong>at table creation</strong> — cannot add later</li>
+        <li>Shares throughput with the base table</li>
+        <li>Supports <strong>both strong and eventual</strong> consistency</li>
+        <li>Max <strong>5 LSIs</strong> per table</li>
+        <li>Limited to 10 GB per partition key value</li>
+        <li>Use when you need multiple sort orders on same partition</li>
+      </ul>
+    </div>
+
+    <div class="card red">
+      <div class="card-head">DynamoDB Streams</div>
+      <ul class="card-body">
+        <li>Captures <strong>item-level changes</strong> in near real-time ordered stream</li>
+        <li>Retention: <strong>24 hours</strong></li>
+        <li>StreamViewType: <code>KEYS_ONLY</code> | <code>NEW_IMAGE</code> | <code>OLD_IMAGE</code> | <code>NEW_AND_OLD_IMAGES</code></li>
+        <li>Ordered within each partition key</li>
+        <li>Integrated with <strong>Lambda</strong> (event source mapping)</li>
+        <li>Used for: cross-region replication, analytics, notifications, audit logs</li>
+        <li>Can also fan out to Kinesis Data Streams for longer retention (&gt; 24h)</li>
+      </ul>
+    </div>
+
+    <div class="card yellow">
+      <div class="card-head">Global Tables</div>
+      <ul class="card-body">
+        <li>Fully managed <strong>multi-region, multi-active</strong> replication</li>
+        <li>Read/write in any replica region</li>
+        <li>Replication lag: typically <strong>&lt; 1 second</strong></li>
+        <li>Requires DynamoDB Streams enabled</li>
+        <li>Conflict resolution: <strong>last-writer-wins</strong></li>
+        <li>Supports both Provisioned and On-Demand</li>
+        <li>Each region has its own independent capacity</li>
+        <li>Ideal for global low-latency apps and multi-region DR</li>
+      </ul>
+    </div>
+
+    <div class="card cyan">
+      <div class="card-head">TTL (Time to Live)</div>
+      <ul class="card-body">
+        <li>Define a per-item <strong>expiry attribute</strong> (Unix epoch timestamp in seconds)</li>
+        <li>DynamoDB auto-deletes expired items within <strong>48 hours</strong></li>
+        <li><strong>No WCU consumed</strong> for TTL deletions</li>
+        <li>TTL deletes appear in DynamoDB Streams (eventName = REMOVE)</li>
+        <li>Great for: session data, temp tokens, IoT data, log retention</li>
+        <li>Items are still readable until physically deleted (&lt; 48h grace period)</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-head">Transactions</div>
+      <ul class="card-body">
+        <li><strong>ACID</strong> across multiple items and tables in same region/account</li>
+        <li><code>TransactWriteItems</code>: up to <strong>100 items</strong> across multiple tables</li>
+        <li><code>TransactGetItems</code>: atomic reads across multiple items</li>
+        <li>Cost: <strong>2× WCUs</strong> (writes) and <strong>2× RCUs</strong> (reads)</li>
+        <li>All-or-nothing: if any operation fails → entire transaction cancelled</li>
+        <li>Returns <code>TransactionCanceledException</code> on failure</li>
+        <li>Use for: financial operations, inventory management, uniqueness enforcement</li>
+      </ul>
+    </div>
+
+    <div class="card blue">
+      <div class="card-head">Query vs Scan</div>
+      <ul class="card-body">
+        <li><strong>Query:</strong> must specify Partition Key, optional SK condition — efficient</li>
+        <li><strong>Scan:</strong> reads EVERY item in table — expensive, avoid in production</li>
+        <li>Query returns results sorted by Sort Key (ascending default)</li>
+        <li>Use <code>ScanIndexForward = false</code> for descending order</li>
+        <li>Add <code>FilterExpression</code> to narrow results (applied after read — still consumes capacity)</li>
+        <li>Parallel Scan: divides table into segments for faster reads</li>
+        <li>Use <code>Limit</code> to control page size and rate-limit scans</li>
+      </ul>
+    </div>
+
+    <div class="card purple">
+      <div class="card-head">PITR &amp; Backups</div>
+      <ul class="card-body">
+        <li><strong>PITR:</strong> continuous backup, restore to any second in last <strong>35 days</strong></li>
+        <li>PITR must be explicitly enabled per table</li>
+        <li>Always restores to a <strong>new table</strong> (never overwrites existing)</li>
+        <li><strong>On-Demand Backup:</strong> manual full snapshot, retained until deleted</li>
+        <li>No performance impact for either backup type</li>
+        <li><strong>Export to S3:</strong> requires PITR enabled; exports without consuming RCUs</li>
+        <li>Export formats: DynamoDB JSON or Amazon Ion — queryable with Athena</li>
+      </ul>
+    </div>
+
+    <div class="card orange">
+      <div class="card-head">Hot Partitions &amp; Sharding</div>
+      <ul class="card-body">
+        <li><strong>Hot partition:</strong> one PK value receives disproportionate traffic</li>
+        <li><strong>Write sharding:</strong> add random suffix to PK (e.g., <code>UserID_3</code>)</li>
+        <li>Query must scatter across all shards and aggregate</li>
+        <li>Alternatively use <code>UserID#YYYY-MM-DD</code> pattern for time-based sharding</li>
+        <li>On-Demand mode helps with capacity but does NOT fix distribution</li>
+        <li>Choose high-cardinality PKs to naturally distribute load</li>
+      </ul>
+    </div>
+
+    <div class="card red">
+      <div class="card-head">Conditional Writes &amp; Expressions</div>
+      <ul class="card-body">
+        <li><strong>ConditionExpression:</strong> write only if condition is true</li>
+        <li>Example: <code>attribute_not_exists(email)</code> to prevent overwrite</li>
+        <li>Optimistic locking: condition on version attribute</li>
+        <li>No WCU consumed if condition fails</li>
+        <li><strong>FilterExpression:</strong> applied AFTER data is read (still consumes capacity)</li>
+        <li><strong>ProjectionExpression:</strong> return only specific attributes to save bandwidth</li>
+      </ul>
+    </div>
+
+    <div class="card yellow">
+      <div class="card-head">PartiQL</div>
+      <ul class="card-body">
+        <li>SQL-compatible query language for DynamoDB</li>
+        <li>Supports: <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code></li>
+        <li>Available via Console, CLI, SDK, NoSQL Workbench</li>
+        <li>Supports batch and transactional statements</li>
+        <li>Consumes same RCU/WCU as equivalent DynamoDB API calls</li>
+        <li>Does <strong>NOT</strong> support JOINs — still NoSQL underneath</li>
+      </ul>
+    </div>
+
+    <div class="card cyan">
+      <div class="card-head">Table Classes &amp; Encryption</div>
+      <ul class="card-body">
+        <li><strong>Standard:</strong> default, optimized for frequent access</li>
+        <li><strong>Standard-IA:</strong> ~60% lower storage cost, higher R/W cost</li>
+        <li>Switch table class anytime (no downtime)</li>
+        <li>Encryption at rest: <strong>AES-256</strong>, enabled by default</li>
+        <li>Key options: AWS owned (free), AWS managed KMS, customer-managed KMS</li>
+        <li>In-transit: <strong>SSL/TLS</strong></li>
+        <li>VPC endpoint (Gateway type) — traffic stays within AWS network</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- INDEX COMPARISON -->
+  <div class="sec">GSI vs LSI Comparison</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>Feature</th>
+        <th>GSI (Global Secondary Index)</th>
+        <th>LSI (Local Secondary Index)</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><strong>Partition Key</strong></td><td>Any attribute (different from table PK)</td><td>Must be same as table Partition Key</td></tr>
+        <tr><td><strong>Sort Key</strong></td><td>Optional, any attribute</td><td>Different from table Sort Key</td></tr>
+        <tr><td><strong>Creation time</strong></td><td>Any time — create or delete freely</td><td>Only at table creation time</td></tr>
+        <tr><td><strong>Consistency</strong></td><td>Eventually Consistent only</td><td>Strong or Eventually Consistent</td></tr>
+        <tr><td><strong>Throughput</strong></td><td>Own separate RCU/WCU</td><td>Shares base table throughput</td></tr>
+        <tr><td><strong>Max per table</strong></td><td>20</td><td>5</td></tr>
+        <tr><td><strong>Storage limit</strong></td><td>Unlimited</td><td>10 GB per partition key value</td></tr>
+        <tr><td><strong>Use case</strong></td><td>Query by Email, Status, Category</td><td>Multiple sort orders on same partition</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- READ CONSISTENCY COMPARISON -->
+  <div class="sec">Read Consistency Comparison</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Type</th><th>Cost</th><th>Freshness</th><th>Available On</th><th>Use Case</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Eventually Consistent</strong></td><td><span class="badge bb">0.5 RCU / 4 KB</span></td><td>May be slightly stale</td><td>Table + GSI</td><td>Default, read-heavy apps</td></tr>
+        <tr><td><strong>Strongly Consistent</strong></td><td><span class="badge bg">1 RCU / 4 KB</span></td><td>Always latest write</td><td>Table + LSI only</td><td>Financial, critical reads</td></tr>
+        <tr><td><strong>Transactional</strong></td><td><span class="badge br">2 RCU / 4 KB</span></td><td>ACID across items</td><td>Table (via TransactGetItems)</td><td>Multi-item atomic reads</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- CAPACITY MODE COMPARISON -->
+  <div class="sec">Provisioned vs On-Demand Capacity</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Feature</th><th>Provisioned</th><th>On-Demand</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Cost</strong></td><td>Cheaper at steady-state traffic</td><td>~6–7× higher per unit</td></tr>
+        <tr><td><strong>Capacity planning</strong></td><td>Required — set min/max</td><td>None — fully automatic</td></tr>
+        <tr><td><strong>Scaling speed</strong></td><td>Auto Scaling: minutes</td><td>Instant, handles sudden spikes</td></tr>
+        <tr><td><strong>Best for</strong></td><td>Predictable, steady traffic</td><td>Unpredictable, new workloads</td></tr>
+        <tr><td><strong>Throttling</strong></td><td>Yes if exceeded</td><td>No throttling (within limits)</td></tr>
+        <tr><td><strong>Reserved capacity</strong></td><td>Available (1yr/3yr discount)</td><td>Not available</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- STREAMS STREAMVIEWTYPE -->
+  <div class="sec">DynamoDB Streams — StreamViewType Options</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>StreamViewType</th><th>What is captured</th><th>Use case</th></tr></thead>
+      <tbody>
+        <tr><td><strong>KEYS_ONLY</strong></td><td>Only PK and SK of changed item</td><td>Trigger downstream with minimal data</td></tr>
+        <tr><td><strong>NEW_IMAGE</strong></td><td>Entire item after the change</td><td>Event-driven action on new state (e.g., send email on insert)</td></tr>
+        <tr><td><strong>OLD_IMAGE</strong></td><td>Entire item before the change</td><td>Audit trail of previous state</td></tr>
+        <tr><td><strong>NEW_AND_OLD_IMAGES</strong></td><td>Both new and old item images</td><td>Diff-based auditing, undo operations</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- EXAM TIPS -->
+  <div class="sec">Exam Tips</div>
+  <div class="tips">
+    <div class="tip"><strong>Query must have PK</strong> You must specify the Partition Key in a Query. You can optionally add Sort Key conditions. Scan reads every item — always prefer Query.</div>
+    <div class="tip"><strong>LSI = at creation only</strong> LSI must be created when the table is first created. GSI can be added or deleted at any time after creation.</div>
+    <div class="tip"><strong>GSI = eventual only</strong> GSIs do not support strongly consistent reads. If strong consistency is needed, query the base table or an LSI.</div>
+    <div class="tip"><strong>DAX = eventual reads only</strong> DAX only caches eventually consistent reads. It does not cache strongly consistent reads — those still go to DynamoDB.</div>
+    <div class="tip"><strong>Streams = 24-hour retention</strong> DynamoDB Streams records expire after exactly 24 hours. For longer retention, integrate with Kinesis Data Streams.</div>
+    <div class="tip"><strong>Transactions = 2× cost</strong> TransactWriteItems and TransactGetItems consume exactly 2× the normal WCUs/RCUs. Budget accordingly.</div>
+    <div class="tip"><strong>TTL = no WCU</strong> TTL deletions consume no WCU. They appear in Streams as REMOVE events. Items may persist up to 48 hours after expiry.</div>
+    <div class="tip"><strong>PITR restores to NEW table</strong> Point-in-Time Recovery always restores to a brand-new table. It never overwrites the existing table.</div>
+    <div class="tip"><strong>Export to S3 = no RCU</strong> DynamoDB Export to S3 does not consume read capacity units. Requires PITR to be enabled. Output is in DynamoDB JSON or Ion format.</div>
+    <div class="tip"><strong>Hot partition fix = sharding</strong> On-Demand or Auto Scaling can increase total capacity but cannot fix hot partition distribution. Use write sharding (random suffix).</div>
+    <div class="tip"><strong>FilterExpression != free</strong> FilterExpression is applied AFTER DynamoDB reads items — capacity is consumed before filtering. Only reduces network transfer, not RCUs.</div>
+    <div class="tip"><strong>Standard-IA = storage cost savings</strong> DynamoDB Standard-IA has lower storage cost but higher R/W cost. Best when storage dominates over throughput spend.</div>
+  </div>
+
+  <!-- MNEMONICS -->
+  <div class="sec">Mnemonics</div>
+  <div class="mnemo-grid">
+    <div class="mnemo">
+      <div class="mnemo-word">GALE</div>
+      <div class="mnemo-exp">
+        <span>G</span>SI = Global, any key, any time<br>
+        <span>A</span>ny time = GSI; At creation only = LSI<br>
+        <span>L</span>SI = Local, same PK, at creation<br>
+        <span>E</span>ventual only on GSI (no strong)
+      </div>
+    </div>
+    <div class="mnemo">
+      <div class="mnemo-word">DATS</div>
+      <div class="mnemo-exp">
+        <span>D</span>AX = microsecond cache (eventual)<br>
+        <span>A</span>CID = Transactions (2× cost)<br>
+        <span>T</span>TL = free deletion (no WCU)<br>
+        <span>S</span>treams = 24-hour retention
+      </div>
+    </div>
+    <div class="mnemo">
+      <div class="mnemo-word">QSFL</div>
+      <div class="mnemo-exp">
+        <span>Q</span>uery = needs PK (efficient)<br>
+        <span>S</span>can = reads all (expensive)<br>
+        <span>F</span>ilterExpression ≠ free (post-read)<br>
+        <span>L</span>imit = page size control
+      </div>
+    </div>
+    <div class="mnemo">
+      <div class="mnemo-word">PREX</div>
+      <div class="mnemo-exp">
+        <span>P</span>ITR → new table always<br>
+        <span>R</span>CU: 1=strong, 0.5=eventual, 2=txn<br>
+        <span>E</span>xport to S3 = no RCU (needs PITR)<br>
+        <span>X</span>=WCU: 1/1KB standard, 2/1KB txn
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK REFERENCE -->
+  <div class="sec">Quick Reference Values</div>
+  <div class="qref">
+    <div class="qr"><span class="qr-label">Max item size</span><span class="qr-val"><span>400</span> KB</span></div>
+    <div class="qr"><span class="qr-label">Strongly consistent RCU</span><span class="qr-val"><span>1</span> RCU = 4 KB</span></div>
+    <div class="qr"><span class="qr-label">Eventually consistent RCU</span><span class="qr-val"><span>0.5</span> RCU = 4 KB</span></div>
+    <div class="qr"><span class="qr-label">Transactional RCU</span><span class="qr-val"><span>2</span> RCU = 4 KB</span></div>
+    <div class="qr"><span class="qr-label">Standard WCU</span><span class="qr-val"><span>1</span> WCU = 1 KB</span></div>
+    <div class="qr"><span class="qr-label">Transactional WCU</span><span class="qr-val"><span>2</span> WCU = 1 KB</span></div>
+    <div class="qr"><span class="qr-label">Max GSIs per table</span><span class="qr-val"><span>20</span></span></div>
+    <div class="qr"><span class="qr-label">Max LSIs per table</span><span class="qr-val"><span>5</span></span></div>
+    <div class="qr"><span class="qr-label">LSI storage limit per PK</span><span class="qr-val"><span>10</span> GB</span></div>
+    <div class="qr"><span class="qr-label">Streams retention</span><span class="qr-val"><span>24</span> hours</span></div>
+    <div class="qr"><span class="qr-label">TTL deletion delay</span><span class="qr-val">up to <span>48</span> hours</span></div>
+    <div class="qr"><span class="qr-label">PITR restore window</span><span class="qr-val"><span>35</span> days</span></div>
+    <div class="qr"><span class="qr-label">Max items per transaction</span><span class="qr-val"><span>100</span> items</span></div>
+    <div class="qr"><span class="qr-label">DAX cache default TTL</span><span class="qr-val"><span>5</span> minutes</span></div>
+    <div class="qr"><span class="qr-label">Standard-IA storage savings</span><span class="qr-val">~<span>60%</span> less</span></div>
+    <div class="qr"><span class="qr-label">Global Tables replication lag</span><span class="qr-val">&lt; <span>1</span> second</span></div>
+  </div>
+
+  <!-- TRIGGER WORDS TABLE -->
+  <div class="sec">Exam Trigger Words</div>
+  <div class="trigger-tbl tbl-wrap">
+    <table>
+      <thead><tr><th>Trigger phrase</th><th>Answer / service</th></tr></thead>
+      <tbody>
+        <tr><td>"Microsecond latency for DynamoDB reads"</td><td><strong>DynamoDB Accelerator (DAX)</strong></td></tr>
+        <tr><td>"Unpredictable / sudden DynamoDB traffic spikes"</td><td><strong>On-Demand capacity mode</strong></td></tr>
+        <tr><td>"Query DynamoDB by non-primary key attribute"</td><td><strong>Global Secondary Index (GSI)</strong></td></tr>
+        <tr><td>"Multiple sort orders on same partition"</td><td><strong>Local Secondary Index (LSI)</strong></td></tr>
+        <tr><td>"Event-driven Lambda on DynamoDB changes"</td><td><strong>DynamoDB Streams + Lambda event source</strong></td></tr>
+        <tr><td>"Multi-region active-active DynamoDB"</td><td><strong>Global Tables</strong></td></tr>
+        <tr><td>"Auto-delete expired items without WCU"</td><td><strong>TTL (Time to Live)</strong></td></tr>
+        <tr><td>"All-or-nothing write across multiple tables"</td><td><strong>DynamoDB Transactions (TransactWriteItems)</strong></td></tr>
+        <tr><td>"Restore DynamoDB to specific point in time"</td><td><strong>PITR — restores to NEW table</strong></td></tr>
+        <tr><td>"Analyze DynamoDB data with Athena"</td><td><strong>Export to S3 (requires PITR enabled)</strong></td></tr>
+        <tr><td>"Hot partition — one key gets all traffic"</td><td><strong>Write sharding (random suffix on PK)</strong></td></tr>
+        <tr><td>"Prevent duplicate email registration"</td><td><strong>Separate table + Transaction + attribute_not_exists</strong></td></tr>
+        <tr><td>"SQL-like syntax for DynamoDB"</td><td><strong>PartiQL</strong></td></tr>
+        <tr><td>"Stream DynamoDB changes with &gt;24h retention"</td><td><strong>DynamoDB Streams → Kinesis Data Streams</strong></td></tr>
+        <tr><td>"Reduce DynamoDB storage cost, rarely accessed"</td><td><strong>DynamoDB Standard-IA table class</strong></td></tr>
+        <tr><td>"ProvisionedThroughputExceededException"</td><td><strong>Exponential backoff / switch to On-Demand / Auto Scaling</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>

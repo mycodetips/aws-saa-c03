@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 17 Notes — Disaster Recovery &amp; High Availability | AWS SAA-C03</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;line-height:1.6}
+  #hdr{position:sticky;top:0;z-index:100;background:#1e293b;border-bottom:3px solid #3b82f6;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  #hdr-left{display:flex;align-items:center;gap:16px}
+  #back-btn{background:#3b82f6;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+  #hdr-info{display:flex;flex-direction:column;gap:2px}
+  #hdr-eyebrow{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+  #hdr-title{font-size:22px;font-weight:800;color:#f1f5f9}
+  #hdr-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.4);color:#93c5fd;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;margin-top:4px;width:fit-content}
+  #nav-pills{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{background:#334155;color:#94a3b8;border:none;padding:7px 14px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .2s}
+  .pill:hover{background:#3b82f6;color:#fff}
+  .content{max-width:1100px;margin:0 auto;padding:32px 20px}
+  .section{margin-bottom:48px}
+  .section-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#3b82f6;margin-bottom:20px;padding-bottom:8px;border-bottom:1px solid #1e293b}
+  .diagram-box{background:#1e293b;border-radius:12px;padding:24px;border:1px solid #334155;margin-bottom:24px;overflow-x:auto}
+  .diagram-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;margin-bottom:16px;text-align:center}
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-bottom:24px}
+  .card{background:#1e293b;border-radius:10px;padding:20px;border:1px solid #334155;border-top:3px solid #3b82f6}
+  .card.green{border-top-color:#10b981}
+  .card.amber{border-top-color:#f59e0b}
+  .card.red{border-top-color:#ef4444}
+  .card.purple{border-top-color:#8b5cf6}
+  .card-title{font-size:14px;font-weight:700;color:#f1f5f9;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .card-body{font-size:13px;color:#94a3b8;line-height:1.7}
+  .card-body strong{color:#e2e8f0}
+  .card-body code{background:#0f172a;color:#3b82f6;padding:1px 6px;border-radius:4px;font-size:12px}
+  .card-body ul{margin-left:16px;margin-top:6px}
+  .card-body li{margin-bottom:4px}
+  .card-body ol{margin-left:16px;margin-top:6px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:24px}
+  th{background:#334155;color:#f1f5f9;padding:10px 14px;text-align:left;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  td{padding:10px 14px;border-bottom:1px solid #1e293b;color:#cbd5e1;vertical-align:top}
+  tr:hover td{background:#1e293b}
+  .yes{color:#10b981;font-weight:700}
+  .no{color:#ef4444;font-weight:700}
+  .partial{color:#f59e0b;font-weight:700}
+  .tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;margin-bottom:24px}
+  .tip{background:#1e293b;border-radius:8px;padding:16px;border-left:3px solid #3b82f6;font-size:13px;color:#cbd5e1;line-height:1.6}
+  .tip strong{color:#93c5fd}
+  .mnemonic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+  .mnemonic{background:#1e293b;border-radius:10px;padding:18px;border:1px solid #334155}
+  .mnemonic-word{font-size:28px;font-weight:800;color:#3b82f6;letter-spacing:.08em;margin-bottom:8px;font-family:monospace}
+  .mnemonic-body{font-size:13px;color:#94a3b8;line-height:1.8}
+  .mnemonic-body span{color:#f1f5f9;font-weight:700}
+  .qref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:24px}
+  .qref{background:#1e293b;border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border:1px solid #334155}
+  .qref-label{font-size:12px;color:#94a3b8}
+  .qref-val{font-size:14px;font-weight:700;color:#3b82f6;text-align:right}
+  .trigger-table td:first-child{color:#fcd34d;font-weight:600;font-family:monospace;font-size:12px}
+  .trigger-table td:last-child{color:#93c5fd;font-weight:600}
+  .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+  .cta{padding:12px 24px;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;text-align:center;border:none;cursor:pointer}
+  .cta-primary{background:#3b82f6;color:#fff}
+  .cta-secondary{background:#334155;color:#e2e8f0}
+  @media(max-width:640px){#nav-pills{display:none}.cards-grid{grid-template-columns:1fr}.tips-grid{grid-template-columns:1fr}.qref-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div id="hdr-left">
+    <a href="index.html" id="back-btn">← Index</a>
+    <div id="hdr-info">
+      <div id="hdr-eyebrow">Chapter 17 — Key Notes</div>
+      <div id="hdr-title">Disaster Recovery &amp; High Availability</div>
+      <div id="hdr-badge">🔄 Domain 2 — Resilient Architectures (26%)</div>
+    </div>
+  </div>
+  <nav id="nav-pills">
+    <a href="#rpo-rto" class="pill">RPO/RTO</a>
+    <a href="#strategies" class="pill">DR Strategies</a>
+    <a href="#database" class="pill">Database HA</a>
+    <a href="#networking" class="pill">Networking</a>
+    <a href="#storage" class="pill">Storage</a>
+    <a href="#compare" class="pill">Compare</a>
+    <a href="#exam-tips" class="pill">Exam Tips</a>
+    <a href="#quick-ref" class="pill">Quick Ref</a>
+  </nav>
+</div>
+
+<div class="content">
+
+  <!-- ════════════ DIAGRAMS ════════════ -->
+  <div class="section">
+
+    <div class="diagram-box">
+      <div class="diagram-title">DR STRATEGY SPECTRUM — COST vs RTO/RPO TRADE-OFF</div>
+      <svg viewBox="0 0 900 320" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:900px;display:block;margin:0 auto">
+        <rect x="10" y="10" width="880" height="300" rx="10" fill="#0f172a" stroke="#334155"/>
+
+        <!-- Axis labels -->
+        <text x="450" y="30" text-anchor="middle" fill="#64748b" font-size="10" font-weight="600">← LOWER COST / HIGHER RTO/RPO ·················· HIGHER COST / LOWER RTO/RPO →</text>
+
+        <!-- Gradient bar -->
+        <defs>
+          <linearGradient id="specGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#334155"/>
+            <stop offset="33%" stop-color="#1e3a5f"/>
+            <stop offset="66%" stop-color="#1e3f6f"/>
+            <stop offset="100%" stop-color="#1e4a8a"/>
+          </linearGradient>
+        </defs>
+        <rect x="22" y="38" width="856" height="6" rx="3" fill="url(#specGrad)"/>
+
+        <!-- Backup & Restore -->
+        <rect x="22" y="50" width="205" height="250" rx="8" fill="rgba(100,116,139,0.08)" stroke="#475569" stroke-width="1.5"/>
+        <text x="124" y="72" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700">BACKUP &amp; RESTORE</text>
+        <text x="124" y="86" text-anchor="middle" fill="#64748b" font-size="9">Lowest cost · Highest RTO</text>
+        <rect x="33" y="95" width="183" height="38" rx="5" fill="#0f172a" stroke="#334155"/>
+        <text x="124" y="110" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="600">What runs in DR:</text>
+        <text x="124" y="124" text-anchor="middle" fill="#ef4444" font-size="10" font-weight="700">Nothing — cold start</text>
+        <rect x="33" y="140" width="183" height="28" rx="5" fill="#0f172a" stroke="#334155"/>
+        <text x="124" y="152" text-anchor="middle" fill="#94a3b8" font-size="9">RTO: Hours (rebuild infra)</text>
+        <text x="124" y="163" text-anchor="middle" fill="#94a3b8" font-size="9">RPO: Hours (last backup)</text>
+        <rect x="33" y="175" width="183" height="50" rx="5" fill="#0f172a" stroke="#334155"/>
+        <text x="124" y="190" text-anchor="middle" fill="#f59e0b" font-size="9" font-weight="600">Requires:</text>
+        <text x="124" y="202" text-anchor="middle" fill="#94a3b8" font-size="8">S3 backups + AMIs</text>
+        <text x="124" y="213" text-anchor="middle" fill="#94a3b8" font-size="8">CloudFormation templates</text>
+        <text x="124" y="224" text-anchor="middle" fill="#94a3b8" font-size="8">RDS snapshots in DR region</text>
+        <rect x="33" y="232" width="183" height="60" rx="5" fill="rgba(100,116,139,0.1)" stroke="#475569"/>
+        <text x="124" y="248" text-anchor="middle" fill="#64748b" font-size="9" font-weight="600">Cost: $</text>
+        <text x="124" y="262" text-anchor="middle" fill="#94a3b8" font-size="8">Only storage costs</text>
+        <text x="124" y="275" text-anchor="middle" fill="#94a3b8" font-size="8">No running compute</text>
+        <text x="124" y="288" text-anchor="middle" fill="#10b981" font-size="8">Use when: RTO hours OK</text>
+
+        <!-- Pilot Light -->
+        <rect x="234" y="50" width="205" height="250" rx="8" fill="rgba(59,130,246,0.05)" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="336" y="72" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="700">PILOT LIGHT</text>
+        <text x="336" y="86" text-anchor="middle" fill="#64748b" font-size="9">Low cost · Hours RTO</text>
+        <rect x="245" y="95" width="183" height="38" rx="5" fill="#0f172a" stroke="#334155"/>
+        <text x="336" y="110" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="600">What runs in DR:</text>
+        <text x="336" y="124" text-anchor="middle" fill="#f59e0b" font-size="10" font-weight="700">DB only (replication active)</text>
+        <rect x="245" y="140" width="183" height="28" rx="5" fill="#0f172a" stroke="#334155"/>
+        <text x="336" y="152" text-anchor="middle" fill="#94a3b8" font-size="9">RTO: 10–30 min (launch EC2)</text>
+        <text x="336" y="163" text-anchor="middle" fill="#94a3b8" font-size="9">RPO: Minutes (async repl.)</text>
+        <rect x="245" y="175" width="183" height="50" rx="5" fill="#0f172a" stroke="#334155"/>
+        <text x="336" y="190" text-anchor="middle" fill="#f59e0b" font-size="9" font-weight="600">Requires:</text>
+        <text x="336" y="202" text-anchor="middle" fill="#94a3b8" font-size="8">RDS cross-region read replica</text>
+        <text x="336" y="213" text-anchor="middle" fill="#94a3b8" font-size="8">Pre-built AMIs in DR region</text>
+        <text x="336" y="224" text-anchor="middle" fill="#94a3b8" font-size="8">Route 53 failover routing</text>
+        <rect x="245" y="232" width="183" height="60" rx="5" fill="rgba(59,130,246,0.06)" stroke="#3b82f6"/>
+        <text x="336" y="248" text-anchor="middle" fill="#93c5fd" font-size="9" font-weight="600">Cost: $$</text>
+        <text x="336" y="262" text-anchor="middle" fill="#94a3b8" font-size="8">DB + storage running</text>
+        <text x="336" y="275" text-anchor="middle" fill="#94a3b8" font-size="8">No EC2 compute cost</text>
+        <text x="336" y="288" text-anchor="middle" fill="#10b981" font-size="8">Use when: RTO 15-60 min OK</text>
+
+        <!-- Warm Standby -->
+        <rect x="446" y="50" width="205" height="250" rx="8" fill="rgba(16,185,129,0.05)" stroke="#10b981" stroke-width="1.5"/>
+        <text x="548" y="72" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">WARM STANDBY</text>
+        <text x="548" y="86" text-anchor="middle" fill="#64748b" font-size="9">Moderate cost · Minutes RTO</text>
+        <rect x="457" y="95" width="183" height="38" rx="5" fill="#0f172a" stroke="#334155"/>
+        <text x="548" y="110" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="600">What runs in DR:</text>
+        <text x="548" y="124" text-anchor="middle" fill="#10b981" font-size="10" font-weight="700">Scaled-down full stack</text>
+        <rect x="457" y="140" width="183" height="28" rx="5" fill="#0f172a" stroke="#334155"/>
+        <text x="548" y="152" text-anchor="middle" fill="#94a3b8" font-size="9">RTO: Minutes (scale up ASG)</text>
+        <text x="548" y="163" text-anchor="middle" fill="#94a3b8" font-size="9">RPO: Minutes (async repl.)</text>
+        <rect x="457" y="175" width="183" height="50" rx="5" fill="#0f172a" stroke="#334155"/>
+        <text x="548" y="190" text-anchor="middle" fill="#f59e0b" font-size="9" font-weight="600">Requires:</text>
+        <text x="548" y="202" text-anchor="middle" fill="#94a3b8" font-size="8">Smaller EC2 fleet running</text>
+        <text x="548" y="213" text-anchor="middle" fill="#94a3b8" font-size="8">RDS read replica running</text>
+        <text x="548" y="224" text-anchor="middle" fill="#94a3b8" font-size="8">ASG with min capacity &gt; 0</text>
+        <rect x="457" y="232" width="183" height="60" rx="5" fill="rgba(16,185,129,0.06)" stroke="#10b981"/>
+        <text x="548" y="248" text-anchor="middle" fill="#6ee7b7" font-size="9" font-weight="600">Cost: $$$</text>
+        <text x="548" y="262" text-anchor="middle" fill="#94a3b8" font-size="8">Full stack at reduced size</text>
+        <text x="548" y="275" text-anchor="middle" fill="#94a3b8" font-size="8">EC2 + DB + LB running</text>
+        <text x="548" y="288" text-anchor="middle" fill="#10b981" font-size="8">Use when: RTO &lt; 15 min needed</text>
+
+        <!-- Active-Active -->
+        <rect x="658" y="50" width="224" height="250" rx="8" fill="rgba(139,92,246,0.08)" stroke="#8b5cf6" stroke-width="2"/>
+        <text x="770" y="72" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="700">ACTIVE-ACTIVE (HOT)</text>
+        <text x="770" y="86" text-anchor="middle" fill="#64748b" font-size="9">Highest cost · RTO ≈ 0</text>
+        <rect x="669" y="95" width="202" height="38" rx="5" fill="#0f172a" stroke="#334155"/>
+        <text x="770" y="110" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="600">What runs in DR:</text>
+        <text x="770" y="124" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="700">Full production stack</text>
+        <rect x="669" y="140" width="202" height="28" rx="5" fill="#0f172a" stroke="#334155"/>
+        <text x="770" y="152" text-anchor="middle" fill="#94a3b8" font-size="9">RTO: Seconds to Zero</text>
+        <text x="770" y="163" text-anchor="middle" fill="#94a3b8" font-size="9">RPO: Zero (sync or near-zero)</text>
+        <rect x="669" y="175" width="202" height="50" rx="5" fill="#0f172a" stroke="#334155"/>
+        <text x="770" y="190" text-anchor="middle" fill="#f59e0b" font-size="9" font-weight="600">Requires:</text>
+        <text x="770" y="202" text-anchor="middle" fill="#94a3b8" font-size="8">DynamoDB Global Tables</text>
+        <text x="770" y="213" text-anchor="middle" fill="#94a3b8" font-size="8">Aurora Global Database</text>
+        <text x="770" y="224" text-anchor="middle" fill="#94a3b8" font-size="8">Route 53 weighted / latency</text>
+        <rect x="669" y="232" width="202" height="60" rx="5" fill="rgba(139,92,246,0.1)" stroke="#8b5cf6"/>
+        <text x="770" y="248" text-anchor="middle" fill="#c4b5fd" font-size="9" font-weight="600">Cost: $$$$</text>
+        <text x="770" y="262" text-anchor="middle" fill="#94a3b8" font-size="8">Duplicate full prod cost</text>
+        <text x="770" y="275" text-anchor="middle" fill="#94a3b8" font-size="8">All services running × 2 regions</text>
+        <text x="770" y="288" text-anchor="middle" fill="#10b981" font-size="8">Use when: RPO=0 / RTO=0 required</text>
+
+        <!-- Arrow between boxes -->
+        <text x="227" y="182" text-anchor="middle" fill="#3b82f6" font-size="16">→</text>
+        <text x="439" y="182" text-anchor="middle" fill="#3b82f6" font-size="16">→</text>
+        <text x="651" y="182" text-anchor="middle" fill="#3b82f6" font-size="16">→</text>
+      </svg>
+    </div>
+
+    <div class="diagram-box">
+      <div class="diagram-title">MULTI-REGION HIGH AVAILABILITY ARCHITECTURE</div>
+      <svg viewBox="0 0 900 380" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:900px;display:block;margin:0 auto">
+        <rect x="10" y="10" width="880" height="360" rx="10" fill="#0f172a" stroke="#334155"/>
+
+        <!-- Route 53 center top -->
+        <rect x="355" y="18" width="190" height="50" rx="8" fill="rgba(59,130,246,0.15)" stroke="#3b82f6" stroke-width="2"/>
+        <text x="450" y="36" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="700">🌐 Amazon Route 53</text>
+        <text x="450" y="50" text-anchor="middle" fill="#94a3b8" font-size="9">Failover / Weighted / Latency routing</text>
+        <text x="450" y="62" text-anchor="middle" fill="#f59e0b" font-size="8">Health check → auto failover (~90s default)</text>
+
+        <!-- Primary region -->
+        <rect x="22" y="80" width="380" height="280" rx="10" fill="rgba(16,185,129,0.05)" stroke="#10b981" stroke-width="2"/>
+        <text x="212" y="100" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">PRIMARY REGION (us-east-1)</text>
+
+        <rect x="35" y="108" width="354" height="40" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="212" y="124" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="600">⚖️ Application Load Balancer</text>
+        <text x="212" y="137" text-anchor="middle" fill="#94a3b8" font-size="8">Multi-AZ · Health checks → stop routing to unhealthy</text>
+
+        <rect x="35" y="155" width="354" height="48" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="212" y="170" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="600">⚙️ Auto Scaling Group (EC2)</text>
+        <text x="212" y="182" text-anchor="middle" fill="#94a3b8" font-size="8">Multiple AZs · Desired capacity maintained</text>
+        <text x="212" y="194" text-anchor="middle" fill="#94a3b8" font-size="8">AZ failure → replacement in remaining AZs</text>
+
+        <rect x="35" y="210" width="170" height="55" rx="6" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="120" y="226" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="600">🗃️ RDS Multi-AZ</text>
+        <text x="120" y="238" text-anchor="middle" fill="#94a3b8" font-size="8">Synchronous replication</text>
+        <text x="120" y="250" text-anchor="middle" fill="#94a3b8" font-size="8">Standby in different AZ</text>
+        <text x="120" y="260" text-anchor="middle" fill="#10b981" font-size="8">Failover: CNAME ~1-2 min</text>
+
+        <rect x="219" y="210" width="170" height="55" rx="6" fill="#1e293b" stroke="#8b5cf6" stroke-width="1.5"/>
+        <text x="304" y="226" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="600">🌍 Aurora Global DB</text>
+        <text x="304" y="238" text-anchor="middle" fill="#94a3b8" font-size="8">Primary writer cluster</text>
+        <text x="304" y="250" text-anchor="middle" fill="#94a3b8" font-size="8">&lt;1s replication to DR</text>
+        <text x="304" y="260" text-anchor="middle" fill="#10b981" font-size="8">RPO: seconds · RTO: &lt;1 min</text>
+
+        <rect x="35" y="272" width="354" height="78" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="100" y="290" text-anchor="middle" fill="#f1f5f9" font-size="9" font-weight="600">🪣 S3</text>
+        <text x="100" y="302" text-anchor="middle" fill="#94a3b8" font-size="7">Versioning + MFA Delete</text>
+        <text x="100" y="314" text-anchor="middle" fill="#94a3b8" font-size="7">Object Lock (WORM)</text>
+        <text x="220" y="290" text-anchor="middle" fill="#f1f5f9" font-size="9" font-weight="600">🔄 DynamoDB</text>
+        <text x="220" y="302" text-anchor="middle" fill="#94a3b8" font-size="7">Global Tables</text>
+        <text x="220" y="314" text-anchor="middle" fill="#94a3b8" font-size="7">Active-Active</text>
+        <text x="330" y="290" text-anchor="middle" fill="#f1f5f9" font-size="9" font-weight="600">📋 EFS</text>
+        <text x="330" y="302" text-anchor="middle" fill="#94a3b8" font-size="7">Replication</text>
+        <text x="330" y="314" text-anchor="middle" fill="#94a3b8" font-size="7">Async, min RPO</text>
+        <text x="212" y="338" text-anchor="middle" fill="#f59e0b" font-size="8" font-weight="600">↓ CRR / Global Tables replication / EFS Replication ↓</text>
+
+        <!-- DR region -->
+        <rect x="498" y="80" width="390" height="280" rx="10" fill="rgba(59,130,246,0.05)" stroke="#3b82f6" stroke-width="2"/>
+        <text x="693" y="100" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="700">DR REGION (us-west-2)</text>
+
+        <rect x="510" y="108" width="366" height="40" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="693" y="124" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="600">⚖️ ALB (warm standby active / pilot light inactive)</text>
+        <text x="693" y="137" text-anchor="middle" fill="#94a3b8" font-size="8">Route 53 secondary — receives traffic after failover</text>
+
+        <rect x="510" y="155" width="366" height="48" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="693" y="170" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="600">⚙️ ASG (Warm: min &gt; 0 | Pilot Light: min = 0)</text>
+        <text x="693" y="182" text-anchor="middle" fill="#94a3b8" font-size="8">Warm Standby: scaled-down instances running continuously</text>
+        <text x="693" y="194" text-anchor="middle" fill="#94a3b8" font-size="8">Pilot Light: launch from AMIs at failover time</text>
+
+        <rect x="510" y="210" width="175" height="55" rx="6" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="598" y="226" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="600">🗃️ RDS Read Replica</text>
+        <text x="598" y="238" text-anchor="middle" fill="#94a3b8" font-size="8">Cross-region async replica</text>
+        <text x="598" y="250" text-anchor="middle" fill="#94a3b8" font-size="8">Manual promotion at failover</text>
+        <text x="598" y="260" text-anchor="middle" fill="#ef4444" font-size="8">Possible data loss (async)</text>
+
+        <rect x="699" y="210" width="175" height="55" rx="6" fill="#1e293b" stroke="#8b5cf6" stroke-width="1.5"/>
+        <text x="787" y="226" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="600">🌍 Aurora Secondary</text>
+        <text x="787" y="238" text-anchor="middle" fill="#94a3b8" font-size="8">Serves reads normally</text>
+        <text x="787" y="250" text-anchor="middle" fill="#94a3b8" font-size="8">Promoted to writer at DR</text>
+        <text x="787" y="260" text-anchor="middle" fill="#10b981" font-size="8">Managed failover &lt;1 min</text>
+
+        <rect x="510" y="272" width="366" height="78" rx="6" fill="#1e293b" stroke="#334155"/>
+        <text x="600" y="290" text-anchor="middle" fill="#f1f5f9" font-size="9" font-weight="600">🪣 S3 Replica</text>
+        <text x="600" y="302" text-anchor="middle" fill="#94a3b8" font-size="7">CRR destination</text>
+        <text x="600" y="314" text-anchor="middle" fill="#94a3b8" font-size="7">Versioning required</text>
+        <text x="712" y="290" text-anchor="middle" fill="#f1f5f9" font-size="9" font-weight="600">🔄 DynamoDB</text>
+        <text x="712" y="302" text-anchor="middle" fill="#94a3b8" font-size="7">Global Table replica</text>
+        <text x="712" y="314" text-anchor="middle" fill="#94a3b8" font-size="7">Active writes accepted</text>
+        <text x="820" y="290" text-anchor="middle" fill="#f1f5f9" font-size="9" font-weight="600">📦 AWS DRS</text>
+        <text x="820" y="302" text-anchor="middle" fill="#94a3b8" font-size="7">Continuous replication</text>
+        <text x="820" y="314" text-anchor="middle" fill="#94a3b8" font-size="7">from on-premises</text>
+        <text x="693" y="338" text-anchor="middle" fill="#f59e0b" font-size="8" font-weight="600">AWS Backup Vault Lock · EBS Snapshot Copy · AMI Copy</text>
+
+        <!-- Route 53 arrows -->
+        <line x1="355" y1="43" x2="280" y2="80" stroke="#10b981" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrG)"/>
+        <line x1="545" y1="43" x2="620" y2="80" stroke="#3b82f6" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrB)"/>
+        <text x="310" y="75" fill="#10b981" font-size="9" font-weight="600">Primary</text>
+        <text x="570" y="75" fill="#3b82f6" font-size="9" font-weight="600">Secondary (on failure)</text>
+
+        <!-- Cross-region replication arrows -->
+        <line x1="389" y1="285" x2="510" y2="285" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrA)"/>
+        <line x1="389" y1="305" x2="510" y2="305" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrA)"/>
+        <line x1="389" y1="325" x2="510" y2="325" stroke="#64748b" stroke-width="1" stroke-dasharray="3,2" marker-end="url(#arrA)"/>
+
+        <!-- Aurora cross-region -->
+        <line x1="389" y1="237" x2="510" y2="237" stroke="#8b5cf6" stroke-width="2" marker-end="url(#arrP)"/>
+        <text x="450" y="232" text-anchor="middle" fill="#8b5cf6" font-size="8">&lt;1s lag</text>
+
+        <defs>
+          <marker id="arrG" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#10b981"/></marker>
+          <marker id="arrB" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#3b82f6"/></marker>
+          <marker id="arrA" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#f59e0b"/></marker>
+          <marker id="arrP" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#8b5cf6"/></marker>
+        </defs>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ════════════ RPO / RTO ════════════ -->
+  <div class="section" id="rpo-rto">
+    <div class="section-title">⏱ RPO &amp; RTO Fundamentals</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">📉 RPO — Recovery Point Objective</div>
+        <div class="card-body">
+          <strong>Definition:</strong> Maximum acceptable amount of data loss, measured in time — how far back can recovery roll without unacceptable business impact?<br><br>
+          <strong>Example:</strong> RPO = 1 hour → you can lose up to 1 hour of data.<br><br>
+          <strong>What drives RPO:</strong>
+          <ul>
+            <li>Backup frequency (hourly = RPO up to 60 min)</li>
+            <li>Replication type: async (minutes lag) vs sync (near-zero lag)</li>
+            <li>Continuous replication (AWS DRS, Aurora Global) → seconds RPO</li>
+          </ul>
+          <strong>RPO ≠ RTO.</strong> A system can have low RPO (near-zero data loss) but high RTO (hours to restore).
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⏫ RTO — Recovery Time Objective</div>
+        <div class="card-body">
+          <strong>Definition:</strong> Maximum acceptable duration of downtime after a disaster — how quickly must the system be operational again?<br><br>
+          <strong>Example:</strong> RTO = 30 min → service must be restored within 30 minutes.<br><br>
+          <strong>What drives RTO:</strong>
+          <ul>
+            <li>How much infrastructure is pre-provisioned in DR region</li>
+            <li>Automation level: manual steps vs CloudFormation/runbooks</li>
+            <li>Active-Active → RTO ~0; Backup & Restore → RTO hours</li>
+          </ul>
+          Lower RTO requires more continuously running infrastructure = higher ongoing cost.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════ DR STRATEGIES ════════════ -->
+  <div class="section" id="strategies">
+    <div class="section-title">🛡 DR Strategies</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">💾 Backup &amp; Restore</div>
+        <div class="card-body">
+          <strong>What runs in DR:</strong> Nothing — cold infrastructure.<br>
+          <strong>RTO:</strong> Hours (rebuild from scratch).<br>
+          <strong>RPO:</strong> Hours (time since last backup).<br>
+          <strong>Cost:</strong> $ — only storage (S3, snapshots).<br><br>
+          <strong>Implementation:</strong>
+          <ul>
+            <li>Daily EBS/RDS snapshots → copied to DR region</li>
+            <li>AMIs copied to DR region</li>
+            <li>CloudFormation/Terraform templates in S3</li>
+            <li>S3 bucket with application assets (CRR enabled)</li>
+          </ul>
+          At disaster: run CloudFormation → launch EC2 from AMIs → restore DB from snapshot → update Route 53.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🕯 Pilot Light</div>
+        <div class="card-body">
+          <strong>What runs in DR:</strong> Database only (with active replication).<br>
+          <strong>RTO:</strong> 10–30 minutes (launch EC2 + read replica promotion).<br>
+          <strong>RPO:</strong> Minutes (async DB replication lag).<br>
+          <strong>Cost:</strong> $$ — DB + storage only.<br><br>
+          <strong>Implementation:</strong>
+          <ul>
+            <li>RDS cross-region read replica (continuous async replication)</li>
+            <li>Pre-built AMIs and launch templates in DR region</li>
+            <li>CloudFormation stacks ready to deploy</li>
+            <li>Route 53 Failover routing with health checks on primary</li>
+          </ul>
+          At disaster: launch EC2 from AMIs → promote read replica → update Route 53 DNS.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🌡 Warm Standby</div>
+        <div class="card-body">
+          <strong>What runs in DR:</strong> Scaled-down full stack (smaller instances, minimum ASG capacity).<br>
+          <strong>RTO:</strong> Minutes (scale up ASG, promote DB).<br>
+          <strong>RPO:</strong> Minutes (async replication lag).<br>
+          <strong>Cost:</strong> $$$ — full stack at reduced size.<br><br>
+          <strong>Key difference from Pilot Light:</strong> EC2 instances are <em>already running</em> in DR — just at reduced capacity. At failover, scale out the ASG and update Route 53. No cold-start for EC2.<br><br>
+          <strong>Compare:</strong> Warm Standby = lower RTO than Pilot Light (no instance launch time), but higher ongoing compute cost.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚡ Multi-Site Active-Active</div>
+        <div class="card-body">
+          <strong>What runs in DR:</strong> Full production-scale stack — all services running simultaneously.<br>
+          <strong>RTO:</strong> ~0 (traffic routing shifts, no failover needed).<br>
+          <strong>RPO:</strong> ~0 (sync or near-zero replication).<br>
+          <strong>Cost:</strong> $$$$ — duplicate full prod infrastructure.<br><br>
+          <strong>Key services:</strong>
+          <ul>
+            <li>DynamoDB Global Tables (active-active writes)</li>
+            <li>Aurora Global Database (primary + reads in DR)</li>
+            <li>Route 53 Weighted/Latency routing (not Failover)</li>
+            <li>Global Accelerator for instant re-routing</li>
+          </ul>
+          Used by financial services, trading platforms, and any workload where downtime = direct revenue loss.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════ DATABASE HA ════════════ -->
+  <div class="section" id="database">
+    <div class="section-title">🗃 Database High Availability</div>
+    <div class="cards-grid">
+
+      <div class="card green">
+        <div class="card-title">🗃 RDS Multi-AZ</div>
+        <div class="card-body">
+          <strong>Replication:</strong> Synchronous — every write committed to standby before acknowledged.<br>
+          <strong>Failover:</strong> Automatic, ~1-2 minutes. Triggered by: AZ failure, primary instance failure, OS patching, manual failover.<br>
+          <strong>Mechanism:</strong> DNS CNAME of the RDS endpoint is updated to point to the standby. Application reconnects after TTL expires.<br><br>
+          <strong>Key limitations:</strong>
+          <ul>
+            <li>Standby is in a different AZ — <strong>same region</strong></li>
+            <li>Standby cannot serve read traffic (not a read replica)</li>
+            <li>Does NOT protect against regional outage</li>
+            <li>Does NOT improve read performance</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card amber">
+        <div class="card-title">📖 RDS Read Replicas</div>
+        <div class="card-body">
+          <strong>Replication:</strong> Asynchronous — lag possible, replica may be behind primary.<br>
+          <strong>Purpose:</strong> Read scale-out (SELECT queries), not HA.<br>
+          <strong>Cross-region:</strong> Yes — read replicas can be in different regions.<br>
+          <strong>Promotion:</strong> Manual action — promotes to standalone DB instance. Data loss possible if replica lagged.<br><br>
+          <strong>Use in DR (Pilot Light):</strong>
+          <ul>
+            <li>Create cross-region read replica → run continuously for low RPO</li>
+            <li>At failover: manually promote → breaks replication → becomes standalone primary</li>
+          </ul>
+          <strong>Not Multi-AZ's replacement</strong> — different purpose.
+        </div>
+      </div>
+
+      <div class="card purple">
+        <div class="card-title">🌍 Aurora Global Database</div>
+        <div class="card-body">
+          <strong>Replication:</strong> Storage-level, dedicated replication — lag <strong>&lt;1 second</strong> to secondary regions.<br>
+          <strong>Managed failover:</strong> &lt;1 minute (typically ~5s for planned, &lt;1 min for unplanned).<br>
+          <strong>Secondary cluster:</strong> Read-only during normal operation (up to 16 replicas). Can serve read traffic → reduces latency globally AND provides DR.<br>
+          <strong>Scale:</strong> Up to 5 secondary regions.<br><br>
+          <strong>Aurora auto-failover (within region):</strong>
+          <ul>
+            <li>Promotes a Read Replica based on Promotion Tier (0=highest priority)</li>
+            <li>~30 seconds within cluster</li>
+            <li>Up to 15 read replicas per cluster</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔄 DynamoDB Global Tables</div>
+        <div class="card-body">
+          <strong>Model:</strong> Active-Active — writes accepted in <em>any</em> replica region.<br>
+          <strong>Replication:</strong> Fully managed, sub-second lag between regions.<br>
+          <strong>Conflict resolution:</strong> Last-writer-wins (by timestamp).<br>
+          <strong>Use cases:</strong> Multi-region apps, global gaming leaderboards, user sessions.<br><br>
+          <strong>DynamoDB PITR:</strong> Point-in-time recovery up to <strong>35 days</strong>. Restores to a new table (doesn't overwrite existing).<br><br>
+          <strong>DAX:</strong> In-memory cache, single-region — does NOT provide cross-region replication. Separate from Global Tables.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════ NETWORKING HA ════════════ -->
+  <div class="section" id="networking">
+    <div class="section-title">🌐 Route 53 &amp; Networking HA</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">🔀 Route 53 Routing Policies</div>
+        <div class="card-body">
+          <strong>Failover:</strong> Primary (with health check) + Secondary. Active-passive DR. When health check fails → serve secondary.<br>
+          <strong>Weighted:</strong> Assign relative weights (e.g., 90/10). Use for blue-green deployments, gradual traffic shifts.<br>
+          <strong>Latency:</strong> Routes to AWS region with lowest measured network latency. Best for global performance optimization.<br>
+          <strong>Geolocation:</strong> Routes based on user's country/continent. <strong>Requires a Default record</strong> as catch-all — without it, users from unconfigured locations get no answer.<br>
+          <strong>Geoproximity:</strong> Routes based on geographic distance with optional bias (+/- shift).<br>
+          <strong>Multivalue:</strong> Returns up to 8 healthy records randomly — NOT a substitute for a load balancer.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⏰ Route 53 Health Check Timing</div>
+        <div class="card-body">
+          <strong>Default interval:</strong> 30 seconds.<br>
+          <strong>Fast health checks:</strong> 10-second interval (additional cost).<br>
+          <strong>Failure threshold:</strong> 3 consecutive failures = endpoint unhealthy.<br><br>
+          <strong>Time to detect failure:</strong>
+          <ul>
+            <li>Default: 3 × 30s = <strong>~90 seconds</strong></li>
+            <li>Fast: 3 × 10s = <strong>~30 seconds</strong></li>
+          </ul>
+          <strong>Total failover time</strong> ≈ detection time + DNS TTL expiry.<br><br>
+          <strong>Common issue:</strong> Health checkers originate from published AWS IP ranges. Security groups/NACLs blocking these cause spurious failures — whitelist Route 53 health checker IPs.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🚀 AWS Global Accelerator</div>
+        <div class="card-body">
+          <strong>Two static Anycast IP addresses</strong> that route traffic through AWS's global backbone network.<br><br>
+          <strong>HA features:</strong>
+          <ul>
+            <li>Health checks every 10 seconds</li>
+            <li>Automatic rerouting to next-nearest healthy endpoint within seconds</li>
+            <li>IPs never change — clients don't need to update</li>
+          </ul>
+          <strong>vs Route 53 failover:</strong> Global Accelerator reroutes in seconds (no DNS TTL wait). Route 53 failover is limited by health check detection + TTL expiry (~90s + TTL).<br><br>
+          <strong>Supports:</strong> EC2, ALB, NLB, Elastic IPs as endpoints. Multi-region endpoint groups.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🎯 CloudFront Origin Failover</div>
+        <div class="card-body">
+          <strong>Origin Group:</strong> Configure a primary origin and a failover origin.<br>
+          <strong>Trigger:</strong> CloudFront uses the failover origin when the primary returns configured HTTP error codes (500, 502, 503, 504 by default; optionally 400, 403, 404) or fails to respond.<br><br>
+          <strong>Combined HA pattern:</strong>
+          <ul>
+            <li>Route 53 Failover → handles DNS-level active-passive regional failover</li>
+            <li>CloudFront Origin Failover → handles per-request origin failover (CDN level)</li>
+            <li>Together = multi-layered HA for web delivery</li>
+          </ul>
+          No client-side changes required — failover is transparent.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════ STORAGE HA ════════════ -->
+  <div class="section" id="storage">
+    <div class="section-title">🪣 Storage, Backup &amp; Data Protection</div>
+    <div class="cards-grid">
+
+      <div class="card green">
+        <div class="card-title">🪣 S3 Cross-Region Replication (CRR)</div>
+        <div class="card-body">
+          <strong>Prerequisites:</strong>
+          <ul>
+            <li>Versioning enabled on <strong>both</strong> source AND destination buckets (mandatory)</li>
+            <li>Replication rule configured (optional prefix/tag filter)</li>
+            <li>IAM role with source read + destination write permissions</li>
+          </ul>
+          <strong>Behavior:</strong> Replicates new objects after rule is created. Existing objects require S3 Batch Operations.<br><br>
+          <strong>S3 deletion protection:</strong>
+          <ul>
+            <li><strong>Versioning</strong>: deletes create a delete marker (recoverable), overwrites keep old versions</li>
+            <li><strong>MFA Delete</strong>: MFA required to permanently delete versions or suspend versioning</li>
+            <li><strong>Object Lock Compliance mode</strong>: immutable for retention period, even root can't delete</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💿 EBS Snapshot Cross-Region Copy</div>
+        <div class="card-body">
+          <strong>EBS snapshots</strong> are stored in AWS-managed S3 and can be copied to any region using CopySnapshot API or console.<br><br>
+          <strong>Cross-region DR pattern:</strong>
+          <ol>
+            <li>Create EBS snapshot (incremental after first)</li>
+            <li>Copy snapshot to DR region</li>
+            <li>At failover: create EBS volume from snapshot in DR region</li>
+          </ol>
+          <strong>Automation:</strong> AWS Backup or Data Lifecycle Manager (DLM) automates snapshot creation and cross-region copy on schedule.<br><br>
+          <strong>AMI copy:</strong> Similarly, EC2 AMIs can be copied cross-region with CopyImage API for Pilot Light pre-staging.
+        </div>
+      </div>
+
+      <div class="card amber">
+        <div class="card-title">📋 EFS Replication</div>
+        <div class="card-body">
+          <strong>Type:</strong> One-way asynchronous replication from source EFS to destination EFS.<br>
+          <strong>RPO:</strong> Minutes (async — not zero).<br>
+          <strong>Destination:</strong> Another AWS region or same region in a different account.<br>
+          <strong>Read-only:</strong> Destination file system is read-only during replication.<br>
+          <strong>Failover:</strong> Manually promote destination to read-write during DR event.<br><br>
+          <strong>Native feature</strong> — no DataSync infrastructure required.<br><br>
+          For cross-region EFS backup without replication, use <strong>AWS Backup</strong> with cross-region copy rules.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🗄 AWS Backup &amp; Vault Lock</div>
+        <div class="card-body">
+          <strong>AWS Backup:</strong> Centralized backup management across AWS accounts and services.<br>
+          <strong>Organizations integration:</strong> Backup policies from management account apply to all member accounts automatically.<br>
+          <strong>Supported services:</strong> EBS, RDS, Aurora, DynamoDB, EFS, FSx, S3, EC2, Storage Gateway, VMware on AWS.<br>
+          <strong>Cross-region &amp; cross-account copy:</strong> Natively supported.<br><br>
+          <strong>Vault Lock:</strong>
+          <ul>
+            <li><strong>Governance mode</strong>: can be overridden with special permissions</li>
+            <li><strong>Compliance mode</strong>: no one (incl. root) can delete backups before retention expires — WORM</li>
+          </ul>
+          Use Compliance mode for regulatory requirements.
+        </div>
+      </div>
+
+      <div class="card purple">
+        <div class="card-title">🔁 AWS Elastic Disaster Recovery (DRS)</div>
+        <div class="card-body">
+          <strong>Purpose:</strong> Continuous block-level replication of source servers to AWS for DR.<br>
+          <strong>Sources:</strong> On-premises physical/virtual servers, other cloud providers, or other AWS regions.<br>
+          <strong>RPO:</strong> Seconds (continuous replication).<br>
+          <strong>RTO:</strong> Minutes (launch recovery instances from replicated storage).<br><br>
+          <strong>How it works:</strong>
+          <ol>
+            <li>Install AWS DRS agent on source server</li>
+            <li>Agent continuously replicates block storage to staging area in target region</li>
+            <li>At DR event: launch full-size recovery instances from staging</li>
+            <li>After recovery: fail back to original source</li>
+          </ol>
+          Low ongoing cost — staging area is lightweight until actual failover.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════════ COMPARISONS ════════════ -->
+  <div class="section" id="compare">
+    <div class="section-title">📊 Comparison Tables</div>
+
+    <div style="margin-bottom:12px;font-size:13px;color:#94a3b8;font-weight:600">Four DR Strategies — Cost, RTO, RPO, What Runs Continuously</div>
+    <table>
+      <thead><tr><th>Strategy</th><th>Cost</th><th>RTO</th><th>RPO</th><th>What Runs in DR</th><th>Best For</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Backup &amp; Restore</strong></td><td>$</td><td class="no">Hours</td><td class="no">Hours</td><td>Nothing (cold start)</td><td>Dev/test, low-priority workloads</td></tr>
+        <tr><td><strong>Pilot Light</strong></td><td>$$</td><td class="partial">10–30 min</td><td class="partial">Minutes</td><td>Database only (replicating)</td><td>RPO ≤ 15 min, RTO ≤ 30 min</td></tr>
+        <tr><td><strong>Warm Standby</strong></td><td>$$$</td><td class="partial">Minutes</td><td class="partial">Minutes</td><td>Scaled-down full stack</td><td>RPO minutes, RTO &lt; 15 min</td></tr>
+        <tr><td><strong>Active-Active</strong></td><td>$$$$</td><td class="yes">~0</td><td class="yes">~0</td><td>Full production stack</td><td>Financial, zero-downtime required</td></tr>
+      </tbody>
+    </table>
+
+    <div style="margin-bottom:12px;font-size:13px;color:#94a3b8;font-weight:600">Database HA Options Comparison</div>
+    <table>
+      <thead><tr><th>Feature</th><th>RDS Multi-AZ</th><th>RDS Read Replica</th><th>Aurora Global DB</th><th>DynamoDB Global Tables</th></tr></thead>
+      <tbody>
+        <tr><td>Replication type</td><td class="yes">Synchronous</td><td class="partial">Asynchronous</td><td class="yes">Storage-level (&lt;1s)</td><td class="yes">Async (&lt;1s)</td></tr>
+        <tr><td>Failover</td><td>Automatic ~1-2 min</td><td>Manual only</td><td>Managed &lt;1 min</td><td>N/A (active-active)</td></tr>
+        <tr><td>Scope</td><td class="no">Same region (AZ only)</td><td class="yes">Cross-region OK</td><td class="yes">Cross-region (5 regions)</td><td class="yes">Cross-region</td></tr>
+        <tr><td>Serves reads</td><td class="no">No (standby)</td><td class="yes">Yes</td><td class="yes">Secondary cluster</td><td class="yes">Yes (all regions)</td></tr>
+        <tr><td>Write region</td><td>Single AZ</td><td>Single primary</td><td>Single region (primary)</td><td class="yes">Any region</td></tr>
+        <tr><td>Protects against region failure</td><td class="no">No</td><td class="partial">Yes (manual)</td><td class="yes">Yes (managed)</td><td class="yes">Yes (active-active)</td></tr>
+      </tbody>
+    </table>
+
+    <div style="margin-bottom:12px;font-size:13px;color:#94a3b8;font-weight:600">Route 53 Routing Policies</div>
+    <table>
+      <thead><tr><th>Policy</th><th>Use Case</th><th>Health Checks</th><th>Key Note</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Failover</strong></td><td>Active-passive DR</td><td class="yes">Required on Primary</td><td>Primary + Secondary records; secondary served on failure</td></tr>
+        <tr><td><strong>Weighted</strong></td><td>Blue-green, A/B, gradual rollout</td><td class="partial">Optional</td><td>Weights are relative (100+0, 90+10, 50+50)</td></tr>
+        <tr><td><strong>Latency</strong></td><td>Lowest-latency routing</td><td class="partial">Optional</td><td>Routes to AWS region with lowest measured latency</td></tr>
+        <tr><td><strong>Geolocation</strong></td><td>Data sovereignty, localization</td><td class="partial">Optional</td><td>Always create a Default record as catch-all</td></tr>
+        <tr><td><strong>Geoproximity</strong></td><td>Geographic proximity ± bias</td><td class="partial">Optional</td><td>Requires Traffic Flow to configure bias</td></tr>
+        <tr><td><strong>Multivalue</strong></td><td>DNS-level randomization</td><td class="partial">Optional</td><td>Returns up to 8 healthy IPs — NOT a load balancer replacement</td></tr>
+      </tbody>
+    </table>
+
+    <div style="margin-bottom:12px;font-size:13px;color:#94a3b8;font-weight:600">Global Accelerator vs Route 53 Failover</div>
+    <table>
+      <thead><tr><th>Feature</th><th>AWS Global Accelerator</th><th>Route 53 Failover Routing</th></tr></thead>
+      <tbody>
+        <tr><td>IP addresses</td><td>2 static Anycast IPs (never change)</td><td>DNS name (TTL-based)</td></tr>
+        <tr><td>Failover speed</td><td class="yes">Seconds (no DNS cache)</td><td class="partial">Health check detection + TTL (~90s + TTL)</td></tr>
+        <tr><td>Protocol</td><td>TCP/UDP (any port)</td><td>DNS only (application-agnostic)</td></tr>
+        <tr><td>Health check interval</td><td>10 seconds</td><td>30s (default) / 10s (fast, extra cost)</td></tr>
+        <tr><td>Client update needed</td><td class="yes">No (same IPs always)</td><td class="no">Wait for TTL expiry</td></tr>
+        <tr><td>Use for</td><td>TCP/UDP apps needing instant failover</td><td>HTTP/HTTPS apps, standard web failover</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ════════════ EXAM TIPS ════════════ -->
+  <div class="section" id="exam-tips">
+    <div class="section-title">🎯 Exam Tips</div>
+    <div class="tips-grid">
+      <div class="tip"><strong>RPO = data loss, RTO = downtime:</strong> These are the most fundamental DR definitions. RPO determines backup/replication frequency. RTO determines how much pre-provisioned infrastructure is needed in DR. Never confuse them — many exam distractors swap the definitions.</div>
+      <div class="tip"><strong>RDS Multi-AZ ≠ multi-region:</strong> Multi-AZ standby is in a different AZ in the SAME region. A regional outage takes down both primary and standby. For cross-region protection, you need Read Replicas (manual) or Aurora Global Database (managed). This is the #1 RDS exam trap.</div>
+      <div class="tip"><strong>RDS Read Replicas are NOT automatic failover:</strong> Read Replicas use asynchronous replication and require manual promotion during a failure. Data loss is possible due to replication lag. Only Multi-AZ provides automatic failover with synchronous replication and zero data loss.</div>
+      <div class="tip"><strong>Aurora within-cluster failover is faster than RDS Multi-AZ:</strong> Aurora promotes a read replica in ~30 seconds. RDS Multi-AZ failover takes 1-2 minutes via DNS CNAME change. Aurora Global Database managed failover: under 1 minute for cross-region. All three mechanisms use DNS, not IP changes.</div>
+      <div class="tip"><strong>DynamoDB Global Tables = only active-active multi-region write:</strong> No other AWS database service provides native active-active multi-region writes. Aurora Global Database has a single write region. RDS read replicas are read-only. DynamoDB Global Tables is the correct answer for "writes needed in multiple regions simultaneously."</div>
+      <div class="tip"><strong>S3 CRR requires versioning on BOTH buckets:</strong> A very common exam question trap. Versioning must be enabled on source AND destination before the replication rule can be created. Without versioning on both, CRR configuration will fail.</div>
+      <div class="tip"><strong>Pilot Light vs Warm Standby — the EC2 difference:</strong> Pilot Light: EC2 instances do NOT run continuously. Warm Standby: EC2 instances run continuously at reduced capacity. This is the key cost/RTO distinction. Both have a running database in DR. When exam says "run a scaled-down EC2 fleet" → Warm Standby.</div>
+      <div class="tip"><strong>Backup &amp; Restore is cheapest, Active-Active is most expensive:</strong> The order from cheapest to most expensive (and best RTO to worst RTO is the reverse): Active-Active → Warm Standby → Pilot Light → Backup & Restore. Know this spectrum cold — it drives many architecture cost-optimization questions.</div>
+      <div class="tip"><strong>Route 53 Geolocation always needs a Default record:</strong> Without a Default record, users from regions with no specific Geolocation record receive a DNS NOERROR response with no answer — effectively no resolution. Always create a Default catch-all to prevent this.</div>
+      <div class="tip"><strong>Route 53 health check detection: 90 seconds default:</strong> 3 consecutive failures × 30-second interval = ~90 seconds to declare unhealthy. Fast health checks: 3 × 10s = 30 seconds. Total failover time = detection + DNS TTL. Use fast health checks + low TTL for the fastest Route 53-based failover.</div>
+      <div class="tip"><strong>AWS Backup Vault Lock Compliance = even root cannot delete:</strong> Governance mode can be overridden by admins. Compliance mode is truly immutable — not even AWS Support can delete backups before retention expires. Use Compliance mode when the question asks for regulatory WORM requirements on backup data.</div>
+      <div class="tip"><strong>AWS DRS achieves seconds RPO, minutes RTO:</strong> When the question asks about on-premises → AWS DR with near-zero data loss and fast recovery, AWS Elastic Disaster Recovery (DRS) is the answer. It's purpose-built for this pattern. DataSync does scheduled transfers, not continuous block replication for server DR.</div>
+    </div>
+  </div>
+
+  <!-- ════════════ MNEMONICS ════════════ -->
+  <div class="section">
+    <div class="section-title">🧠 Mnemonics</div>
+    <div class="mnemonic-grid">
+      <div class="mnemonic">
+        <div class="mnemonic-word">BPWA</div>
+        <div class="mnemonic-body">
+          DR strategies cheapest → costliest:<br>
+          <span>B</span>ackup &amp; Restore ($ — nothing runs)<br>
+          <span>P</span>ilot Light ($$ — DB only runs)<br>
+          <span>W</span>arm Standby ($$$ — full scaled-down stack)<br>
+          <span>A</span>ctive-Active ($$$$ — full prod × 2 regions)
+        </div>
+      </div>
+      <div class="mnemonic">
+        <div class="mnemonic-word">SAME</div>
+        <div class="mnemonic-body">
+          RDS Multi-AZ key facts:<br>
+          <span>S</span>ynchronous replication (no data loss)<br>
+          <span>A</span>utomatic failover (no manual steps)<br>
+          <span>M</span>irror standby in different AZ (not read replica)<br>
+          <span>E</span>ndpoint CNAME changes (DNS-based, ~1-2 min)
+        </div>
+      </div>
+      <div class="mnemonic">
+        <div class="mnemonic-word">FLIP</div>
+        <div class="mnemonic-body">
+          Route 53 routing policy selection guide:<br>
+          <span>F</span>ailover → active-passive DR (with health check)<br>
+          <span>L</span>atency → lowest network latency globally<br>
+          <span>I</span>P-geography → Geolocation (need default record!)<br>
+          <span>P</span>roportional → Weighted (blue-green, A/B testing)
+        </div>
+      </div>
+      <div class="mnemonic">
+        <div class="mnemonic-word">VCAR</div>
+        <div class="mnemonic-body">
+          S3 CRR &amp; data protection:<br>
+          <span>V</span>ersioning required on BOTH source and destination<br>
+          <span>C</span>onfig rule (replication rule with optional filter)<br>
+          <span>A</span>uto-replicates NEW objects (not existing)<br>
+          <span>R</span>egion-agnostic (any two regions)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════ QUICK REF ════════════ -->
+  <div class="section" id="quick-ref">
+    <div class="section-title">⚡ Quick Reference Values</div>
+    <div class="qref-grid">
+      <div class="qref"><span class="qref-label">RDS Multi-AZ failover time</span><span class="qref-val">~1–2 minutes</span></div>
+      <div class="qref"><span class="qref-label">Aurora within-cluster failover</span><span class="qref-val">~30 seconds</span></div>
+      <div class="qref"><span class="qref-label">Aurora Global DB replication lag</span><span class="qref-val">&lt; 1 second</span></div>
+      <div class="qref"><span class="qref-label">Aurora Global DB managed failover</span><span class="qref-val">&lt; 1 minute</span></div>
+      <div class="qref"><span class="qref-label">DynamoDB Global Tables replication lag</span><span class="qref-val">&lt; 1 second</span></div>
+      <div class="qref"><span class="qref-label">DynamoDB PITR max window</span><span class="qref-val">35 days</span></div>
+      <div class="qref"><span class="qref-label">Aurora Promotion Tier range</span><span class="qref-val">0–15 (lower = higher priority)</span></div>
+      <div class="qref"><span class="qref-label">Route 53 health check default interval</span><span class="qref-val">30 seconds</span></div>
+      <div class="qref"><span class="qref-label">Route 53 failure threshold (default)</span><span class="qref-val">3 consecutive failures (~90s)</span></div>
+      <div class="qref"><span class="qref-label">Route 53 fast health check interval</span><span class="qref-val">10 seconds (~30s detection)</span></div>
+      <div class="qref"><span class="qref-label">AWS Global Accelerator health check interval</span><span class="qref-val">10 seconds</span></div>
+      <div class="qref"><span class="qref-label">Aurora Global DB max secondary regions</span><span class="qref-val">5</span></div>
+      <div class="qref"><span class="qref-label">AWS DRS RPO</span><span class="qref-val">Seconds</span></div>
+      <div class="qref"><span class="qref-label">AWS DRS RTO</span><span class="qref-val">Minutes</span></div>
+      <div class="qref"><span class="qref-label">S3 CRR requirement</span><span class="qref-val">Versioning on BOTH buckets</span></div>
+      <div class="qref"><span class="qref-label">Backup Vault Lock (no-delete incl. root)</span><span class="qref-val">Compliance mode</span></div>
+    </div>
+  </div>
+
+  <!-- ════════════ TRIGGER WORDS ════════════ -->
+  <div class="section">
+    <div class="section-title">🎯 Trigger Words → Answer Map</div>
+    <table class="trigger-table">
+      <thead><tr><th>Trigger Word / Phrase</th><th>→ Answer</th></tr></thead>
+      <tbody>
+        <tr><td>Maximum acceptable data loss</td><td>→ RPO (Recovery Point Objective)</td></tr>
+        <tr><td>Maximum acceptable downtime</td><td>→ RTO (Recovery Time Objective)</td></tr>
+        <tr><td>Cheapest DR / cold start / nothing in DR</td><td>→ Backup &amp; Restore</td></tr>
+        <tr><td>Only DB runs in DR / DB replication active</td><td>→ Pilot Light</td></tr>
+        <tr><td>Scaled-down full stack in DR / small fleet running</td><td>→ Warm Standby</td></tr>
+        <tr><td>RPO=0 / RTO=0 / zero downtime required</td><td>→ Multi-Site Active-Active</td></tr>
+        <tr><td>RDS failover mechanism / how does RDS fail over?</td><td>→ DNS CNAME update (~1-2 min, automatic)</td></tr>
+        <tr><td>RDS standby reads / improve read performance</td><td>→ Read Replicas (NOT Multi-AZ standby)</td></tr>
+        <tr><td>RDS regional outage protection</td><td>→ Aurora Global DB or cross-region Read Replica (not Multi-AZ)</td></tr>
+        <tr><td>Active-active database writes across multiple regions</td><td>→ DynamoDB Global Tables (only option)</td></tr>
+        <tr><td>Cross-region read + near-zero RPO for Aurora</td><td>→ Aurora Global Database secondary cluster</td></tr>
+        <tr><td>Active-passive DNS failover / backup endpoint</td><td>→ Route 53 Failover routing</td></tr>
+        <tr><td>Blue-green / gradual traffic shift / A/B deploy</td><td>→ Route 53 Weighted routing</td></tr>
+        <tr><td>Route traffic to lowest-latency region</td><td>→ Route 53 Latency-based routing</td></tr>
+        <tr><td>Geolocation routing missing users / NXDOMAIN</td><td>→ Missing Default record in Geolocation policy</td></tr>
+        <tr><td>Instant failover / static IPs / seconds rerouting</td><td>→ AWS Global Accelerator (Anycast IPs)</td></tr>
+        <tr><td>S3 replication to another region</td><td>→ S3 CRR — versioning required on BOTH buckets</td></tr>
+        <tr><td>Protect S3 against accidental deletion</td><td>→ S3 Versioning + MFA Delete</td></tr>
+        <tr><td>On-premises DR to AWS / seconds RPO / minutes RTO</td><td>→ AWS Elastic Disaster Recovery (DRS)</td></tr>
+        <tr><td>Backup compliance / immutable backups / even root can't delete</td><td>→ AWS Backup Vault Lock — Compliance mode</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-row">
+    <a href="chapter17.html" class="cta cta-primary">🔄 Take Mock Test — Chapter 17</a>
+    <a href="index.html" class="cta cta-secondary">← Back to Index</a>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 08 Notes — Auto Scaling Groups | AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1b2a;color:#c9d8e8;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+.hdr{position:sticky;top:0;z-index:100;background:#0f1923;border-bottom:3px solid #3b82f6;padding:12px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hdr-left{display:flex;align-items:center;gap:14px}
+.back-btn{background:#0d1b2a;border:1px solid #2a3850;color:#8ba4bf;padding:7px 14px;border-radius:8px;font-size:0.8rem;font-weight:600;text-decoration:none;white-space:nowrap;transition:all .2s}
+.back-btn:hover{color:#fff;border-color:#8ba4bf}
+.hdr-info .cnum{font-size:0.68rem;color:#8ba4bf;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.hdr-info h1{font-size:1.2rem;font-weight:800;color:#fff;margin-top:1px}
+.domain-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.4);color:#3b82f6;font-size:0.7rem;font-weight:700;padding:2px 10px;border-radius:20px;margin-top:4px}
+.hdr-right{display:flex;gap:8px;flex-wrap:wrap}
+.pill{padding:5px 14px;border-radius:20px;font-size:0.75rem;font-weight:700;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);color:#60a5fa;cursor:pointer;transition:all .2s;text-decoration:none}
+.pill:hover{background:rgba(59,130,246,0.25);border-color:#3b82f6}
+.main{max-width:1100px;margin:0 auto;padding:32px 20px 80px}
+h2{font-size:1.25rem;font-weight:800;color:#fff;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+h2 .sec-icon{font-size:1rem}
+.section{margin-bottom:48px}
+/* Pills quick nav */
+.quick-pills{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:40px}
+/* Architecture diagram */
+.arch-box{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:28px;margin-bottom:32px;overflow-x:auto}
+.arch-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;margin-bottom:20px}
+.arch-svg-wrap{display:flex;justify-content:center}
+/* Concept cards */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.ccard{background:#0f1923;border:1px solid #1e3044;border-radius:12px;padding:20px;border-top:3px solid #3b82f6}
+.ccard.green{border-top-color:#10b981}
+.ccard.amber{border-top-color:#f59e0b}
+.ccard.red{border-top-color:#ef4444}
+.cc-title{font-size:0.9rem;font-weight:800;color:#fff;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.cc-icon{font-size:1rem}
+.cc-body{font-size:0.83rem;color:#9ab4cc;line-height:1.65}
+.cc-body ul{padding-left:16px;margin-top:6px}
+.cc-body li{margin-bottom:4px}
+.cc-body strong{color:#c9d8e8}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:0.68rem;font-weight:700;margin-left:6px;vertical-align:middle}
+.tag.blue{background:rgba(59,130,246,0.2);color:#60a5fa;border:1px solid rgba(59,130,246,0.3)}
+.tag.green{background:rgba(16,185,129,0.2);color:#34d399;border:1px solid rgba(16,185,129,0.3)}
+.tag.amber{background:rgba(245,158,11,0.2);color:#fbbf24;border:1px solid rgba(245,158,11,0.3)}
+.tag.red{background:rgba(239,68,68,0.2);color:#f87171;border:1px solid rgba(239,68,68,0.3)}
+/* Comparison tables */
+.tbl-wrap{overflow-x:auto;border-radius:12px;border:1px solid #1e3044;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;font-size:0.83rem}
+thead tr{background:#0d1b2a}
+thead th{padding:12px 16px;text-align:left;font-size:0.72rem;text-transform:uppercase;letter-spacing:.08em;color:#8ba4bf;font-weight:700;border-bottom:1px solid #1e3044}
+tbody tr{border-bottom:1px solid #1a2d42}
+tbody tr:last-child{border-bottom:none}
+tbody tr:nth-child(even){background:rgba(59,130,246,0.03)}
+tbody td{padding:11px 16px;color:#9ab4cc;vertical-align:top;line-height:1.55}
+tbody td:first-child{color:#c9d8e8;font-weight:600}
+.tick{color:#10b981;font-weight:800}
+.cross{color:#ef4444;font-weight:800}
+.partial{color:#f59e0b;font-weight:700}
+/* Exam tips */
+.tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.tip{background:#0f1923;border:1px solid #1e3044;border-left:4px solid #3b82f6;border-radius:0 10px 10px 0;padding:14px 16px}
+.tip.green{border-left-color:#10b981}
+.tip.amber{border-left-color:#f59e0b}
+.tip.red{border-left-color:#ef4444}
+.tip-lbl{font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#3b82f6;margin-bottom:5px}
+.tip.green .tip-lbl{color:#10b981}
+.tip.amber .tip-lbl{color:#f59e0b}
+.tip.red .tip-lbl{color:#ef4444}
+.tip p{font-size:0.83rem;color:#9ab4cc;line-height:1.6}
+.tip strong{color:#c9d8e8}
+/* Mnemonics */
+.mnem-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.mnem{background:#0f1923;border:1px solid rgba(59,130,246,0.3);border-radius:12px;padding:18px;text-align:center}
+.mnem-word{font-size:2rem;font-weight:900;color:#3b82f6;letter-spacing:.12em;margin-bottom:10px}
+.mnem-rows{display:flex;flex-direction:column;gap:5px}
+.mnem-row{font-size:0.78rem;color:#9ab4cc;display:flex;gap:8px;text-align:left}
+.mnem-letter{font-weight:900;color:#60a5fa;min-width:16px}
+/* Quick ref */
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.qr{background:#0f1923;border:1px solid #1e3044;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.qr-val{font-size:1.15rem;font-weight:900;color:#3b82f6}
+.qr-key{font-size:0.72rem;color:#8ba4bf;line-height:1.4}
+/* Trigger word table */
+.trigger-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.tr-row{background:#0f1923;border:1px solid #1e3044;border-radius:9px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}
+.tr-kw{font-size:0.82rem;font-weight:700;color:#60a5fa;min-width:160px;flex-shrink:0}
+.tr-ans{font-size:0.8rem;color:#9ab4cc;line-height:1.5}
+/* Calc cards */
+.calc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;margin-bottom:20px}
+.calc-card{background:#0f1923;border:1px solid rgba(59,130,246,0.3);border-radius:12px;padding:18px}
+.calc-title{font-size:0.8rem;font-weight:700;color:#60a5fa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.calc-formula{background:#0d1b2a;border-radius:8px;padding:10px 14px;font-family:monospace;font-size:0.88rem;color:#a5f3fc;margin-bottom:8px;line-height:1.6}
+.calc-note{font-size:0.78rem;color:#8ba4bf;line-height:1.5}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-left">
+    <a href="index.html" class="back-btn">← Index</a>
+    <div class="hdr-info">
+      <div class="cnum">Chapter 08 — Key Notes</div>
+      <h1>Auto Scaling Groups (ASG)</h1>
+      <span class="domain-badge">📈 Domain 2 — Resilient Architectures (26%)</span>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <a href="#concepts" class="pill">Concepts</a>
+    <a href="#policies" class="pill">Policies</a>
+    <a href="#compare" class="pill">Compare</a>
+    <a href="#tips" class="pill">Exam Tips</a>
+    <a href="#quickref" class="pill">Quick Ref</a>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ARCHITECTURE DIAGRAM: ASG Overview -->
+  <div class="section" id="arch">
+    <div class="arch-box">
+      <div class="arch-title">ASG Architecture — Core Components</div>
+      <div class="arch-svg-wrap">
+        <svg viewBox="0 0 860 380" xmlns="http://www.w3.org/2000/svg" style="max-width:860px;width:100%">
+          <!-- Background -->
+          <rect width="860" height="380" fill="#0d1b2a" rx="10"/>
+
+          <!-- ALB -->
+          <rect x="340" y="20" width="180" height="44" rx="8" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="430" y="37" text-anchor="middle" fill="#60a5fa" font-size="10" font-weight="700">APPLICATION LOAD BALANCER</text>
+          <text x="430" y="52" text-anchor="middle" fill="#93c5fd" font-size="9">HTTP/HTTPS — Path/Host Routing</text>
+
+          <!-- Arrow ALB → ASG -->
+          <line x1="430" y1="64" x2="430" y2="88" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <polygon points="430,92 425,84 435,84" fill="#3b82f6"/>
+
+          <!-- ASG box -->
+          <rect x="60" y="92" width="740" height="200" rx="10" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="6,4"/>
+          <text x="86" y="112" fill="#3b82f6" font-size="10" font-weight="700">AUTO SCALING GROUP</text>
+          <text x="86" y="126" fill="#6b8aaa" font-size="9">min=2 · max=8 · desired=4</text>
+
+          <!-- AZ1 -->
+          <rect x="80" y="134" width="210" height="140" rx="8" fill="rgba(59,130,246,0.06)" stroke="#2a4a6e" stroke-width="1"/>
+          <text x="185" y="152" text-anchor="middle" fill="#8ba4bf" font-size="9" font-weight="700">AVAILABILITY ZONE A</text>
+          <!-- EC2 instances AZ1 -->
+          <rect x="100" y="160" width="78" height="44" rx="6" fill="#1e3044" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="139" y="178" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="700">EC2</text>
+          <text x="139" y="193" text-anchor="middle" fill="#8ba4bf" font-size="8">InService</text>
+          <rect x="192" y="160" width="78" height="44" rx="6" fill="#1e3044" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="231" y="178" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="700">EC2</text>
+          <text x="231" y="193" text-anchor="middle" fill="#8ba4bf" font-size="8">InService</text>
+          <!-- Lifecycle hint -->
+          <rect x="100" y="214" width="170" height="48" rx="6" fill="rgba(245,158,11,0.08)" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="185" y="231" text-anchor="middle" fill="#fbbf24" font-size="8" font-weight="700">LIFECYCLE HOOKS</text>
+          <text x="185" y="244" text-anchor="middle" fill="#9ab4cc" font-size="8">Pending:Wait → InService</text>
+          <text x="185" y="256" text-anchor="middle" fill="#9ab4cc" font-size="8">Terminating:Wait → Terminated</text>
+
+          <!-- AZ2 -->
+          <rect x="325" y="134" width="210" height="140" rx="8" fill="rgba(59,130,246,0.06)" stroke="#2a4a6e" stroke-width="1"/>
+          <text x="430" y="152" text-anchor="middle" fill="#8ba4bf" font-size="9" font-weight="700">AVAILABILITY ZONE B</text>
+          <rect x="345" y="160" width="78" height="44" rx="6" fill="#1e3044" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="384" y="178" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="700">EC2</text>
+          <text x="384" y="193" text-anchor="middle" fill="#8ba4bf" font-size="8">InService</text>
+          <rect x="437" y="160" width="78" height="44" rx="6" fill="#1e3044" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="476" y="178" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="700">EC2</text>
+          <text x="476" y="193" text-anchor="middle" fill="#8ba4bf" font-size="8">InService</text>
+          <!-- Warm Pool hint -->
+          <rect x="345" y="214" width="170" height="48" rx="6" fill="rgba(16,185,129,0.08)" stroke="#10b981" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="430" y="231" text-anchor="middle" fill="#34d399" font-size="8" font-weight="700">WARM POOL</text>
+          <text x="430" y="244" text-anchor="middle" fill="#9ab4cc" font-size="8">Pre-initialized (Stopped)</text>
+          <text x="430" y="256" text-anchor="middle" fill="#9ab4cc" font-size="8">Fast scale-out on demand</text>
+
+          <!-- AZ3 -->
+          <rect x="570" y="134" width="210" height="140" rx="8" fill="rgba(59,130,246,0.06)" stroke="#2a4a6e" stroke-width="1"/>
+          <text x="675" y="152" text-anchor="middle" fill="#8ba4bf" font-size="9" font-weight="700">AVAILABILITY ZONE C</text>
+          <rect x="590" y="160" width="78" height="44" rx="6" fill="#1e3044" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="629" y="178" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="700">EC2</text>
+          <text x="629" y="193" text-anchor="middle" fill="#8ba4bf" font-size="8">InService</text>
+          <rect x="682" y="160" width="78" height="44" rx="6" fill="rgba(245,158,11,0.08)" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <text x="721" y="178" text-anchor="middle" fill="#fbbf24" font-size="9" font-weight="700">EC2</text>
+          <text x="721" y="193" text-anchor="middle" fill="#f59e0b" font-size="8">Pending</text>
+          <rect x="590" y="214" width="170" height="48" rx="6" fill="rgba(239,68,68,0.07)" stroke="#ef4444" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="675" y="231" text-anchor="middle" fill="#f87171" font-size="8" font-weight="700">SCALE-OUT EVENT</text>
+          <text x="675" y="244" text-anchor="middle" fill="#9ab4cc" font-size="8">Target Tracking: CPU &gt; 50%</text>
+          <text x="675" y="256" text-anchor="middle" fill="#9ab4cc" font-size="8">Desired: 4 → 5</text>
+
+          <!-- Launch Template box -->
+          <rect x="200" y="308" width="200" height="40" rx="8" fill="#1e3044" stroke="#6366f1" stroke-width="1.5"/>
+          <text x="300" y="324" text-anchor="middle" fill="#a5b4fc" font-size="9" font-weight="700">LAUNCH TEMPLATE</text>
+          <text x="300" y="340" text-anchor="middle" fill="#8ba4bf" font-size="8">AMI · Instance Type · SG · UserData · IAM</text>
+          <line x1="300" y1="308" x2="300" y2="292" stroke="#6366f1" stroke-width="1" stroke-dasharray="3,3"/>
+          <line x1="300" y1="292" x2="185" y2="292" stroke="#6366f1" stroke-width="1" stroke-dasharray="3,3"/>
+          <polygon points="185,292 193,288 193,296" fill="#6366f1"/>
+
+          <!-- Scaling Policies box -->
+          <rect x="460" y="308" width="200" height="40" rx="8" fill="#1e3044" stroke="#10b981" stroke-width="1.5"/>
+          <text x="560" y="324" text-anchor="middle" fill="#34d399" font-size="9" font-weight="700">SCALING POLICIES</text>
+          <text x="560" y="340" text-anchor="middle" fill="#8ba4bf" font-size="8">Target Tracking · Step · Scheduled · Predictive</text>
+          <line x1="560" y1="308" x2="560" y2="292" stroke="#10b981" stroke-width="1" stroke-dasharray="3,3"/>
+          <line x1="560" y1="292" x2="675" y2="292" stroke="#10b981" stroke-width="1" stroke-dasharray="3,3"/>
+          <polygon points="675,292 667,288 667,296" fill="#10b981"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Scaling Policy Flow Diagram -->
+    <div class="arch-box">
+      <div class="arch-title">Scaling Policy Decision Flow</div>
+      <div class="arch-svg-wrap">
+        <svg viewBox="0 0 860 200" xmlns="http://www.w3.org/2000/svg" style="max-width:860px;width:100%">
+          <rect width="860" height="200" fill="#0d1b2a" rx="10"/>
+
+          <!-- Node: Known Time? -->
+          <rect x="30" y="70" width="130" height="60" rx="8" fill="#1e3044" stroke="#f59e0b" stroke-width="1.5"/>
+          <text x="95" y="94" text-anchor="middle" fill="#fbbf24" font-size="9" font-weight="700">Known time-based</text>
+          <text x="95" y="108" text-anchor="middle" fill="#fbbf24" font-size="9" font-weight="700">pattern?</text>
+          <text x="95" y="123" text-anchor="middle" fill="#8ba4bf" font-size="8">(e.g. every Monday 9AM)</text>
+
+          <!-- Arrow → Scheduled -->
+          <line x1="160" y1="100" x2="210" y2="100" stroke="#f59e0b" stroke-width="1.5"/>
+          <polygon points="210,100 202,96 202,104" fill="#f59e0b"/>
+          <text x="185" y="93" text-anchor="middle" fill="#fbbf24" font-size="8">YES</text>
+          <rect x="210" y="74" width="130" height="52" rx="8" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="1.5"/>
+          <text x="275" y="97" text-anchor="middle" fill="#fbbf24" font-size="9" font-weight="800">SCHEDULED SCALING</text>
+          <text x="275" y="112" text-anchor="middle" fill="#9ab4cc" font-size="8">Set desired/min/max</text>
+          <text x="275" y="123" text-anchor="middle" fill="#9ab4cc" font-size="8">at specific date/time</text>
+
+          <!-- Node: Recurring? -->
+          <rect x="360" y="70" width="120" height="60" rx="8" fill="#1e3044" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="420" y="94" text-anchor="middle" fill="#d8b4fe" font-size="9" font-weight="700">Recurring load</text>
+          <text x="420" y="108" text-anchor="middle" fill="#d8b4fe" font-size="9" font-weight="700">with history?</text>
+          <text x="420" y="123" text-anchor="middle" fill="#8ba4bf" font-size="8">(≥2 weeks data)</text>
+
+          <!-- Arrow → Predictive -->
+          <line x1="480" y1="100" x2="530" y2="100" stroke="#a855f7" stroke-width="1.5"/>
+          <polygon points="530,100 522,96 522,104" fill="#a855f7"/>
+          <text x="505" y="93" text-anchor="middle" fill="#d8b4fe" font-size="8">YES</text>
+          <rect x="530" y="74" width="130" height="52" rx="8" fill="rgba(168,85,247,0.1)" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="595" y="97" text-anchor="middle" fill="#d8b4fe" font-size="9" font-weight="800">PREDICTIVE SCALING</text>
+          <text x="595" y="112" text-anchor="middle" fill="#9ab4cc" font-size="8">ML-based proactive</text>
+          <text x="595" y="123" text-anchor="middle" fill="#9ab4cc" font-size="8">scheduled scale-out</text>
+
+          <!-- Target Tracking (default) -->
+          <rect x="695" y="56" width="140" height="60" rx="8" fill="rgba(59,130,246,0.12)" stroke="#3b82f6" stroke-width="1.5"/>
+          <text x="765" y="79" text-anchor="middle" fill="#60a5fa" font-size="9" font-weight="800">TARGET TRACKING</text>
+          <text x="765" y="94" text-anchor="middle" fill="#9ab4cc" font-size="8">(Default choice)</text>
+          <text x="765" y="108" text-anchor="middle" fill="#9ab4cc" font-size="8">Maintain metric target</text>
+
+          <!-- Step Scaling -->
+          <rect x="695" y="128" width="140" height="52" rx="8" fill="rgba(16,185,129,0.1)" stroke="#10b981" stroke-width="1.5"/>
+          <text x="765" y="151" text-anchor="middle" fill="#34d399" font-size="9" font-weight="800">STEP SCALING</text>
+          <text x="765" y="166" text-anchor="middle" fill="#9ab4cc" font-size="8">Multi-step thresholds</text>
+          <text x="765" y="177" text-anchor="middle" fill="#9ab4cc" font-size="8">No cooldown wait</text>
+
+          <!-- Labels -->
+          <text x="95" y="20" text-anchor="middle" fill="#8ba4bf" font-size="8" font-style="italic">Start here</text>
+          <text x="420" y="20" text-anchor="middle" fill="#8ba4bf" font-size="8" font-style="italic">NO → next check</text>
+          <text x="765" y="20" text-anchor="middle" fill="#8ba4bf" font-size="8" font-style="italic">Reactive policies</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONCEPT CARDS -->
+  <div class="section" id="concepts">
+    <h2><span class="sec-icon">🧩</span> Core Concepts</h2>
+    <div class="cards-grid">
+
+      <div class="ccard">
+        <div class="cc-title"><span class="cc-icon">📋</span> Launch Template vs Launch Config</div>
+        <div class="cc-body">
+          <strong>Launch Template (LT)</strong> — AWS recommended<span class="tag blue">NEW</span>
+          <ul>
+            <li>Supports versioning and inheritance</li>
+            <li>Multiple instance types in one ASG</li>
+            <li>Spot + On-Demand mixed instances</li>
+            <li>T2/T3 Unlimited CPU credits</li>
+            <li>Capacity Reservations, Dedicated Hosts</li>
+          </ul>
+          <strong>Launch Configuration (LC)</strong> — legacy<span class="tag red">LEGACY</span>
+          <ul>
+            <li>No versioning — must replace to change</li>
+            <li>Single instance type only</li>
+            <li>No Spot mix, no LT features</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title"><span class="cc-icon">📊</span> ASG Capacity Settings</div>
+        <div class="cc-body">
+          <ul>
+            <li><strong>Minimum</strong> — absolute floor; ASG never goes below</li>
+            <li><strong>Maximum</strong> — absolute ceiling; never exceeded by policies</li>
+            <li><strong>Desired</strong> — current target; ASG always converges to this</li>
+          </ul>
+          <strong>AZ Rebalancing exception:</strong> ASG may briefly exceed max by 10% (or 1 instance) during rebalancing to avoid dropping below min.
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title"><span class="cc-icon">🎯</span> Target Tracking Scaling</div>
+        <div class="cc-body">
+          <strong>Recommended for most workloads.</strong> Specify a target metric value — ASG manages alarms automatically.
+          <ul>
+            <li>Scales both IN and OUT</li>
+            <li>Pre-defined metrics: <code>ASGAverageCPUUtilization</code>, <code>ALBRequestCountPerTarget</code>, <code>ASGAverageNetworkIn/Out</code></li>
+            <li>Custom metric via CloudWatch</li>
+            <li>Uses warmup period, not cooldown</li>
+          </ul>
+          <strong>Formula:</strong> Desired = ceil(current × actual/target)
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title"><span class="cc-icon">📶</span> Step Scaling</div>
+        <div class="cc-body">
+          Define <strong>multiple steps</strong> at different metric ranges:
+          <ul>
+            <li>60–70% CPU → add 1 instance</li>
+            <li>70–85% CPU → add 2 instances</li>
+            <li>85%+ CPU → add 4 instances</li>
+          </ul>
+          <strong>Key differences from Simple Scaling:</strong>
+          <ul>
+            <li><strong>No cooldown wait</strong> — responds immediately to new alarms even during ongoing scaling</li>
+            <li>More granular control for variable load</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard amber">
+        <div class="cc-title"><span class="cc-icon">⏰</span> Scheduled Scaling</div>
+        <div class="cc-body">
+          Set capacity changes at a <strong>specific date/time</strong>.
+          <ul>
+            <li>Recurrent: cron expression (e.g., every Mon 8:30 AM)</li>
+            <li>One-time: specific ISO timestamp</li>
+            <li>Can set min, max, or desired</li>
+            <li>Best for <strong>known, predictable spikes</strong></li>
+          </ul>
+          Combine with Target Tracking for both proactive (scheduled) and reactive (dynamic) coverage.
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title"><span class="cc-icon">🤖</span> Predictive Scaling</div>
+        <div class="cc-body">
+          Uses <strong>ML on ≥2 weeks of historical data</strong> to forecast load and create scheduled scaling actions in advance.
+          <ul>
+            <li>Works best for recurring daily/weekly patterns</li>
+            <li>Requires ≥24h of data for first prediction</li>
+            <li>Proactive — acts before the load arrives</li>
+            <li>Combine with Target Tracking for reactive fallback</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard red">
+        <div class="cc-title"><span class="cc-icon">⚠️</span> Simple Scaling <span class="tag red">LEGACY</span></div>
+        <div class="cc-body">
+          One CloudWatch alarm → add/remove a fixed number.
+          <ul>
+            <li><strong>Cooldown period</strong> — waits (default 300s) after each action before acting again</li>
+            <li>Slow to react during rapidly changing load</li>
+            <li>Only one scaling step per alarm</li>
+          </ul>
+          <strong>Avoid Simple Scaling</strong> — use Target Tracking or Step Scaling instead.
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title"><span class="cc-icon">⏱️</span> Cooldown vs Warmup vs Grace Period</div>
+        <div class="cc-body">
+          <ul>
+            <li><strong>Cooldown (300s default)</strong> — Simple Scaling only; wait before next scaling action</li>
+            <li><strong>Instance Warmup</strong> — Step/Target Tracking; new instance's metrics excluded until warmup elapses</li>
+            <li><strong>Health Check Grace Period (300s default)</strong> — time after entering InService before health checks evaluate; prevents premature termination of booting instances</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title"><span class="cc-icon">🔁</span> Lifecycle Hooks</div>
+        <div class="cc-body">
+          Pause instances in transition states for custom actions.
+          <ul>
+            <li><strong>EC2_INSTANCE_LAUNCHING</strong> → Pending:Wait<br>→ run init scripts, pull config, register</li>
+            <li><strong>EC2_INSTANCE_TERMINATING</strong> → Terminating:Wait<br>→ checkpoint, drain queue, flush logs</li>
+          </ul>
+          Max wait: 48 hours. Trigger via <strong>EventBridge → Lambda / SQS / SNS</strong>.
+        </div>
+      </div>
+
+      <div class="ccard green">
+        <div class="cc-title"><span class="cc-icon">🔥</span> Warm Pools</div>
+        <div class="cc-body">
+          Pre-initialized instances waiting in <strong>Stopped</strong> (default), <strong>Running</strong>, or <strong>Hibernated</strong> state.
+          <ul>
+            <li>Eliminates long init time during scale-out</li>
+            <li>Warm Pool instances <strong>do not count</strong> toward ASG metrics</li>
+            <li>Use with Lifecycle Hooks for custom pre-init</li>
+            <li>Hibernated: preserves memory state</li>
+          </ul>
+          Best for apps with long bootstrap times (caches, ML models).
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title"><span class="cc-icon">🔄</span> Instance Refresh</div>
+        <div class="cc-body">
+          Rolling replacement of all ASG instances with a new launch template version.
+          <ul>
+            <li><strong>MinHealthyPercentage</strong> (default 90%) — floor during refresh</li>
+            <li><strong>InstanceWarmup</strong> — wait before counting new instance as healthy</li>
+            <li><strong>Checkpoints</strong> — pause at % intervals to verify</li>
+            <li>Auto-rollback via CloudWatch alarms</li>
+          </ul>
+          Use for: AMI updates, UserData changes, SG changes.
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title"><span class="cc-icon">🏥</span> Health Check Types</div>
+        <div class="cc-body">
+          <ul>
+            <li><strong>EC2 (default)</strong> — passes unless instance is stopped/terminated/impaired. Only catches hardware failures.</li>
+            <li><strong>ELB</strong> — uses ELB health check response (HTTP status, connection). Catches application failures EC2 check misses.</li>
+            <li><strong>Custom</strong> — mark instances healthy/unhealthy via AWS CLI/SDK from your own monitoring.</li>
+          </ul>
+          <strong>Best practice:</strong> Always use ELB health check type with ALB/NLB.
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title"><span class="cc-icon">🗑️</span> Termination Policy</div>
+        <div class="cc-body">
+          <strong>Default policy order during scale-in:</strong>
+          <ul>
+            <li>1. Select AZ with most instances</li>
+            <li>2. Find oldest Launch Template / Config</li>
+            <li>3. If tied → closest to billing hour</li>
+          </ul>
+          <strong>Other policies:</strong> OldestInstance, NewestInstance, OldestLaunchConfiguration, ClosestToNextInstanceHour, AllocationStrategy (Spot mix).<br>
+          Custom termination: Lambda-based policy.
+        </div>
+      </div>
+
+      <div class="ccard amber">
+        <div class="cc-title"><span class="cc-icon">🔀</span> Mixed Instances Policy</div>
+        <div class="cc-body">
+          Requires Launch Template. Enables:
+          <ul>
+            <li><strong>Multiple instance types</strong> — fallback if one pool has no Spot capacity</li>
+            <li><strong>Base On-Demand</strong> — guaranteed minimum (e.g., 2 instances)</li>
+            <li><strong>Spot percentage</strong> — e.g., 80% Spot / 20% On-Demand for remainder</li>
+          </ul>
+          <strong>Spot allocation strategies:</strong><br>
+          <code>capacity-optimized</code> ← recommended (lowest interruption)<br>
+          <code>price-capacity-optimized</code><br>
+          <code>lowest-price</code> (more interruptions)
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title"><span class="cc-icon">🛡️</span> Scale-In Protection</div>
+        <div class="cc-body">
+          Prevents specific instances from being terminated during scale-in events.
+          <ul>
+            <li><strong>Instance-level</strong> — protect specific instances (e.g., running critical job)</li>
+            <li><strong>Group-level</strong> — protect ALL instances from scale-in</li>
+          </ul>
+          <strong>Does NOT protect from:</strong> health check failures, manual termination, Spot interruption, AZ rebalancing.
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title"><span class="cc-icon">⏸️</span> Suspended Processes</div>
+        <div class="cc-body">
+          Pause individual ASG processes for maintenance:
+          <ul>
+            <li><strong>Launch</strong> — stop new instances launching</li>
+            <li><strong>Terminate</strong> — stop instance termination</li>
+            <li><strong>HealthCheck</strong> — stop health evaluations</li>
+            <li><strong>ReplaceUnhealthy</strong> — stop replacing failed instances</li>
+            <li><strong>AZRebalance</strong> — stop AZ balancing</li>
+            <li><strong>AlarmNotification</strong> — stop acting on CW alarms</li>
+            <li><strong>ScheduledActions</strong> — stop scheduled scaling</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ccard green">
+        <div class="cc-title"><span class="cc-icon">🌐</span> AZ Rebalancing</div>
+        <div class="cc-body">
+          Maintains even distribution across AZs. Triggers when:
+          <ul>
+            <li>AZ recovers after outage</li>
+            <li>New AZ added to ASG</li>
+            <li>Instances manually terminated creating imbalance</li>
+          </ul>
+          <strong>Launch-before-terminate:</strong> briefly exceeds max by up to 10% (or 1 instance) to avoid dropping below min during rebalance.
+        </div>
+      </div>
+
+      <div class="ccard">
+        <div class="cc-title"><span class="cc-icon">📱</span> Application Auto Scaling</div>
+        <div class="cc-body">
+          Extends auto scaling beyond EC2 to:
+          <ul>
+            <li>ECS services (Fargate + EC2 launch type)</li>
+            <li>DynamoDB tables and GSIs</li>
+            <li>Aurora Read Replicas</li>
+            <li>Lambda provisioned concurrency</li>
+            <li>SageMaker endpoints, Keyspaces, ElastiCache</li>
+          </ul>
+          Supports: Target Tracking, Step Scaling, Scheduled Scaling.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SCALING FORMULAS -->
+  <div class="section" id="policies">
+    <h2><span class="sec-icon">🧮</span> Scaling Calculations</h2>
+    <div class="calc-grid">
+      <div class="calc-card">
+        <div class="calc-title">Target Tracking Scale-Out</div>
+        <div class="calc-formula">Desired = ⌈ current × (actual / target) ⌉</div>
+        <div class="calc-note">Example: 4 instances, CPU = 80%, target = 50%<br>= ⌈4 × (80/50)⌉ = ⌈6.4⌉ = <strong>7 instances</strong></div>
+      </div>
+      <div class="calc-card">
+        <div class="calc-title">Target Tracking Scale-In</div>
+        <div class="calc-formula">Desired = ⌈ current × (actual / target) ⌉</div>
+        <div class="calc-note">Example: 6 instances, CPU = 20%, target = 60%<br>= ⌈6 × (20/60)⌉ = ⌈2⌉ = <strong>2 instances</strong> (or min, whichever is higher)</div>
+      </div>
+      <div class="calc-card">
+        <div class="calc-title">Instance Refresh Batch Size</div>
+        <div class="calc-formula">Max replaceable = desired × (1 - minHealthy%)</div>
+        <div class="calc-note">Example: desired = 10, minHealthy = 80%<br>= 10 × 0.2 = <strong>2 instances</strong> replaced per batch</div>
+      </div>
+      <div class="calc-card">
+        <div class="calc-title">AZ Rebalance Max Overshoot</div>
+        <div class="calc-formula">Temporary max = ASG max + max(10%, 1 instance)</div>
+        <div class="calc-note">Example: max = 10<br>May temporarily reach <strong>11 instances</strong> during rebalancing before terminating excess.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARISON TABLES -->
+  <div class="section" id="compare">
+    <h2><span class="sec-icon">⚖️</span> Comparison Tables</h2>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Scaling Policy Comparison</p>
+    <div class="tbl-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Feature</th><th>Simple Scaling</th><th>Step Scaling</th><th>Target Tracking</th><th>Scheduled</th><th>Predictive</th></tr></thead>
+        <tbody>
+          <tr><td>Responds to</td><td>Single alarm</td><td>Multiple alarms</td><td>Metric target</td><td>Date/Time</td><td>ML forecast</td></tr>
+          <tr><td>Cooldown period</td><td><span class="tick">✓</span> Required</td><td><span class="cross">✗</span> None</td><td><span class="cross">✗</span> Uses warmup</td><td>N/A</td><td>N/A</td></tr>
+          <tr><td>Multi-step support</td><td><span class="cross">✗</span></td><td><span class="tick">✓</span></td><td>Auto</td><td>N/A</td><td>N/A</td></tr>
+          <tr><td>Scale-in supported</td><td><span class="tick">✓</span></td><td><span class="tick">✓</span></td><td><span class="tick">✓</span></td><td><span class="tick">✓</span></td><td><span class="cross">✗</span></td></tr>
+          <tr><td>Proactive</td><td><span class="cross">✗</span></td><td><span class="cross">✗</span></td><td><span class="cross">✗</span></td><td><span class="tick">✓</span></td><td><span class="tick">✓</span></td></tr>
+          <tr><td>Manages CW alarms</td><td>Manual</td><td>Manual</td><td><span class="tick">✓</span> Auto</td><td>N/A</td><td>Auto</td></tr>
+          <tr><td>Recommendation</td><td><span class="cross">✗</span> Avoid</td><td><span class="partial">◑</span> Advanced</td><td><span class="tick">✓</span> Default</td><td><span class="tick">✓</span> Known spikes</td><td><span class="tick">✓</span> Patterns</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Launch Template vs Launch Configuration</p>
+    <div class="tbl-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Feature</th><th>Launch Template</th><th>Launch Configuration</th></tr></thead>
+        <tbody>
+          <tr><td>Versioning</td><td><span class="tick">✓</span> Yes</td><td><span class="cross">✗</span> No</td></tr>
+          <tr><td>Multiple instance types</td><td><span class="tick">✓</span> Yes</td><td><span class="cross">✗</span> No</td></tr>
+          <tr><td>Spot + On-Demand mix</td><td><span class="tick">✓</span> Yes</td><td><span class="cross">✗</span> No</td></tr>
+          <tr><td>T2/T3 Unlimited</td><td><span class="tick">✓</span> Yes</td><td><span class="cross">✗</span> No</td></tr>
+          <tr><td>Capacity Reservations</td><td><span class="tick">✓</span> Yes</td><td><span class="cross">✗</span> No</td></tr>
+          <tr><td>Dedicated Hosts</td><td><span class="tick">✓</span> Yes</td><td><span class="cross">✗</span> No</td></tr>
+          <tr><td>AWS Recommendation</td><td><span class="tick">✓</span> Recommended</td><td><span class="cross">✗</span> Legacy</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Health Check Types</p>
+    <div class="tbl-wrap" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Type</th><th>What It Checks</th><th>When to Use</th><th>Grace Period Applies?</th></tr></thead>
+        <tbody>
+          <tr><td>EC2 (default)</td><td>EC2 status checks (hardware/network)</td><td>Non-ALB workloads</td><td><span class="tick">✓</span></td></tr>
+          <tr><td>ELB</td><td>ALB/NLB health check response (app-level)</td><td>ASG behind a load balancer</td><td><span class="tick">✓</span></td></tr>
+          <tr><td>Custom</td><td>External monitoring sets health via API</td><td>Custom orchestration</td><td><span class="tick">✓</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="font-size:0.8rem;color:#8ba4bf;margin-bottom:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Spot Allocation Strategies</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Strategy</th><th>How It Works</th><th>Interruption Risk</th><th>Best For</th></tr></thead>
+        <tbody>
+          <tr><td>capacity-optimized</td><td>Chooses pool with most available Spot capacity</td><td><span class="tick">Lowest</span></td><td>Production workloads (recommended)</td></tr>
+          <tr><td>price-capacity-optimized</td><td>Balances capacity and lowest price</td><td>Low-Medium</td><td>Cost + availability balance</td></tr>
+          <tr><td>lowest-price</td><td>Cheapest Spot pool first</td><td><span class="cross">Highest</span></td><td>Cost-first batch jobs</td></tr>
+          <tr><td>diversified</td><td>Spread across all configured pools equally</td><td>Low (by diversification)</td><td>Long-running workloads</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- EXAM TIPS -->
+  <div class="section" id="tips">
+    <h2><span class="sec-icon">🎓</span> Exam Tips</h2>
+    <div class="tips-grid">
+      <div class="tip">
+        <div class="tip-lbl">Key Distinction</div>
+        <p><strong>Simple Scaling has a cooldown, Step Scaling does NOT.</strong> Step Scaling can trigger additional scaling steps immediately while a previous action is still in progress — critical for fast-rising load scenarios.</p>
+      </div>
+      <div class="tip green">
+        <div class="tip-lbl">Default Choice</div>
+        <p>When the question asks "which scaling policy?" with no special requirements, <strong>Target Tracking is always the default recommended answer.</strong> It's the simplest, manages alarms automatically, and scales both in and out.</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">Pre-scale Pattern</div>
+        <p><strong>Known spike → Scheduled Scaling.</strong> Recurring ML-predicted pattern → Predictive Scaling. Combine both with Target Tracking for reactive fallback coverage.</p>
+      </div>
+      <div class="tip red">
+        <div class="tip-lbl">Launch Template</div>
+        <p><strong>ANY question mentioning Spot + On-Demand mix OR multiple instance types requires Launch Templates</strong> — Launch Configurations cannot do either. "Mixed instances policy" always = Launch Template required.</p>
+      </div>
+      <div class="tip">
+        <div class="tip-lbl">Lifecycle Hooks</div>
+        <p>When a question involves <strong>custom initialization before traffic</strong> (install software, register with SSM, pull secrets) or <strong>graceful shutdown</strong> (drain queue, checkpoint), the answer is Lifecycle Hooks — not User Data, which has no guarantee of completing before InService.</p>
+      </div>
+      <div class="tip green">
+        <div class="tip-lbl">Warm Pool</div>
+        <p><strong>Long initialization time + fast scale-out needed = Warm Pool.</strong> Pre-initialized stopped instances eliminate cold-start delay. They do not count toward ASG capacity metrics.</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">Health Check Grace Period</div>
+        <p><strong>Instances being terminated immediately after launch</strong> = Health Check Grace Period is too short. Increase it to at least the full application startup time. Grace period is NOT a scaling cooldown.</p>
+      </div>
+      <div class="tip">
+        <div class="tip-lbl">AZ Rebalancing</div>
+        <p>ASG <strong>launches before terminating</strong> during AZ rebalancing — can briefly exceed maximum capacity by up to 10% or 1 instance. This is by design, not a bug. Suspend AZRebalance process to prevent this.</p>
+      </div>
+      <div class="tip red">
+        <div class="tip-lbl">ELB Health Check</div>
+        <p><strong>EC2 health check passes but app is broken</strong> → configure ELB health check type on the ASG. EC2 checks only catch hardware failures; ELB checks catch application-level failures (5xx, refused connections).</p>
+      </div>
+      <div class="tip green">
+        <div class="tip-lbl">Instance Refresh</div>
+        <p><strong>Rolling AMI/UserData update with zero downtime</strong> = Instance Refresh. Set MinHealthyPercentage based on availability requirement. Instance Refresh replaces instances — never modifies running ones.</p>
+      </div>
+      <div class="tip amber">
+        <div class="tip-lbl">Scale-In Protection</div>
+        <p>Instance-level scale-in protection protects specific instances from scale-in policies but <strong>NOT from health check failures or manual termination.</strong> It only prevents the ASG from terminating instances during normal scale-in events.</p>
+      </div>
+      <div class="tip">
+        <div class="tip-lbl">App Auto Scaling</div>
+        <p><strong>ECS Fargate scaling, DynamoDB auto scaling, Aurora Read Replicas</strong> — none of these use EC2 ASG. They use <strong>Application Auto Scaling</strong>, which supports the same policy types (Target Tracking, Step, Scheduled).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MNEMONICS -->
+  <div class="section" id="mnemonics">
+    <h2><span class="sec-icon">🧠</span> Mnemonics</h2>
+    <div class="mnem-grid">
+      <div class="mnem">
+        <div class="mnem-word">STSP</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">S</span><span>Scheduled — known time-based</span></div>
+          <div class="mnem-row"><span class="mnem-letter">T</span><span>Target Tracking — default choice</span></div>
+          <div class="mnem-row"><span class="mnem-letter">S</span><span>Step — no cooldown, multi-step</span></div>
+          <div class="mnem-row"><span class="mnem-letter">P</span><span>Predictive — ML/historical patterns</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">LHWI</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">L</span><span>Lifecycle Hook — custom init/drain</span></div>
+          <div class="mnem-row"><span class="mnem-letter">H</span><span>Health Check Grace — boot time buffer</span></div>
+          <div class="mnem-row"><span class="mnem-letter">W</span><span>Warm Pool — pre-initialized instances</span></div>
+          <div class="mnem-row"><span class="mnem-letter">I</span><span>Instance Refresh — rolling updates</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">MACS</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">M</span><span>Min — floor, never go below</span></div>
+          <div class="mnem-row"><span class="mnem-letter">A</span><span>AZ — always multi-AZ for HA</span></div>
+          <div class="mnem-row"><span class="mnem-letter">C</span><span>Cooldown — Simple Scaling only</span></div>
+          <div class="mnem-row"><span class="mnem-letter">S</span><span>Scale-in protection — policy only</span></div>
+        </div>
+      </div>
+      <div class="mnem">
+        <div class="mnem-word">CLEO</div>
+        <div class="mnem-rows">
+          <div class="mnem-row"><span class="mnem-letter">C</span><span>Capacity-optimized — best Spot strategy</span></div>
+          <div class="mnem-row"><span class="mnem-letter">L</span><span>Launch Template — mixed instances</span></div>
+          <div class="mnem-row"><span class="mnem-letter">E</span><span>ELB health check — app-level failures</span></div>
+          <div class="mnem-row"><span class="mnem-letter">O</span><span>On-Demand base — reliability floor</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK REF VALUES -->
+  <div class="section" id="quickref">
+    <h2><span class="sec-icon">⚡</span> Quick Reference Values</h2>
+    <div class="qr-grid">
+      <div class="qr"><div class="qr-val">300 s</div><div class="qr-key">Default Cooldown (Simple Scaling)</div></div>
+      <div class="qr"><div class="qr-val">300 s</div><div class="qr-key">Default Health Check Grace Period</div></div>
+      <div class="qr"><div class="qr-val">48 hrs</div><div class="qr-key">Max Lifecycle Hook wait time</div></div>
+      <div class="qr"><div class="qr-val">2 min</div><div class="qr-key">Spot Instance interruption notice</div></div>
+      <div class="qr"><div class="qr-val">90%</div><div class="qr-key">Default MinHealthyPercentage (Instance Refresh)</div></div>
+      <div class="qr"><div class="qr-val">10%</div><div class="qr-key">Max AZ rebalance overshoot above MaxCapacity</div></div>
+      <div class="qr"><div class="qr-val">2 wks</div><div class="qr-key">Min historical data for Predictive Scaling</div></div>
+      <div class="qr"><div class="qr-val">24 hrs</div><div class="qr-key">Min data before first Predictive Scaling action</div></div>
+      <div class="qr"><div class="qr-val">3</div><div class="qr-key">Required capacity settings (min/max/desired)</div></div>
+      <div class="qr"><div class="qr-val">ceil()</div><div class="qr-key">Target Tracking rounds UP desired count</div></div>
+      <div class="qr"><div class="qr-val">3+</div><div class="qr-key">Recommended AZs for production ASG</div></div>
+      <div class="qr"><div class="qr-val">70–90%</div><div class="qr-key">Typical Spot cost savings vs On-Demand</div></div>
+      <div class="qr"><div class="qr-val">7</div><div class="qr-key">Suspendable ASG processes</div></div>
+      <div class="qr"><div class="qr-val">4</div><div class="qr-key">Target Tracking pre-defined metrics</div></div>
+      <div class="qr"><div class="qr-val">Launch Template</div><div class="qr-key">Required for mixed instances policy</div></div>
+      <div class="qr"><div class="qr-val">capacity-optimized</div><div class="qr-key">Recommended Spot allocation strategy</div></div>
+    </div>
+  </div>
+
+  <!-- TRIGGER WORD TABLE -->
+  <div class="section" id="triggers">
+    <h2><span class="sec-icon">🎯</span> Exam Trigger Words → Answer</h2>
+    <div class="trigger-grid">
+      <div class="tr-row"><span class="tr-kw">Predictable weekly spike</span><span class="tr-ans">Scheduled Scaling (cron) or Predictive Scaling</span></div>
+      <div class="tr-row"><span class="tr-kw">Recurring ML-predicted load</span><span class="tr-ans">Predictive Scaling (≥2 weeks data)</span></div>
+      <div class="tr-row"><span class="tr-kw">Maintain 50% CPU target</span><span class="tr-ans">Target Tracking Scaling</span></div>
+      <div class="tr-row"><span class="tr-kw">Multiple steps at thresholds</span><span class="tr-ans">Step Scaling (no cooldown)</span></div>
+      <div class="tr-row"><span class="tr-kw">Long initialization time</span><span class="tr-ans">Warm Pool (pre-initialized stopped instances)</span></div>
+      <div class="tr-row"><span class="tr-kw">Custom init before traffic</span><span class="tr-ans">Lifecycle Hook (EC2_INSTANCE_LAUNCHING)</span></div>
+      <div class="tr-row"><span class="tr-kw">Drain / checkpoint on shutdown</span><span class="tr-ans">Lifecycle Hook (EC2_INSTANCE_TERMINATING)</span></div>
+      <div class="tr-row"><span class="tr-kw">Rolling AMI/config update</span><span class="tr-ans">Instance Refresh with MinHealthyPercentage</span></div>
+      <div class="tr-row"><span class="tr-kw">Spot + On-Demand mix</span><span class="tr-ans">Mixed Instances Policy (Launch Template required)</span></div>
+      <div class="tr-row"><span class="tr-kw">Multiple instance types in ASG</span><span class="tr-ans">Launch Template with Mixed Instances Policy</span></div>
+      <div class="tr-row"><span class="tr-kw">App broken, EC2 check passes</span><span class="tr-ans">Configure ELB health check type on ASG</span></div>
+      <div class="tr-row"><span class="tr-kw">Instance terminated immediately</span><span class="tr-ans">Increase Health Check Grace Period</span></div>
+      <div class="tr-row"><span class="tr-kw">Protect running long job</span><span class="tr-ans">Instance-level Scale-In Protection</span></div>
+      <div class="tr-row"><span class="tr-kw">Pause scaling during maintenance</span><span class="tr-ans">Suspend ASG processes (Launch/Terminate)</span></div>
+      <div class="tr-row"><span class="tr-kw">AZ fails → replace instances</span><span class="tr-ans">ASG launches in healthy AZs (up to max)</span></div>
+      <div class="tr-row"><span class="tr-kw">ECS Fargate task count scaling</span><span class="tr-ans">Application Auto Scaling (NOT EC2 ASG)</span></div>
+      <div class="tr-row"><span class="tr-kw">Lowest Spot interruption risk</span><span class="tr-ans">capacity-optimized allocation strategy</span></div>
+      <div class="tr-row"><span class="tr-kw">Instances imbalanced across AZs</span><span class="tr-ans">AZ Rebalancing (may briefly exceed max)</span></div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:40px">
+    <a href="chapter8.html" style="display:inline-flex;align-items:center;gap:8px;background:#3b82f6;color:#fff;padding:12px 28px;border-radius:10px;font-weight:700;font-size:0.95rem;text-decoration:none">📈 Take Mock Test — Chapter 08</a>
+    &nbsp;&nbsp;
+    <a href="index.html" style="display:inline-flex;align-items:center;gap:8px;background:#0f1923;color:#8ba4bf;border:1px solid #2a3850;padding:12px 28px;border-radius:10px;font-weight:700;font-size:0.95rem;text-decoration:none">← Back to Index</a>
+  </div>
+
+</div>
+</body>
+</html>

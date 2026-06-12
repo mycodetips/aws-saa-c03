@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 05 — RDS & Aurora Key Notes | AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d1b2a;color:#c9d8e8;line-height:1.6;font-size:15px}
+a{color:inherit;text-decoration:none}
+
+/* HEADER */
+.hdr{position:sticky;top:0;z-index:100;background:#0d1b2a;border-bottom:3px solid #10b981;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.hdr-left{display:flex;flex-direction:column;gap:4px}
+.hdr-sup{font-size:0.7rem;letter-spacing:.12em;color:#8ba4bf;text-transform:uppercase;font-weight:600}
+.hdr-title{font-size:1.55rem;font-weight:800;color:#fff}
+.hdr-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.4);color:#10b981;font-size:0.75rem;font-weight:700;padding:3px 12px;border-radius:20px;width:fit-content;margin-top:4px}
+.btn-back{background:#0f1923;border:1px solid #2a3850;color:#8ba4bf;padding:7px 14px;border-radius:8px;font-size:0.82rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .2s}
+.btn-back:hover{color:#fff;border-color:#8ba4bf}
+.btn-test{background:#10b981;color:#fff;padding:9px 20px;border-radius:8px;font-size:0.85rem;font-weight:700;white-space:nowrap;border:none;cursor:pointer;transition:background .2s}
+.btn-test:hover{background:#059669}
+
+/* LAYOUT */
+.page{max-width:1100px;margin:0 auto;padding:32px 24px 60px}
+
+/* PILLS */
+.pills{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:36px}
+.pill{background:#0f1923;border:1px solid #1e3044;border-radius:24px;padding:8px 18px;font-size:0.82rem;display:flex;align-items:center;gap:8px}
+.pill b{color:#10b981}
+
+/* SECTION HEADINGS */
+.sec{font-size:0.7rem;letter-spacing:.15em;text-transform:uppercase;color:#8ba4bf;font-weight:700;margin:40px 0 18px;position:relative}
+.sec::after{content:'';position:absolute;bottom:-6px;left:0;width:100%;height:1px;background:linear-gradient(90deg,#1e3044,transparent)}
+
+/* ARCHITECTURE DIAGRAM */
+.arch-box{background:#0f1923;border:1px solid #1e3044;border-radius:14px;padding:24px;margin-bottom:8px}
+.arch-title{font-size:0.8rem;letter-spacing:.1em;text-transform:uppercase;color:#10b981;font-weight:700;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.arch-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.arch-node{flex:1;min-width:160px;background:#0d1b2a;border:1px solid #1e3044;border-radius:10px;padding:14px;text-align:center}
+.arch-node.primary{border-color:#10b981;background:rgba(16,185,129,0.07)}
+.arch-node.replica{border-color:#3b82f6;background:rgba(59,130,246,0.07)}
+.arch-node.standby{border-color:#8b5cf6;background:rgba(139,92,246,0.07)}
+.arch-node .node-label{font-size:0.68rem;text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:6px}
+.arch-node.primary .node-label{color:#10b981}
+.arch-node.replica .node-label{color:#3b82f6}
+.arch-node.standby .node-label{color:#8b5cf6}
+.arch-node .node-desc{font-size:0.78rem;color:#8ba4bf}
+.arch-arrow{display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:#8ba4bf;padding:0 4px;align-self:center}
+.arch-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.arch-tag{padding:5px 12px;border-radius:6px;font-size:0.75rem;font-weight:600}
+.at-green{background:rgba(16,185,129,0.15);color:#10b981;border:1px solid rgba(16,185,129,0.3)}
+.at-blue{background:rgba(59,130,246,0.15);color:#3b82f6;border:1px solid rgba(59,130,246,0.3)}
+.at-purple{background:rgba(139,92,246,0.15);color:#8b5cf6;border:1px solid rgba(139,92,246,0.3)}
+.at-orange{background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)}
+.at-red{background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)}
+
+/* CARDS GRID */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-bottom:8px}
+.card{background:#0f1923;border:1px solid #1e3044;border-radius:12px;padding:20px;border-top:3px solid #10b981}
+.card.blue{border-top-color:#3b82f6}
+.card.purple{border-top-color:#8b5cf6}
+.card.orange{border-top-color:#f59e0b}
+.card.red{border-top-color:#ef4444}
+.card.yellow{border-top-color:#eab308}
+.card.cyan{border-top-color:#06b6d4}
+.card-head{font-size:0.72rem;letter-spacing:.1em;text-transform:uppercase;color:#10b981;font-weight:700;margin-bottom:10px}
+.card.blue .card-head{color:#3b82f6}
+.card.purple .card-head{color:#8b5cf6}
+.card.orange .card-head{color:#f59e0b}
+.card.red .card-head{color:#ef4444}
+.card.yellow .card-head{color:#eab308}
+.card.cyan .card-head{color:#06b6d4}
+.card-body{font-size:0.82rem;color:#9ab4cc}
+.card-body li{margin-bottom:6px;padding-left:14px;position:relative}
+.card-body li::before{content:'•';position:absolute;left:0;color:#10b981}
+.card.blue .card-body li::before{color:#3b82f6}
+.card.purple .card-body li::before{color:#8b5cf6}
+.card.orange .card-body li::before{color:#f59e0b}
+.card.red .card-body li::before{color:#ef4444}
+.card.yellow .card-body li::before{color:#eab308}
+.card.cyan .card-body li::before{color:#06b6d4}
+.card-body strong{color:#c9d8e8}
+.card-body code{background:#0d1b2a;padding:1px 6px;border-radius:4px;font-size:0.78rem;color:#10b981;font-family:monospace}
+.card.blue .card-body code{color:#3b82f6}
+.card.purple .card-body code{color:#8b5cf6}
+
+/* COMPARISON TABLE */
+.tbl-wrap{overflow-x:auto;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:0.82rem}
+th{background:#0f1923;color:#8ba4bf;font-weight:700;text-align:left;padding:10px 14px;border-bottom:2px solid #1e3044;white-space:nowrap}
+td{padding:9px 14px;border-bottom:1px solid #1a2d42;color:#9ab4cc;vertical-align:top}
+tr:hover td{background:rgba(255,255,255,0.02)}
+td strong{color:#c9d8e8}
+td code{background:#0d1b2a;padding:1px 5px;border-radius:3px;font-family:monospace;font-size:0.78rem;color:#10b981}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:0.72rem;font-weight:700}
+.bg{background:rgba(16,185,129,0.15);color:#10b981}
+.bb{background:rgba(59,130,246,0.15);color:#3b82f6}
+.bp{background:rgba(139,92,246,0.15);color:#8b5cf6}
+.bo{background:rgba(245,158,11,0.15);color:#f59e0b}
+.br{background:rgba(239,68,68,0.15);color:#ef4444}
+.by{background:rgba(234,179,8,0.15);color:#eab308}
+
+/* EXAM TIPS */
+.tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:8px}
+.tip{background:#0f1923;border:1px solid #1a2d42;border-left:3px solid #10b981;border-radius:8px;padding:12px 16px;font-size:0.81rem;color:#9ab4cc}
+.tip strong{color:#10b981;display:block;margin-bottom:4px;font-size:0.75rem;text-transform:uppercase;letter-spacing:.06em}
+
+/* MNEMONICS */
+.mnemo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-bottom:8px}
+.mnemo{background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.2);border-radius:10px;padding:16px}
+.mnemo-word{font-size:1.4rem;font-weight:900;color:#10b981;letter-spacing:.06em;margin-bottom:6px}
+.mnemo-exp{font-size:0.79rem;color:#8ba4bf}
+.mnemo-exp span{color:#c9d8e8;font-weight:600}
+
+/* QUICK REF */
+.qref{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:8px}
+.qr{background:#0f1923;border:1px solid #1e3044;border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.qr-label{font-size:0.7rem;text-transform:uppercase;letter-spacing:.1em;color:#8ba4bf;font-weight:600}
+.qr-val{font-size:0.88rem;color:#fff;font-weight:700}
+.qr-val span{color:#10b981}
+
+/* TRIGGER TABLE */
+.trigger-tbl table{font-size:0.8rem}
+.trigger-tbl th:first-child{width:35%}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div style="display:flex;align-items:center;gap:16px">
+    <a href="index.html" class="btn-back">← Index</a>
+    <div class="hdr-left">
+      <span class="hdr-sup">Chapter 05 — Key Notes &amp; Study Reference</span>
+      <span class="hdr-title">Amazon RDS &amp; Aurora</span>
+      <span class="hdr-badge">🗃️ Domain 3 — High-Performing Architectures (24%)</span>
+    </div>
+  </div>
+  <a href="chapter5.html" class="btn-test">Take Mock Test →</a>
+</div>
+
+<div class="page">
+
+  <!-- QUICK PILLS -->
+  <div class="pills">
+    <div class="pill"><b>Managed</b> relational DB service (no OS access)</div>
+    <div class="pill"><b>6 engines</b> MySQL · PostgreSQL · MariaDB · Oracle · SQL Server · Aurora</div>
+    <div class="pill"><b>Multi-AZ</b> synchronous standby — automatic failover</div>
+    <div class="pill"><b>Read Replicas</b> asynchronous reads — up to 5 (RDS) / 15 (Aurora)</div>
+    <div class="pill"><b>Aurora</b> 5× MySQL / 3× PostgreSQL performance</div>
+  </div>
+
+  <!-- RDS ARCHITECTURE -->
+  <div class="sec">RDS Architecture Overview</div>
+  <div class="arch-box">
+    <div class="arch-title">🗃️ RDS — MULTI-AZ DEPLOYMENT</div>
+    <div class="arch-row">
+      <div class="arch-node primary">
+        <div class="node-label">Primary DB (AZ-A)</div>
+        <div class="node-desc">Reads + Writes<br>Synchronous replication</div>
+      </div>
+      <div class="arch-arrow">⇄ sync</div>
+      <div class="arch-node standby">
+        <div class="node-label">Standby DB (AZ-B)</div>
+        <div class="node-desc">No reads served<br>Failover target</div>
+      </div>
+      <div class="arch-arrow">→ async</div>
+      <div class="arch-node replica">
+        <div class="node-label">Read Replica</div>
+        <div class="node-desc">Reads only<br>Same or cross-region</div>
+      </div>
+    </div>
+    <div class="arch-tags">
+      <span class="arch-tag at-green">DNS endpoint auto-updates on failover (60–120s)</span>
+      <span class="arch-tag at-blue">Read Replicas → cross-region disaster recovery</span>
+      <span class="arch-tag at-purple">Promote Read Replica to standalone DB</span>
+      <span class="arch-tag at-orange">Multi-AZ standby cannot serve reads (except Multi-AZ Cluster)</span>
+      <span class="arch-tag at-red">Automated backups: 0–35 days retention</span>
+    </div>
+  </div>
+
+  <!-- AURORA ARCHITECTURE -->
+  <div class="sec">Aurora Architecture Overview</div>
+  <div class="arch-box">
+    <div class="arch-title">⚡ AURORA — CLUSTER STORAGE</div>
+    <div class="arch-row">
+      <div class="arch-node primary" style="text-align:left">
+        <div class="node-label">Writer Instance</div>
+        <div class="node-desc">• Single writer endpoint<br>• Reads + Writes<br>• Failover in &lt; 30s</div>
+      </div>
+      <div class="arch-node replica" style="text-align:left">
+        <div class="node-label">Reader Instances (up to 15)</div>
+        <div class="node-desc">• Reader endpoint (load balanced)<br>• Low-latency reads<br>• Auto-scaling supported</div>
+      </div>
+      <div class="arch-node standby" style="text-align:left">
+        <div class="node-label">Cluster Volume</div>
+        <div class="node-desc">• 6 copies across 3 AZs<br>• Auto-grows to 128 TB<br>• Self-healing storage</div>
+      </div>
+    </div>
+    <div class="arch-tags">
+      <span class="arch-tag at-green">Shared storage — no lag on replication to readers</span>
+      <span class="arch-tag at-blue">Aurora Global: primary + up to 5 secondary regions, &lt; 1s lag</span>
+      <span class="arch-tag at-purple">Aurora Serverless v2: instant auto-scale in ACUs</span>
+      <span class="arch-tag at-orange">Backtrack (MySQL only): rewind DB up to 72h without restore</span>
+      <span class="arch-tag at-red">Aurora I/O-Optimized: predictable I/O costs (high I/O workloads)</span>
+    </div>
+  </div>
+
+  <!-- CORE CONCEPTS -->
+  <div class="sec">Core Concepts</div>
+  <div class="cards">
+
+    <div class="card">
+      <div class="card-head">Multi-AZ (RDS)</div>
+      <ul class="card-body">
+        <li><strong>Synchronous</strong> replication to standby in another AZ</li>
+        <li>Standby is <strong>not readable</strong> (standby, not replica)</li>
+        <li>Automatic failover on failure — DNS endpoint updates</li>
+        <li>Failover time: <strong>60–120 seconds</strong></li>
+        <li>Use for <strong>HA / DR</strong>, not performance</li>
+        <li><strong>Multi-AZ Cluster</strong> (new): 1 writer + 2 readable standbys</li>
+      </ul>
+    </div>
+
+    <div class="card blue">
+      <div class="card-head">Read Replicas (RDS)</div>
+      <ul class="card-body">
+        <li><strong>Asynchronous</strong> replication → eventual consistency</li>
+        <li>Up to <strong>5 replicas</strong> per DB instance</li>
+        <li>Can be in same AZ, cross-AZ, or <strong>cross-region</strong></li>
+        <li>Cross-region replication costs money (data transfer fee)</li>
+        <li>Can be <strong>promoted</strong> to a standalone DB</li>
+        <li>Use for <strong>read scaling &amp; analytics</strong></li>
+        <li>Replicas can themselves have replicas (chaining)</li>
+      </ul>
+    </div>
+
+    <div class="card purple">
+      <div class="card-head">RDS Encryption</div>
+      <ul class="card-body">
+        <li>Encrypt at rest using <strong>AWS KMS (AES-256)</strong></li>
+        <li>Must enable encryption <strong>at launch time</strong></li>
+        <li>Encrypted master → all Read Replicas encrypted</li>
+        <li>Unencrypted DB → <strong>snapshot → copy with encryption → restore</strong></li>
+        <li>In-transit: <strong>SSL/TLS</strong></li>
+        <li>Oracle/SQL Server: Transparent Data Encryption (<strong>TDE</strong>) via Option Groups</li>
+      </ul>
+    </div>
+
+    <div class="card orange">
+      <div class="card-head">IAM Database Authentication</div>
+      <ul class="card-body">
+        <li>Supported: <strong>MySQL &amp; PostgreSQL only</strong></li>
+        <li>Uses IAM token (15-min expiry) instead of password</li>
+        <li>Token generated via <code>generate-db-auth-token</code> API</li>
+        <li>Authentication handled by <strong>IAM + RDS agent</strong></li>
+        <li>Traffic encrypted with <strong>SSL</strong></li>
+        <li>Great for IAM-native security without managing DB passwords</li>
+      </ul>
+    </div>
+
+    <div class="card red">
+      <div class="card-head">RDS Proxy</div>
+      <ul class="card-body">
+        <li>Fully managed connection pooler — sits between app and DB</li>
+        <li>Reduces DB connections (critical for <strong>Lambda</strong> workloads)</li>
+        <li>Failover handled by proxy → app sees <strong>66% less failover time</strong></li>
+        <li>Supports <strong>IAM authentication</strong> &amp; Secrets Manager rotation</li>
+        <li>Never publicly accessible — <strong>VPC only</strong></li>
+        <li>Supports MySQL, PostgreSQL, MariaDB, Aurora MySQL/PG</li>
+      </ul>
+    </div>
+
+    <div class="card yellow">
+      <div class="card-head">RDS Backups</div>
+      <ul class="card-body">
+        <li><strong>Automated backups</strong>: daily snapshot + transaction logs</li>
+        <li>Retention: <strong>1–35 days</strong> (0 = disabled)</li>
+        <li>Point-in-Time Recovery (<strong>PITR</strong>): restore to any second in window</li>
+        <li><strong>Manual snapshots</strong>: persist until deleted explicitly</li>
+        <li>Restoring creates a <strong>new DB instance</strong></li>
+        <li>Backups happen in maintenance window (brief I/O suspension on Single-AZ)</li>
+        <li>Cross-region backup replication — pay data transfer</li>
+      </ul>
+    </div>
+
+    <div class="card cyan">
+      <div class="card-head">RDS Storage</div>
+      <ul class="card-body">
+        <li><strong>gp2/gp3</strong>: general-purpose SSD (default)</li>
+        <li><strong>io1/io2</strong>: provisioned IOPS SSD (high I/O)</li>
+        <li><strong>magnetic</strong>: legacy, not recommended</li>
+        <li><strong>Storage Auto Scaling</strong>: auto-grows when &lt; 10% free, max threshold set</li>
+        <li>Enabled by default for new instances</li>
+        <li>Useful for unpredictable workloads</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-head">RDS Monitoring</div>
+      <ul class="card-body">
+        <li><strong>CloudWatch</strong>: CPU, RAM, storage, DB connections, IOPS</li>
+        <li><strong>Enhanced Monitoring</strong>: OS-level metrics (50+ metrics), 1–60s granularity</li>
+        <li>Enhanced Monitoring uses an <strong>agent on the DB host</strong></li>
+        <li><strong>Performance Insights</strong>: query-level waits, top SQL, load by wait</li>
+        <li>Performance Insights: 7-day free / up to 2 years paid retention</li>
+        <li><strong>Event notifications</strong>: via SNS (failover, backup, restore, etc.)</li>
+      </ul>
+    </div>
+
+    <div class="card blue">
+      <div class="card-head">Aurora Storage Engine</div>
+      <ul class="card-body">
+        <li><strong>6 copies</strong> of data across <strong>3 AZs</strong> (2 per AZ)</li>
+        <li>Write quorum: <strong>4/6</strong> copies; Read quorum: <strong>3/6</strong></li>
+        <li>Auto-repair from peer volumes on corruption</li>
+        <li>Storage auto-grows in <strong>10 GB increments</strong> up to <strong>128 TB</strong></li>
+        <li>No pre-provisioning needed</li>
+        <li>Shared across all Aurora instances in cluster</li>
+      </ul>
+    </div>
+
+    <div class="card purple">
+      <div class="card-head">Aurora Endpoints</div>
+      <ul class="card-body">
+        <li><strong>Cluster endpoint</strong>: points to writer — R/W traffic</li>
+        <li><strong>Reader endpoint</strong>: load-balanced across all readers</li>
+        <li><strong>Custom endpoint</strong>: subset of instances (e.g., large instances for analytics)</li>
+        <li><strong>Instance endpoint</strong>: direct to a specific instance</li>
+        <li>Prefer <strong>cluster + reader endpoints</strong> for high availability</li>
+        <li>Custom endpoints useful for mixed instance sizes</li>
+      </ul>
+    </div>
+
+    <div class="card orange">
+      <div class="card-head">Aurora Global Database</div>
+      <ul class="card-body">
+        <li>1 primary region (R/W) + up to <strong>5 secondary regions (RO)</strong></li>
+        <li>Replication lag: <strong>&lt; 1 second</strong></li>
+        <li>RPO: <strong>&lt; 1 minute</strong>; RTO: <strong>&lt; 1 minute</strong> (managed failover)</li>
+        <li>Useful for <strong>multi-region DR &amp; low-latency reads globally</strong></li>
+        <li>Secondary can be promoted in case of regional failure</li>
+        <li><strong>Write forwarding</strong>: secondaries forward writes to primary</li>
+      </ul>
+    </div>
+
+    <div class="card red">
+      <div class="card-head">Aurora Serverless v2</div>
+      <ul class="card-body">
+        <li>Auto-scales DB capacity in <strong>Aurora Capacity Units (ACUs)</strong></li>
+        <li>Scales <strong>instantly</strong> (not minutes) — fine-grained in 0.5 ACU increments</li>
+        <li>Min 0.5 ACU → Max 128 ACU</li>
+        <li>Pay per ACU-second — cost-effective for variable/bursty workloads</li>
+        <li>Supports <strong>Multi-AZ</strong> and <strong>Global Database</strong></li>
+        <li>Use for: dev/test, SaaS, unpredictable load</li>
+      </ul>
+    </div>
+
+    <div class="card yellow">
+      <div class="card-head">Aurora Backtrack</div>
+      <ul class="card-body">
+        <li><strong>MySQL-compatible Aurora only</strong></li>
+        <li>Rewinds DB to a point in time <strong>without restoring a snapshot</strong></li>
+        <li>Window: up to <strong>72 hours</strong></li>
+        <li>Much faster than snapshot restore (seconds vs minutes)</li>
+        <li>Useful for recovering from accidental DELETE/DROP</li>
+        <li>Enabled at cluster level — incurs additional cost</li>
+      </ul>
+    </div>
+
+    <div class="card cyan">
+      <div class="card-head">RDS &amp; Secrets Manager</div>
+      <ul class="card-body">
+        <li>Integrate Secrets Manager for <strong>automatic password rotation</strong></li>
+        <li>Lambda function rotates secret on schedule</li>
+        <li>RDS Proxy natively integrates with <strong>Secrets Manager</strong></li>
+        <li>No code change needed — Proxy fetches latest secret</li>
+        <li>Rotation supported: MySQL, PostgreSQL, Oracle, SQL Server</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-head">RDS Parameter &amp; Option Groups</div>
+      <ul class="card-body">
+        <li><strong>Parameter Group</strong>: DB engine configuration (e.g., max_connections)</li>
+        <li><strong>Option Group</strong>: additional DB features (e.g., Oracle TDE, SSRS, OEM)</li>
+        <li>Default groups cannot be modified — create custom groups</li>
+        <li>Applied to DB instances; require reboot for static params</li>
+      </ul>
+    </div>
+
+    <div class="card blue">
+      <div class="card-head">RDS Maintenance &amp; Patching</div>
+      <ul class="card-body">
+        <li>Minor engine upgrades: applied automatically (if enabled)</li>
+        <li>Major upgrades: manual — test in dev first</li>
+        <li><strong>Multi-AZ patching order</strong>: standby patched → failover → primary patched</li>
+        <li>Single-AZ: brief downtime during maintenance window</li>
+        <li>Deletion protection: prevents accidental deletion</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- MULTI-AZ vs READ REPLICA vs AURORA COMPARISON -->
+  <div class="sec">Multi-AZ vs Read Replicas vs Aurora</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>Feature</th>
+        <th>Multi-AZ (RDS)</th>
+        <th>Read Replicas (RDS)</th>
+        <th>Aurora Replicas</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><strong>Replication</strong></td><td>Synchronous</td><td>Asynchronous</td><td>Shared storage (no replication lag)</td></tr>
+        <tr><td><strong>Purpose</strong></td><td>High Availability / DR</td><td>Read Scaling</td><td>HA + Read Scaling</td></tr>
+        <tr><td><strong>Readable</strong></td><td><span class="badge br">No</span></td><td><span class="badge bg">Yes</span></td><td><span class="badge bg">Yes</span></td></tr>
+        <tr><td><strong>Failover</strong></td><td>Auto (60–120s)</td><td>Manual promote</td><td>Auto (&lt; 30s)</td></tr>
+        <tr><td><strong>Max replicas</strong></td><td>1 standby</td><td>5</td><td>15</td></tr>
+        <tr><td><strong>Cross-region</strong></td><td><span class="badge br">No</span></td><td><span class="badge bg">Yes</span></td><td>Via Global Database</td></tr>
+        <tr><td><strong>Cost</strong></td><td>2× instance cost</td><td>Separate instance cost</td><td>Shared storage (efficient)</td></tr>
+        <tr><td><strong>Use case</strong></td><td>Failover, compliance</td><td>Scale reads, analytics</td><td>HA + performance</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- RDS ENGINE COMPARISON -->
+  <div class="sec">RDS Engine Feature Comparison</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>Feature</th>
+        <th>MySQL</th>
+        <th>PostgreSQL</th>
+        <th>Oracle</th>
+        <th>SQL Server</th>
+        <th>Aurora MySQL</th>
+        <th>Aurora PG</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><strong>IAM Auth</strong></td><td><span class="badge bg">Yes</span></td><td><span class="badge bg">Yes</span></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td><td><span class="badge bg">Yes</span></td><td><span class="badge bg">Yes</span></td></tr>
+        <tr><td><strong>Multi-AZ</strong></td><td><span class="badge bg">Yes</span></td><td><span class="badge bg">Yes</span></td><td><span class="badge bg">Yes</span></td><td><span class="badge bg">Yes</span></td><td>Built-in</td><td>Built-in</td></tr>
+        <tr><td><strong>Backtrack</strong></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td><td><span class="badge bg">Yes</span></td><td><span class="badge br">No</span></td></tr>
+        <tr><td><strong>Max Read Replicas</strong></td><td>5</td><td>5</td><td>5</td><td>5</td><td>15</td><td>15</td></tr>
+        <tr><td><strong>TDE</strong></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td><td><span class="badge bg">Yes</span></td><td><span class="badge bg">Yes</span></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td></tr>
+        <tr><td><strong>Global DB</strong></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td><td><span class="badge br">No</span></td><td><span class="badge bg">Yes</span></td><td><span class="badge bg">Yes</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- RDS PROXY DETAILS -->
+  <div class="sec">RDS Proxy — Deep Dive</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Aspect</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Problem solved</strong></td><td>Too many short-lived connections (especially from Lambda) overwhelming DB</td></tr>
+        <tr><td><strong>How it works</strong></td><td>Maintains a pool of connections to DB; apps connect to proxy endpoint</td></tr>
+        <tr><td><strong>Failover benefit</strong></td><td>Proxy retains connection state → app reconnects to proxy (not DB directly) → 66% less failover time</td></tr>
+        <tr><td><strong>Auth</strong></td><td>IAM authentication + Secrets Manager — no credentials in app code</td></tr>
+        <tr><td><strong>Networking</strong></td><td>Never publicly accessible — must be in same VPC or VPC peering</td></tr>
+        <tr><td><strong>Supported engines</strong></td><td>MySQL, PostgreSQL, MariaDB, SQL Server, Aurora MySQL, Aurora PostgreSQL</td></tr>
+        <tr><td><strong>Lambda pattern</strong></td><td>Lambda → RDS Proxy → RDS/Aurora (avoids connection exhaustion)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- AURORA SERVERLESS COMPARISON -->
+  <div class="sec">Aurora Serverless v1 vs v2</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Feature</th><th>Serverless v1</th><th>Serverless v2</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Scaling speed</strong></td><td>Seconds–minutes (connection pause)</td><td><strong>Instantaneous</strong> (no pause)</td></tr>
+        <tr><td><strong>Multi-AZ</strong></td><td><span class="badge br">No</span></td><td><span class="badge bg">Yes</span></td></tr>
+        <tr><td><strong>Global Database</strong></td><td><span class="badge br">No</span></td><td><span class="badge bg">Yes</span></td></tr>
+        <tr><td><strong>Read Replicas</strong></td><td><span class="badge br">No</span></td><td><span class="badge bg">Yes</span></td></tr>
+        <tr><td><strong>Min ACUs</strong></td><td>1 ACU</td><td>0.5 ACU</td></tr>
+        <tr><td><strong>Max ACUs</strong></td><td>256 ACU</td><td>128 ACU</td></tr>
+        <tr><td><strong>Use case</strong></td><td>Infrequent, intermittent traffic</td><td>Variable/bursty production workloads</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- EXAM TIPS -->
+  <div class="sec">Exam Tips</div>
+  <div class="tips">
+    <div class="tip"><strong>Multi-AZ ≠ Read</strong> Standby in Multi-AZ cannot serve reads — it's for failover only (exception: Multi-AZ Cluster has readable standbys).</div>
+    <div class="tip"><strong>Encrypt Unencrypted DB</strong> Cannot encrypt an existing unencrypted DB directly — snapshot → copy with encryption → restore to new DB.</div>
+    <div class="tip"><strong>Lambda + RDS = RDS Proxy</strong> Whenever the exam mentions Lambda hitting RDS with connection errors, the answer is RDS Proxy.</div>
+    <div class="tip"><strong>IAM Auth Engines</strong> Only MySQL and PostgreSQL support IAM Database Authentication — not Oracle, SQL Server, or MariaDB.</div>
+    <div class="tip"><strong>Backtrack = Aurora MySQL only</strong> Backtrack is not available for PostgreSQL-compatible Aurora or standard RDS engines.</div>
+    <div class="tip"><strong>Aurora Failover Time</strong> Aurora failover is &lt; 30 seconds. Standard RDS Multi-AZ failover is 60–120 seconds.</div>
+    <div class="tip"><strong>Aurora Storage Copies</strong> Aurora maintains 6 copies of data across 3 AZs — 2 copies per AZ. It can tolerate 2 copy failures for reads, 3 for writes.</div>
+    <div class="tip"><strong>Global DB RPO/RTO</strong> Aurora Global Database: RPO &lt; 1 min, RTO &lt; 1 min for managed failover. Cross-region replication lag &lt; 1 second.</div>
+    <div class="tip"><strong>PITR Max</strong> Point-in-Time Recovery window: max 35 days. Restoring always creates a NEW DB instance.</div>
+    <div class="tip"><strong>TDE engines</strong> Only Oracle and SQL Server on RDS support TDE (Transparent Data Encryption) via Option Groups.</div>
+    <div class="tip"><strong>Storage Auto Scaling</strong> Triggers when free storage &lt; 10% for &gt; 5 minutes and last storage modification was &gt; 6 hours ago.</div>
+    <div class="tip"><strong>Enhanced Monitoring</strong> Enhanced Monitoring = OS-level agent metrics. CloudWatch Metrics = hypervisor-level (less granular).</div>
+  </div>
+
+  <!-- MNEMONICS -->
+  <div class="sec">Mnemonics</div>
+  <div class="mnemo-grid">
+    <div class="mnemo">
+      <div class="mnemo-word">MARS</div>
+      <div class="mnemo-exp">
+        <span>M</span>ulti-AZ = synchronous (HA)<br>
+        <span>A</span>sync = Read Replicas (scale)<br>
+        <span>R</span>estoring always creates new DB<br>
+        <span>S</span>napshot → copy → encrypt (migration)
+      </div>
+    </div>
+    <div class="mnemo">
+      <div class="mnemo-word">PILL</div>
+      <div class="mnemo-exp">
+        <span>P</span>ITR max 35 days<br>
+        <span>I</span>AM auth: MySQL &amp; PostgreSQL only<br>
+        <span>L</span>ambda → RDS Proxy<br>
+        <span>L</span>ag &lt; 1s for Aurora Global
+      </div>
+    </div>
+    <div class="mnemo">
+      <div class="mnemo-word">6×3</div>
+      <div class="mnemo-exp">
+        Aurora storage = <span>6 copies</span> across <span>3 AZs</span><br>
+        Write quorum: 4/6 copies<br>
+        Read quorum: 3/6 copies<br>
+        Auto-grows to <span>128 TB</span>
+      </div>
+    </div>
+    <div class="mnemo">
+      <div class="mnemo-word">BEEF</div>
+      <div class="mnemo-exp">
+        <span>B</span>acktrack = Aurora MySQL only<br>
+        <span>E</span>ncrypt: enable at launch only<br>
+        <span>E</span>nhanced Monitoring = OS agent<br>
+        <span>F</span>ailover: Aurora &lt; 30s, RDS 60–120s
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK REFERENCE -->
+  <div class="sec">Quick Reference Values</div>
+  <div class="qref">
+    <div class="qr"><span class="qr-label">Multi-AZ failover time</span><span class="qr-val"><span>60–120</span> seconds</span></div>
+    <div class="qr"><span class="qr-label">Aurora failover time</span><span class="qr-val">&lt; <span>30</span> seconds</span></div>
+    <div class="qr"><span class="qr-label">RDS Read Replicas max</span><span class="qr-val"><span>5</span> per instance</span></div>
+    <div class="qr"><span class="qr-label">Aurora Read Replicas max</span><span class="qr-val"><span>15</span> per cluster</span></div>
+    <div class="qr"><span class="qr-label">Aurora storage copies</span><span class="qr-val"><span>6</span> copies / 3 AZs</span></div>
+    <div class="qr"><span class="qr-label">Aurora max storage</span><span class="qr-val"><span>128</span> TB</span></div>
+    <div class="qr"><span class="qr-label">Backup retention max</span><span class="qr-val"><span>35</span> days</span></div>
+    <div class="qr"><span class="qr-label">Aurora Global lag</span><span class="qr-val">&lt; <span>1</span> second</span></div>
+    <div class="qr"><span class="qr-label">Aurora Global regions</span><span class="qr-val"><span>1</span> primary + <span>5</span> secondary</span></div>
+    <div class="qr"><span class="qr-label">IAM token expiry</span><span class="qr-val"><span>15</span> minutes</span></div>
+    <div class="qr"><span class="qr-label">Backtrack window max</span><span class="qr-val"><span>72</span> hours</span></div>
+    <div class="qr"><span class="qr-label">Serverless v2 min ACU</span><span class="qr-val"><span>0.5</span> ACU</span></div>
+    <div class="qr"><span class="qr-label">Serverless v2 max ACU</span><span class="qr-val"><span>128</span> ACU</span></div>
+    <div class="qr"><span class="qr-label">Storage auto-scale trigger</span><span class="qr-val">&lt; <span>10%</span> free storage</span></div>
+    <div class="qr"><span class="qr-label">RDS Proxy failover reduction</span><span class="qr-val"><span>66%</span> less failover time</span></div>
+    <div class="qr"><span class="qr-label">Performance Insights free</span><span class="qr-val"><span>7</span> days retention</span></div>
+  </div>
+
+  <!-- TRIGGER WORDS TABLE -->
+  <div class="sec">Exam Trigger Words</div>
+  <div class="trigger-tbl tbl-wrap">
+    <table>
+      <thead><tr><th>Trigger phrase</th><th>Answer / service</th></tr></thead>
+      <tbody>
+        <tr><td>"Lambda hitting RDS connection errors"</td><td><strong>RDS Proxy</strong></td></tr>
+        <tr><td>"Reduce RDS failover impact"</td><td><strong>RDS Proxy</strong> (66% less failover time)</td></tr>
+        <tr><td>"Read-heavy workload, offload from primary"</td><td><strong>Read Replicas</strong></td></tr>
+        <tr><td>"Automatic failover, synchronous"</td><td><strong>Multi-AZ</strong></td></tr>
+        <tr><td>"Encrypt existing unencrypted RDS"</td><td><strong>Snapshot → copy encrypted → restore</strong></td></tr>
+        <tr><td>"No DB password, use IAM"</td><td><strong>IAM Database Authentication</strong> (MySQL/PG)</td></tr>
+        <tr><td>"Accidental data deletion, fast recovery"</td><td><strong>Aurora Backtrack</strong> (MySQL only)</td></tr>
+        <tr><td>"Multi-region DR, &lt;1s replication"</td><td><strong>Aurora Global Database</strong></td></tr>
+        <tr><td>"Unpredictable/bursty DB workload"</td><td><strong>Aurora Serverless v2</strong></td></tr>
+        <tr><td>"Oracle transparent encryption"</td><td><strong>TDE via Option Groups</strong></td></tr>
+        <tr><td>"OS-level DB metrics"</td><td><strong>Enhanced Monitoring</strong></td></tr>
+        <tr><td>"Query-level wait analysis"</td><td><strong>Performance Insights</strong></td></tr>
+        <tr><td>"Aurora analytics on large instances"</td><td><strong>Custom Endpoints</strong></td></tr>
+        <tr><td>"Rotate RDS password automatically"</td><td><strong>Secrets Manager + rotation Lambda</strong></td></tr>
+        <tr><td>"Cross-region read scaling for Aurora"</td><td><strong>Aurora Global Database</strong></td></tr>
+        <tr><td>"Scale reads globally with low latency"</td><td><strong>Aurora Global + Read Replicas in secondary</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>

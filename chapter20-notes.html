@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 20 Notes — EBS, EFS &amp; FSx | AWS SAA-C03</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;line-height:1.6}
+  #hdr{position:sticky;top:0;z-index:100;background:#1e293b;border-bottom:3px solid #10b981;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  #hdr-left{display:flex;align-items:center;gap:16px}
+  #back-btn{background:#10b981;color:#0f172a;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+  #hdr-info{display:flex;flex-direction:column;gap:2px}
+  #hdr-eyebrow{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+  #hdr-title{font-size:22px;font-weight:800;color:#f1f5f9}
+  #hdr-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;margin-top:4px;width:fit-content}
+  #nav-pills{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{background:#334155;color:#94a3b8;border:none;padding:7px 14px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;transition:all .2s}
+  .pill:hover{background:#10b981;color:#0f172a}
+  .content{max-width:1100px;margin:0 auto;padding:32px 20px}
+  .section{margin-bottom:48px}
+  .section-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#10b981;margin-bottom:20px;padding-bottom:8px;border-bottom:1px solid #1e293b}
+  .diagram-box{background:#1e293b;border-radius:12px;padding:24px;border:1px solid #334155;margin-bottom:24px;overflow-x:auto}
+  .diagram-title{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;margin-bottom:16px;text-align:center}
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-bottom:24px}
+  .card{background:#1e293b;border-radius:10px;padding:20px;border:1px solid #334155;border-top:3px solid #10b981}
+  .card.blue{border-top-color:#3b82f6}
+  .card.amber{border-top-color:#f59e0b}
+  .card.red{border-top-color:#ef4444}
+  .card.purple{border-top-color:#8b5cf6}
+  .card.cyan{border-top-color:#06b6d4}
+  .card.pink{border-top-color:#ec4899}
+  .card-title{font-size:14px;font-weight:700;color:#f1f5f9;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .card-body{font-size:13px;color:#94a3b8;line-height:1.7}
+  .card-body strong{color:#e2e8f0}
+  .card-body code{background:#0f172a;color:#10b981;padding:1px 6px;border-radius:4px;font-size:12px}
+  .card-body ul{margin-left:16px;margin-top:6px}
+  .card-body li{margin-bottom:4px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:24px}
+  th{background:#334155;color:#f1f5f9;padding:10px 14px;text-align:left;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  td{padding:10px 14px;border-bottom:1px solid #1e293b;color:#cbd5e1;vertical-align:top}
+  tr:hover td{background:#1e293b}
+  .yes{color:#10b981;font-weight:700}
+  .no{color:#ef4444;font-weight:700}
+  .partial{color:#f59e0b;font-weight:700}
+  .tips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;margin-bottom:24px}
+  .tip{background:#1e293b;border-radius:8px;padding:16px;border-left:3px solid #10b981;font-size:13px;color:#cbd5e1;line-height:1.6}
+  .tip strong{color:#6ee7b7}
+  .mnemonic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+  .mnemonic{background:#1e293b;border-radius:10px;padding:18px;border:1px solid #334155}
+  .mnemonic-word{font-size:28px;font-weight:800;color:#10b981;letter-spacing:.08em;margin-bottom:8px;font-family:monospace}
+  .mnemonic-body{font-size:13px;color:#94a3b8;line-height:1.8}
+  .mnemonic-body span{color:#f1f5f9;font-weight:700}
+  .qref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:24px}
+  .qref{background:#1e293b;border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border:1px solid #334155}
+  .qref-label{font-size:12px;color:#94a3b8}
+  .qref-val{font-size:14px;font-weight:700;color:#10b981;text-align:right}
+  .trigger-table td:first-child{color:#6ee7b7;font-weight:600;font-family:monospace;font-size:12px}
+  .trigger-table td:last-child{color:#fcd34d;font-weight:600}
+  .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+  .cta{padding:12px 24px;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;text-align:center;border:none;cursor:pointer}
+  .cta-primary{background:#10b981;color:#0f172a}
+  .cta-secondary{background:#334155;color:#e2e8f0}
+  @media(max-width:640px){#nav-pills{display:none}.cards-grid{grid-template-columns:1fr}.tips-grid{grid-template-columns:1fr}.qref-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div id="hdr-left">
+    <a href="index.html" id="back-btn">← Index</a>
+    <div id="hdr-info">
+      <div id="hdr-eyebrow">Chapter 20 — Key Notes</div>
+      <div id="hdr-title">EBS, EFS &amp; FSx</div>
+      <div id="hdr-badge">💾 Domain 3 — High-Performing Architectures (24%)</div>
+    </div>
+  </div>
+  <nav id="nav-pills">
+    <a href="#ebs-volumes" class="pill">EBS Volumes</a>
+    <a href="#ebs-features" class="pill">EBS Features</a>
+    <a href="#efs" class="pill">EFS</a>
+    <a href="#fsx" class="pill">FSx</a>
+    <a href="#compare" class="pill">Compare</a>
+    <a href="#exam-tips" class="pill">Exam Tips</a>
+    <a href="#quick-ref" class="pill">Quick Ref</a>
+  </nav>
+</div>
+
+<div class="content">
+
+  <!-- ════════ SVG DIAGRAMS ════════ -->
+  <div class="section">
+
+    <div class="diagram-box">
+      <div class="diagram-title">EBS VOLUME TYPE SPECTRUM — SSD vs HDD, PERFORMANCE vs COST</div>
+      <svg viewBox="0 0 900 310" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:900px;display:block;margin:0 auto">
+        <rect x="10" y="10" width="880" height="290" rx="10" fill="#0f172a" stroke="#334155"/>
+
+        <!-- SSD Header -->
+        <rect x="30" y="28" width="560" height="22" rx="4" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.3)"/>
+        <text x="310" y="43" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">SSD — RANDOM I/O · CAN BE BOOT VOLUME</text>
+
+        <!-- HDD Header -->
+        <rect x="610" y="28" width="270" height="22" rx="4" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.3)"/>
+        <text x="745" y="43" text-anchor="middle" fill="#fcd34d" font-size="11" font-weight="700">HDD — SEQUENTIAL I/O · NO BOOT</text>
+
+        <!-- gp3 -->
+        <rect x="30" y="58" width="128" height="220" rx="8" fill="rgba(16,185,129,0.08)" stroke="rgba(16,185,129,0.5)" stroke-width="2"/>
+        <text x="94" y="78" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="800">gp3</text>
+        <text x="94" y="94" text-anchor="middle" fill="#94a3b8" font-size="10">General Purpose SSD</text>
+        <rect x="46" y="104" width="96" height="18" rx="3" fill="#0f172a"/><text x="94" y="116" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="600">3,000 IOPS baseline</text>
+        <rect x="46" y="128" width="96" height="18" rx="3" fill="#0f172a"/><text x="94" y="140" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="600">up to 16,000 IOPS</text>
+        <rect x="46" y="152" width="96" height="18" rx="3" fill="#0f172a"/><text x="94" y="164" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="600">1,000 MiB/s max</text>
+        <rect x="46" y="176" width="96" height="18" rx="3" fill="#0f172a"/><text x="94" y="188" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="600">1 GiB – 16 TiB</text>
+        <text x="94" y="214" text-anchor="middle" fill="#94a3b8" font-size="10">IOPS independent</text>
+        <text x="94" y="228" text-anchor="middle" fill="#94a3b8" font-size="10">of size (key diff)</text>
+        <text x="94" y="258" text-anchor="middle" fill="#10b981" font-size="11" font-weight="800">$0.08/GB</text>
+        <text x="94" y="272" text-anchor="middle" fill="#94a3b8" font-size="10">Boot: YES</text>
+
+        <!-- gp2 -->
+        <rect x="170" y="58" width="128" height="220" rx="8" fill="rgba(100,116,139,0.08)" stroke="#475569"/>
+        <text x="234" y="78" text-anchor="middle" fill="#94a3b8" font-size="12" font-weight="800">gp2</text>
+        <text x="234" y="94" text-anchor="middle" fill="#64748b" font-size="10">General Purpose SSD</text>
+        <rect x="186" y="104" width="96" height="18" rx="3" fill="#0f172a"/><text x="234" y="116" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="600">3 IOPS/GiB (min 100)</text>
+        <rect x="186" y="128" width="96" height="18" rx="3" fill="#0f172a"/><text x="234" y="140" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="600">Burst to 3,000 IOPS</text>
+        <rect x="186" y="152" width="96" height="18" rx="3" fill="#0f172a"/><text x="234" y="164" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="600">250 MiB/s max</text>
+        <rect x="186" y="176" width="96" height="18" rx="3" fill="#0f172a"/><text x="234" y="188" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="600">1 GiB – 16 TiB</text>
+        <text x="234" y="214" text-anchor="middle" fill="#64748b" font-size="10">I/O credit burst</text>
+        <text x="234" y="228" text-anchor="middle" fill="#64748b" font-size="10">system (legacy)</text>
+        <text x="234" y="258" text-anchor="middle" fill="#64748b" font-size="11" font-weight="800">$0.10/GB</text>
+        <text x="234" y="272" text-anchor="middle" fill="#94a3b8" font-size="10">Boot: YES</text>
+
+        <!-- io2 -->
+        <rect x="310" y="58" width="128" height="220" rx="8" fill="rgba(59,130,246,0.08)" stroke="rgba(59,130,246,0.5)" stroke-width="2"/>
+        <text x="374" y="78" text-anchor="middle" fill="#93c5fd" font-size="12" font-weight="800">io2</text>
+        <text x="374" y="94" text-anchor="middle" fill="#64748b" font-size="10">Provisioned IOPS SSD</text>
+        <rect x="326" y="104" width="96" height="18" rx="3" fill="#0f172a"/><text x="374" y="116" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="600">500 IOPS/GiB ratio</text>
+        <rect x="326" y="128" width="96" height="18" rx="3" fill="#0f172a"/><text x="374" y="140" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="600">64,000 IOPS max</text>
+        <rect x="326" y="152" width="96" height="18" rx="3" fill="#0f172a"/><text x="374" y="164" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="600">1,000 MiB/s</text>
+        <rect x="326" y="176" width="96" height="18" rx="3" fill="#0f172a"/><text x="374" y="188" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="600">4 GiB – 16 TiB</text>
+        <text x="374" y="214" text-anchor="middle" fill="#64748b" font-size="10">99.999% durability</text>
+        <text x="374" y="228" text-anchor="middle" fill="#64748b" font-size="10">Multi-Attach capable</text>
+        <text x="374" y="258" text-anchor="middle" fill="#3b82f6" font-size="11" font-weight="800">$0.125/GB + IOPS</text>
+        <text x="374" y="272" text-anchor="middle" fill="#94a3b8" font-size="10">Boot: YES</text>
+
+        <!-- io2 Block Express -->
+        <rect x="450" y="58" width="136" height="220" rx="8" fill="rgba(139,92,246,0.08)" stroke="rgba(139,92,246,0.5)" stroke-width="2"/>
+        <text x="518" y="73" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="800">io2 Block Express</text>
+        <text x="518" y="89" text-anchor="middle" fill="#64748b" font-size="10">Highest Performance SSD</text>
+        <rect x="466" y="99" width="104" height="18" rx="3" fill="#0f172a"/><text x="518" y="111" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="600">256,000 IOPS max</text>
+        <rect x="466" y="123" width="104" height="18" rx="3" fill="#0f172a"/><text x="518" y="135" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="600">4,000 MiB/s</text>
+        <rect x="466" y="147" width="104" height="18" rx="3" fill="#0f172a"/><text x="518" y="159" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="600">64 TiB max size</text>
+        <rect x="466" y="171" width="104" height="18" rx="3" fill="#0f172a"/><text x="518" y="183" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="600">R5b, select Nitro</text>
+        <text x="518" y="214" text-anchor="middle" fill="#64748b" font-size="10">99.999% durability</text>
+        <text x="518" y="228" text-anchor="middle" fill="#64748b" font-size="10">SAP HANA, Oracle</text>
+        <text x="518" y="258" text-anchor="middle" fill="#8b5cf6" font-size="11" font-weight="800">Highest cost</text>
+        <text x="518" y="272" text-anchor="middle" fill="#94a3b8" font-size="10">Boot: YES</text>
+
+        <!-- st1 -->
+        <rect x="610" y="58" width="128" height="220" rx="8" fill="rgba(245,158,11,0.08)" stroke="rgba(245,158,11,0.4)"/>
+        <text x="674" y="78" text-anchor="middle" fill="#fcd34d" font-size="12" font-weight="800">st1</text>
+        <text x="674" y="94" text-anchor="middle" fill="#64748b" font-size="10">Throughput Optimized HDD</text>
+        <rect x="626" y="104" width="96" height="18" rx="3" fill="#0f172a"/><text x="674" y="116" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="600">500 MiB/s max</text>
+        <rect x="626" y="128" width="96" height="18" rx="3" fill="#0f172a"/><text x="674" y="140" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="600">500 IOPS max</text>
+        <rect x="626" y="152" width="96" height="18" rx="3" fill="#0f172a"/><text x="674" y="164" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="600">125 GiB – 16 TiB</text>
+        <rect x="626" y="176" width="96" height="18" rx="3" fill="#0f172a"/><text x="674" y="188" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="600">MapReduce, Kafka</text>
+        <text x="674" y="214" text-anchor="middle" fill="#64748b" font-size="10">Frequently accessed</text>
+        <text x="674" y="228" text-anchor="middle" fill="#64748b" font-size="10">sequential workloads</text>
+        <text x="674" y="258" text-anchor="middle" fill="#f59e0b" font-size="11" font-weight="800">$0.045/GB</text>
+        <text x="674" y="272" text-anchor="middle" fill="#ef4444" font-size="10" font-weight="700">Boot: NO</text>
+
+        <!-- sc1 -->
+        <rect x="752" y="58" width="128" height="220" rx="8" fill="rgba(239,68,68,0.06)" stroke="rgba(239,68,68,0.3)"/>
+        <text x="816" y="78" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="800">sc1</text>
+        <text x="816" y="94" text-anchor="middle" fill="#64748b" font-size="10">Cold HDD</text>
+        <rect x="768" y="104" width="96" height="18" rx="3" fill="#0f172a"/><text x="816" y="116" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="600">250 MiB/s max</text>
+        <rect x="768" y="128" width="96" height="18" rx="3" fill="#0f172a"/><text x="816" y="140" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="600">250 IOPS max</text>
+        <rect x="768" y="152" width="96" height="18" rx="3" fill="#0f172a"/><text x="816" y="164" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="600">125 GiB – 16 TiB</text>
+        <rect x="768" y="176" width="96" height="18" rx="3" fill="#0f172a"/><text x="816" y="188" text-anchor="middle" fill="#fca5a5" font-size="10" font-weight="600">Infrequent access</text>
+        <text x="816" y="214" text-anchor="middle" fill="#64748b" font-size="10">Lowest cost EBS</text>
+        <text x="816" y="228" text-anchor="middle" fill="#64748b" font-size="10">Cold archives</text>
+        <text x="816" y="258" text-anchor="middle" fill="#ef4444" font-size="11" font-weight="800">$0.015/GB (cheapest)</text>
+        <text x="816" y="272" text-anchor="middle" fill="#ef4444" font-size="10" font-weight="700">Boot: NO</text>
+      </svg>
+    </div>
+
+    <div class="diagram-box">
+      <div class="diagram-title">AWS MANAGED FILE STORAGE — FSx &amp; EFS SERVICE MAP</div>
+      <svg viewBox="0 0 900 250" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:900px;display:block;margin:0 auto">
+        <rect x="10" y="10" width="880" height="230" rx="10" fill="#0f172a" stroke="#334155"/>
+
+        <!-- EFS -->
+        <rect x="30" y="30" width="190" height="190" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="125" y="52" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="800">Amazon EFS</text>
+        <text x="125" y="68" text-anchor="middle" fill="#94a3b8" font-size="10">Elastic File System</text>
+        <rect x="46" y="78" width="158" height="20" rx="4" fill="rgba(16,185,129,0.1)"/><text x="125" y="92" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="600">NFS v4.1/v4.2 · Linux only</text>
+        <rect x="46" y="104" width="158" height="20" rx="4" fill="rgba(16,185,129,0.1)"/><text x="125" y="118" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="600">Multi-AZ · shared access</text>
+        <rect x="46" y="130" width="158" height="20" rx="4" fill="rgba(16,185,129,0.1)"/><text x="125" y="144" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="600">Auto-scales to petabytes</text>
+        <rect x="46" y="156" width="158" height="20" rx="4" fill="rgba(16,185,129,0.1)"/><text x="125" y="170" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="600">EFS-IA, One Zone-IA</text>
+        <text x="125" y="210" text-anchor="middle" fill="#94a3b8" font-size="10">Shared Linux workloads</text>
+
+        <!-- FSx Windows -->
+        <rect x="238" y="30" width="190" height="190" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="333" y="52" text-anchor="middle" fill="#93c5fd" font-size="12" font-weight="800">FSx for Windows</text>
+        <text x="333" y="68" text-anchor="middle" fill="#94a3b8" font-size="10">Windows File Server</text>
+        <rect x="254" y="78" width="158" height="20" rx="4" fill="rgba(59,130,246,0.1)"/><text x="333" y="92" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="600">SMB v2.0–3.1.1 · NTFS</text>
+        <rect x="254" y="104" width="158" height="20" rx="4" fill="rgba(59,130,246,0.1)"/><text x="333" y="118" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="600">Active Directory · DFS</text>
+        <rect x="254" y="130" width="158" height="20" rx="4" fill="rgba(59,130,246,0.1)"/><text x="333" y="144" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="600">Shadow Copies (VSS)</text>
+        <rect x="254" y="156" width="158" height="20" rx="4" fill="rgba(59,130,246,0.1)"/><text x="333" y="170" text-anchor="middle" fill="#93c5fd" font-size="10" font-weight="600">Multi-AZ option</text>
+        <text x="333" y="210" text-anchor="middle" fill="#94a3b8" font-size="10">Windows / SMB workloads</text>
+
+        <!-- FSx Lustre -->
+        <rect x="446" y="30" width="190" height="190" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="541" y="52" text-anchor="middle" fill="#fcd34d" font-size="12" font-weight="800">FSx for Lustre</text>
+        <text x="541" y="68" text-anchor="middle" fill="#94a3b8" font-size="10">High-Performance Parallel FS</text>
+        <rect x="462" y="78" width="158" height="20" rx="4" fill="rgba(245,158,11,0.1)"/><text x="541" y="92" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="600">Sub-ms latency · GB/s aggregate</text>
+        <rect x="462" y="104" width="158" height="20" rx="4" fill="rgba(245,158,11,0.1)"/><text x="541" y="118" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="600">Native S3 integration</text>
+        <rect x="462" y="130" width="158" height="20" rx="4" fill="rgba(245,158,11,0.1)"/><text x="541" y="144" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="600">Scratch-1/2 · Persistent-1/2</text>
+        <rect x="462" y="156" width="158" height="20" rx="4" fill="rgba(245,158,11,0.1)"/><text x="541" y="170" text-anchor="middle" fill="#fcd34d" font-size="10" font-weight="600">POSIX-compliant (Linux)</text>
+        <text x="541" y="210" text-anchor="middle" fill="#94a3b8" font-size="10">HPC · ML · genomics</text>
+
+        <!-- FSx ONTAP / OpenZFS -->
+        <rect x="654" y="30" width="226" height="190" rx="8" fill="#1e293b" stroke="#334155"/>
+        <text x="767" y="48" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="800">FSx for NetApp ONTAP</text>
+        <text x="767" y="64" text-anchor="middle" fill="#94a3b8" font-size="10">Multi-protocol enterprise NAS</text>
+        <rect x="670" y="74" width="194" height="18" rx="4" fill="rgba(139,92,246,0.1)"/><text x="767" y="86" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="600">NFS + SMB + iSCSI simultaneously</text>
+        <rect x="670" y="98" width="194" height="18" rx="4" fill="rgba(139,92,246,0.1)"/><text x="767" y="110" text-anchor="middle" fill="#c4b5fd" font-size="10" font-weight="600">FlexClone · SnapMirror · dedup</text>
+        <line x1="670" y1="126" x2="864" y2="126" stroke="#334155" stroke-width="1" stroke-dasharray="4"/>
+        <text x="767" y="140" text-anchor="middle" fill="#6dd7f9" font-size="11" font-weight="800">FSx for OpenZFS</text>
+        <rect x="670" y="148" width="194" height="18" rx="4" fill="rgba(6,182,212,0.1)"/><text x="767" y="160" text-anchor="middle" fill="#6dd7f9" font-size="10" font-weight="600">NFS · sub-ms latency · 1M IOPS</text>
+        <rect x="670" y="172" width="194" height="18" rx="4" fill="rgba(6,182,212,0.1)"/><text x="767" y="184" text-anchor="middle" fill="#6dd7f9" font-size="10" font-weight="600">Linux ZFS migration · Single-AZ</text>
+        <text x="767" y="210" text-anchor="middle" fill="#94a3b8" font-size="10">NetApp migration · ZFS migration</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ════════ EBS VOLUME TYPES ════════ -->
+  <div class="section" id="ebs-volumes">
+    <div class="section-title">EBS Volume Types</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">⚡ gp3 — General Purpose SSD (Default)</div>
+        <div class="card-body">
+          <strong>Baseline IOPS:</strong> <code>3,000</code> regardless of volume size (key advantage over gp2)<br>
+          <strong>Max IOPS:</strong> <code>16,000</code> (independently provisioned, extra cost)<br>
+          <strong>Max throughput:</strong> <code>1,000 MiB/s</code> (independently provisioned)<br>
+          <strong>Size:</strong> 1 GiB – 16 TiB · <strong>Cost:</strong> ~$0.08/GB/month<br>
+          <strong>vs gp2:</strong> 20% cheaper per GB; IOPS decoupled from size; no burst credit system<br>
+          <strong>Boot volume:</strong> Yes · <strong>Elastic modification:</strong> Yes (no downtime)<br>
+          <strong>Use for:</strong> Boot volumes, virtual desktops, dev/test, low-latency apps, databases up to 16,000 IOPS
+        </div>
+      </div>
+
+      <div class="card amber">
+        <div class="card-title">⚠️ gp2 — General Purpose SSD (Legacy)</div>
+        <div class="card-body">
+          <strong>IOPS:</strong> 3 IOPS/GiB (min 100, max 16,000) — IOPS tied to volume size<br>
+          <strong>Burst:</strong> Volumes &lt;1 TiB burst to 3,000 IOPS using I/O credit bucket (max 5.4M credits = ~30 min)<br>
+          <strong>Max throughput:</strong> 250 MiB/s<br>
+          <strong>Cost:</strong> ~$0.10/GB/month (20% more than gp3)<br>
+          <strong>Key problem:</strong> Teams over-provision size just to get IOPS — solved by migrating to gp3<br>
+          <strong>Migration:</strong> Use Elastic Volumes to change gp2 → gp3 with no downtime<br>
+          <strong>Status:</strong> Superseded by gp3 for almost all use cases
+        </div>
+      </div>
+
+      <div class="card blue">
+        <div class="card-title">🔷 io2 — Provisioned IOPS SSD</div>
+        <div class="card-body">
+          <strong>IOPS/GiB ratio:</strong> <code>500:1</code> (io1 is only 50:1) — key exam distinction<br>
+          <strong>Max IOPS:</strong> <code>64,000</code> on Nitro instances<br>
+          <strong>Max throughput:</strong> 1,000 MiB/s<br>
+          <strong>Durability:</strong> <code>99.999%</code> (io1 is 99.8–99.9%) — 100× more reliable<br>
+          <strong>Multi-Attach:</strong> Yes (up to 16 Nitro instances, same AZ, cluster-aware FS required)<br>
+          <strong>Size:</strong> 4 GiB – 16 TiB<br>
+          <strong>Use for:</strong> Critical OLTP, SAP, Oracle, MySQL, mission-critical workloads needing sub-ms latency
+        </div>
+      </div>
+
+      <div class="card purple">
+        <div class="card-title">🔮 io2 Block Express — Highest Performance</div>
+        <div class="card-body">
+          <strong>Max IOPS:</strong> <code>256,000</code> (4× io2) — highest EBS IOPS available<br>
+          <strong>Max throughput:</strong> <code>4,000 MiB/s</code><br>
+          <strong>Max size:</strong> <code>64 TiB</code><br>
+          <strong>Durability:</strong> 99.999% · <strong>Latency:</strong> sub-millisecond<br>
+          <strong>Requires:</strong> EBS Block Express protocol — available on R5b, X2idn, X2iedn, and other select Nitro instances<br>
+          <strong>Use for:</strong> SAP HANA, Oracle RAC, massive OLTP, in-memory databases needing &gt;64,000 IOPS<br>
+          <strong>Cost:</strong> Highest EBS pricing tier
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📊 st1 — Throughput Optimized HDD</div>
+        <div class="card-body">
+          <strong>Max throughput:</strong> <code>500 MiB/s</code> · <strong>Max IOPS:</strong> 500<br>
+          <strong>Size:</strong> 125 GiB – 16 TiB · <strong>Cost:</strong> ~$0.045/GB/month<br>
+          <strong>Boot volume:</strong> <code>NO</code> — cannot be used as root device<br>
+          <strong>Optimized for:</strong> Frequently accessed, large, sequential reads — big data, MapReduce, Kafka, log processing, data warehouses<br>
+          <strong>NOT for:</strong> Random I/O, low-latency transactional workloads<br>
+          <strong>Throughput burst:</strong> Yes, burst throughput above baseline similar to gp2 credit system
+        </div>
+      </div>
+
+      <div class="card red">
+        <div class="card-title">❄️ sc1 — Cold HDD (Cheapest EBS)</div>
+        <div class="card-body">
+          <strong>Max throughput:</strong> <code>250 MiB/s</code> · <strong>Max IOPS:</strong> 250<br>
+          <strong>Size:</strong> 125 GiB – 16 TiB · <strong>Cost:</strong> ~$0.015/GB/month (lowest)<br>
+          <strong>Boot volume:</strong> <code>NO</code> — cannot be used as root device<br>
+          <strong>Optimized for:</strong> Infrequently accessed large data (cold archives, backups stored on block storage)<br>
+          <strong>vs st1:</strong> sc1 = lower throughput + infrequent access = cheaper; st1 = higher throughput + frequent access<br>
+          <strong>Use when:</strong> Data accessed only a few times per month; lowest cost matters most
+        </div>
+      </div>
+
+      <div class="card amber">
+        <div class="card-title">⚡ Instance Store — Ephemeral Block Storage</div>
+        <div class="card-body">
+          <strong>What:</strong> NVMe SSDs physically attached to the host; part of the EC2 instance hardware<br>
+          <strong>Performance:</strong> Highest possible IOPS — millions of IOPS on some instances (i3, i4i families)<br>
+          <strong>Persistence:</strong> <strong>Data survives reboot</strong> · Data LOST on stop, terminate, or hardware failure<br>
+          <strong>Cost:</strong> Included in instance price — no additional charge<br>
+          <strong>Cannot be:</strong> Detached, resized, snapshotted (no AWS backup mechanism)<br>
+          <strong>Best for:</strong> Temporary buffers, caches, scratch data, replicated data (Hadoop HDFS, Cassandra)<br>
+          <strong>Key rule:</strong> Always replicate critical instance store data to EBS or S3
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ EBS FEATURES ════════ -->
+  <div class="section" id="ebs-features">
+    <div class="section-title">EBS Features &amp; Capabilities</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">📸 EBS Snapshots</div>
+        <div class="card-body">
+          <strong>Incremental:</strong> Only changed blocks since last snapshot are stored — low cost and fast<br>
+          <strong>Storage:</strong> Stored in AWS-managed S3 (not visible in your S3 console)<br>
+          <strong>Self-sufficient:</strong> Each snapshot can fully restore a volume independently<br>
+          <strong>Cross-region:</strong> Copy snapshots to another region for DR (re-encrypt with destination region's KMS key)<br>
+          <strong>Cross-account sharing:</strong> Unencrypted snapshots share directly; encrypted snapshots require sharing the CMK via KMS key policy<br>
+          <strong>Restore:</strong> Create a new EBS volume from a snapshot in any AZ in the region<br>
+          <strong>Encryption:</strong> Snapshots of encrypted volumes are always encrypted
+        </div>
+      </div>
+
+      <div class="card blue">
+        <div class="card-title">🔒 EBS Encryption</div>
+        <div class="card-body">
+          <strong>What's encrypted:</strong>
+          <ul>
+            <li>Data at rest on the volume</li>
+            <li>Data in transit between EC2 and EBS</li>
+            <li>All snapshots created from the volume</li>
+            <li>All volumes created from encrypted snapshots</li>
+          </ul>
+          <strong>Algorithm:</strong> AES-256 · <strong>Keys:</strong> KMS (AWS-managed or customer-managed CMK)<br>
+          <strong>Performance:</strong> Minimal impact — encryption handled by hardware (Nitro)<br>
+          <strong>Enable by default:</strong> Account-level setting to encrypt all new EBS volumes by default<br>
+          <strong>Sharing encrypted snapshots:</strong> Must use CMK (aws/ebs managed key cannot be shared cross-account)
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔗 EBS Multi-Attach</div>
+        <div class="card-body">
+          <strong>Supported on:</strong> io1 and io2 volumes ONLY (not gp2, gp3, st1, sc1)<br>
+          <strong>Max instances:</strong> Up to <code>16</code> Nitro-based EC2 instances simultaneously<br>
+          <strong>AZ restriction:</strong> All instances and the volume must be in the <strong>same AZ</strong><br>
+          <strong>Filesystem requirement:</strong> Must use cluster-aware filesystem (GFS2, OCFS2) — standard ext4/xfs not safe for concurrent multi-instance writes<br>
+          <strong>Use case:</strong> Clustered databases (Oracle RAC, Teradata), high-availability applications requiring shared block storage<br>
+          <strong>Pricing:</strong> Volume charged at io1/io2 rates; no additional Multi-Attach fee
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔧 EBS Elastic Volumes</div>
+        <div class="card-body">
+          <strong>What:</strong> Modify volume type, size, and IOPS/throughput while volume is in use — no downtime<br>
+          <strong>Can change:</strong> Volume type (gp2 → gp3), size (increase only, cannot decrease), IOPS, throughput<br>
+          <strong>Cannot:</strong> Decrease volume size once increased<br>
+          <strong>After modification:</strong> Must extend filesystem inside the OS to use added space<br>
+          &nbsp;&nbsp;• ext4: <code>resize2fs /dev/xvdf</code><br>
+          &nbsp;&nbsp;• XFS: <code>xfs_growfs /mount/point</code><br>
+          <strong>Limitation:</strong> One modification every 6 hours per volume
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚡ EBS Fast Snapshot Restore (FSR)</div>
+        <div class="card-body">
+          <strong>Problem it solves:</strong> Without FSR, volumes restored from snapshots lazy-load blocks from S3 on first access — causing initial latency spikes<br>
+          <strong>FSR benefit:</strong> Volumes deliver full provisioned performance immediately on creation — no initialization required<br>
+          <strong>Configuration:</strong> Enabled per snapshot per AZ<br>
+          <strong>Cost:</strong> Charged per snapshot-AZ-hour while enabled<br>
+          <strong>Use for:</strong> DR scenarios requiring immediate full performance, production launches from golden AMIs<br>
+          <strong>Alternative (free):</strong> Pre-warm by reading all blocks using dd command — but adds downtime
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🗑️ EBS Recycle Bin</div>
+        <div class="card-body">
+          <strong>What:</strong> Retains accidentally deleted EBS snapshots and AMIs for a configurable period before permanent deletion<br>
+          <strong>Retention period:</strong> 1 day to 1 year<br>
+          <strong>Recovery:</strong> Restore deleted snapshots from Recycle Bin within the retention window<br>
+          <strong>Rules:</strong> Retention rules can apply to all snapshots or filtered by resource tags<br>
+          <strong>Without Recycle Bin:</strong> Deleted EBS snapshots are permanently gone immediately<br>
+          <strong>Note:</strong> Recycle Bin protects snapshots AND AMIs — does not protect EBS volumes directly
+        </div>
+      </div>
+
+      <div class="card blue">
+        <div class="card-title">📅 Amazon Data Lifecycle Manager (DLM)</div>
+        <div class="card-body">
+          <strong>Purpose:</strong> Automate creation, retention, and deletion of EBS snapshots and EBS-backed AMIs<br>
+          <strong>Features:</strong>
+          <ul>
+            <li>Schedule-based snapshot creation (hourly, daily, weekly, monthly)</li>
+            <li>Retention by count (keep last N) or age (delete after N days)</li>
+            <li>Cross-region snapshot copy for DR</li>
+            <li>Fast snapshot restore enablement</li>
+            <li>Target by resource tags</li>
+          </ul>
+          <strong>No custom code:</strong> Fully managed, no Lambda/EventBridge scripting required<br>
+          <strong>vs AWS Backup:</strong> DLM is EBS-native; AWS Backup covers multiple AWS services
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔀 EBS RAID Configurations</div>
+        <div class="card-body">
+          <strong>RAID 0 (Striping):</strong> Combine N volumes → aggregate IOPS and throughput proportionally · No redundancy (one failure = data loss) · Use for maximum performance<br>
+          <strong>RAID 1 (Mirroring):</strong> Mirror 2+ volumes → fault tolerance · Same write performance (writes to all mirrors) · Higher read throughput<br>
+          <strong>NOT recommended on EBS:</strong> RAID 5, RAID 6 — parity write operations consume significant IOPS, reducing efficiency<br>
+          <strong>RAID in AWS context:</strong> Configured at the OS level, not at the EBS service level<br>
+          <strong>Snapshot behavior:</strong> For RAID 0 arrays, must snapshot all member volumes together for consistency
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ EFS ════════ -->
+  <div class="section" id="efs">
+    <div class="section-title">Amazon EFS — Elastic File System</div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-title">🗂️ EFS Overview</div>
+        <div class="card-body">
+          <strong>Protocol:</strong> NFS v4.1 and v4.2 — <strong>Linux ONLY</strong> (not Windows)<br>
+          <strong>Sharing:</strong> Thousands of concurrent EC2 instances across multiple AZs<br>
+          <strong>Scaling:</strong> Petabyte-scale, fully elastic — no provisioning required<br>
+          <strong>AZ:</strong> Standard = replicated across 3+ AZs automatically; One Zone = single AZ<br>
+          <strong>Compatible with:</strong> EC2, ECS, EKS, Lambda, Fargate, SageMaker<br>
+          <strong>In-transit encryption:</strong> TLS via 'tls' mount option (amazon-efs-utils) — NOT on by default<br>
+          <strong>At-rest encryption:</strong> AES-256 via KMS — configured at file system creation
+        </div>
+      </div>
+
+      <div class="card blue">
+        <div class="card-title">⚙️ EFS Performance Modes</div>
+        <div class="card-body">
+          <strong>General Purpose (default):</strong> Lowest per-operation latency · Up to 35,000 IOPS · Best for latency-sensitive apps (web servers, CMS, home directories) · Recommended for most workloads<br>
+          <br>
+          <strong>Max I/O:</strong> Higher per-operation latency (trade-off) · Virtually unlimited aggregate throughput and IOPS for massively parallel workloads · Best for thousands of EC2 instances (genomics, media rendering, big data)<br>
+          <br>
+          <strong>Note:</strong> Performance mode is set at creation and cannot be changed; throughput mode can be changed at any time
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📈 EFS Throughput Modes</div>
+        <div class="card-body">
+          <strong>Bursting (default):</strong> Throughput scales with storage size — <code>50 MiB/s per TiB</code>. Uses burst credit system. Adequate for most workloads with low baseline and burst needs<br>
+          <strong>Provisioned:</strong> Specify a fixed MiB/s independent of storage size. Charged for provisioned throughput. Use when throughput-to-storage ratio is high<br>
+          <strong>Elastic (recommended for variable):</strong> Auto-scales up to <code>3 GiB/s reads / 1 GiB/s writes</code> per file system based on workload. Pay only for throughput consumed. Best for spiky/unpredictable workloads<br>
+          <strong>Can change:</strong> Throughput mode can be modified at any time without recreation
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🏷️ EFS Storage Classes</div>
+        <div class="card-body">
+          <strong>EFS Standard:</strong> Multi-AZ, frequently accessed data. Highest cost per GB (~$0.30/GB/month)<br>
+          <strong>EFS Standard-IA:</strong> Multi-AZ, infrequent access. Per-GB retrieval fee. ~$0.025/GB/month<br>
+          <strong>EFS One Zone:</strong> Single AZ, frequently accessed. ~47% cheaper than Standard<br>
+          <strong>EFS One Zone-IA:</strong> Single AZ + infrequent access. Lowest cost — up to 92% cheaper than Standard. Data lost if AZ destroyed<br>
+          <strong>Intelligent lifecycle:</strong> EFS Lifecycle Management moves files to IA tier after 7/14/30/60/90 days of no access; files move back to Standard on access<br>
+          <strong>Min object size:</strong> No minimum (unlike S3 Intelligent-Tiering's 128KB)
+        </div>
+      </div>
+
+      <div class="card blue">
+        <div class="card-title">🔐 EFS Access Points</div>
+        <div class="card-body">
+          <strong>Purpose:</strong> Application-level access control on a shared EFS file system<br>
+          <strong>Enforces:</strong>
+          <ul>
+            <li>POSIX user/group identity for all operations via the access point</li>
+            <li>Root directory — application sees this as its root, cannot traverse above it</li>
+          </ul>
+          <strong>Isolation:</strong> Multiple apps sharing one EFS can each have their own access point with isolated directories<br>
+          <strong>Integration:</strong> Works natively with ECS/EKS task definitions, Fargate, Lambda<br>
+          <strong>IAM policy:</strong> Attach IAM policies to access points to control who can use them<br>
+          <strong>Use case:</strong> Microservices, containers, serverless functions needing isolated EFS access
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ FSx ════════ -->
+  <div class="section" id="fsx">
+    <div class="section-title">Amazon FSx File Systems</div>
+    <div class="cards-grid">
+
+      <div class="card blue">
+        <div class="card-title">🪟 FSx for Windows File Server</div>
+        <div class="card-body">
+          <strong>Protocol:</strong> SMB v2.0–3.1.1 · NTFS<br>
+          <strong>AD:</strong> Microsoft Active Directory integration (AWS Managed AD or self-managed on-premises AD)<br>
+          <strong>Features:</strong> Windows ACLs, DFS Namespaces, DFS Replication, Shadow Copies (VSS)<br>
+          <strong>Multi-AZ:</strong> Active + standby file servers with synchronous replication — automatic failover (~30s, zero data loss)<br>
+          <strong>Storage:</strong> SSD or HDD (SSD required for Multi-AZ)<br>
+          <strong>On-premises access:</strong> Via VPN or Direct Connect<br>
+          <strong>Shadow Copies (VSS):</strong> Users recover previous file versions directly from Windows Explorer → self-service restore<br>
+          <strong>Use for:</strong> Windows shared folders, .NET apps, SQL Server user databases, SharePoint
+        </div>
+      </div>
+
+      <div class="card amber">
+        <div class="card-title">🚀 FSx for Lustre</div>
+        <div class="card-body">
+          <strong>Type:</strong> High-performance parallel filesystem for Linux<br>
+          <strong>Performance:</strong> Sub-millisecond latency · hundreds of GB/s aggregate throughput<br>
+          <strong>S3 integration:</strong> Link to S3 bucket — data lazily loaded on first access; results exported back to S3 automatically<br>
+          <strong>Deployment types:</strong><br>
+          &nbsp;&nbsp;• <code>Scratch-1</code>: 200 MiB/s/TiB, temporary, no replication<br>
+          &nbsp;&nbsp;• <code>Scratch-2</code>: 500 MiB/s/TiB, temporary, no replication, higher throughput<br>
+          &nbsp;&nbsp;• <code>Persistent-1</code>: 50/100/200 MiB/s/TiB, in-AZ replication<br>
+          &nbsp;&nbsp;• <code>Persistent-2</code>: up to 1,000 MiB/s/TiB, in-AZ replication<br>
+          <strong>Use for:</strong> HPC, ML/AI training, genomics, financial modeling, weather simulation, video rendering
+        </div>
+      </div>
+
+      <div class="card purple">
+        <div class="card-title">🐬 FSx for NetApp ONTAP</div>
+        <div class="card-body">
+          <strong>Protocols:</strong> NFS + SMB + iSCSI <strong>simultaneously</strong> (multi-protocol)<br>
+          <strong>Data efficiency:</strong> Deduplication, compression, compaction — reduce storage consumption<br>
+          <strong>FlexClone:</strong> Instant space-efficient volume clones — initial near-zero storage consumption (only stores deltas)<br>
+          <strong>SnapMirror:</strong> Asynchronous/synchronous replication to another FSx for ONTAP — cross-region DR<br>
+          <strong>Auto-tiering:</strong> Automatically tiers cold data to S3<br>
+          <strong>Availability:</strong> Single-AZ or Multi-AZ deployments<br>
+          <strong>OS:</strong> Linux, Windows, macOS clients<br>
+          <strong>Use for:</strong> NetApp ONTAP on-premises migration, multi-protocol enterprise NAS, dev/test cloning
+        </div>
+      </div>
+
+      <div class="card cyan">
+        <div class="card-title">🐧 FSx for OpenZFS</div>
+        <div class="card-body">
+          <strong>Protocol:</strong> NFS (v3, v4, v4.1, v4.2)<br>
+          <strong>Performance:</strong> Sub-millisecond latency · up to <code>1 million IOPS</code><br>
+          <strong>Features:</strong> Point-in-time snapshots, space-efficient data cloning (copy-on-write)<br>
+          <strong>Availability:</strong> Single-AZ only<br>
+          <strong>OS:</strong> Linux and macOS (not Windows — no SMB)<br>
+          <strong>Migration target:</strong> On-premises ZFS/NFS storage migration to AWS<br>
+          <strong>vs FSx for ONTAP:</strong> OpenZFS = NFS only, simpler, single-AZ; ONTAP = multi-protocol, multi-AZ, more enterprise features<br>
+          <strong>Use for:</strong> ZFS workload migration, Linux apps needing NFS with snapshots and cloning
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ COMPARISON TABLES ════════ -->
+  <div class="section" id="compare">
+    <div class="section-title">Comparison Tables</div>
+
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px">Table 1 — EBS Volume Types Quick Reference</p>
+    <table>
+      <thead><tr><th>Type</th><th>Max IOPS</th><th>Max Throughput</th><th>IOPS/GiB Ratio</th><th>Boot?</th><th>Best Use Case</th></tr></thead>
+      <tbody>
+        <tr><td>gp3</td><td>16,000</td><td>1,000 MiB/s</td><td>Independent (3,000 baseline)</td><td class="yes">Yes</td><td>Boot volumes, general workloads</td></tr>
+        <tr><td>gp2</td><td>16,000</td><td>250 MiB/s</td><td>3:1 (min 100)</td><td class="yes">Yes</td><td>Legacy — migrate to gp3</td></tr>
+        <tr><td>io2</td><td>64,000</td><td>1,000 MiB/s</td><td>500:1</td><td class="yes">Yes</td><td>Critical OLTP, 99.999% durability</td></tr>
+        <tr><td>io2 Block Express</td><td>256,000</td><td>4,000 MiB/s</td><td>1,000:1</td><td class="yes">Yes</td><td>SAP HANA, Oracle RAC extreme</td></tr>
+        <tr><td>io1</td><td>64,000</td><td>1,000 MiB/s</td><td>50:1</td><td class="yes">Yes</td><td>Legacy — prefer io2</td></tr>
+        <tr><td>st1</td><td>500</td><td>500 MiB/s</td><td>N/A (HDD)</td><td class="no">No</td><td>Big data, MapReduce, log processing</td></tr>
+        <tr><td>sc1</td><td>250</td><td>250 MiB/s</td><td>N/A (HDD)</td><td class="no">No</td><td>Cold archives, infrequent access</td></tr>
+      </tbody>
+    </table>
+
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px">Table 2 — EFS Throughput &amp; Performance Modes</p>
+    <table>
+      <thead><tr><th>Mode</th><th>Type</th><th>Scales With</th><th>Best For</th></tr></thead>
+      <tbody>
+        <tr><td>General Purpose (default)</td><td>Performance</td><td>Lowest per-op latency, ≤35,000 IOPS</td><td>Web servers, CMS, latency-sensitive</td></tr>
+        <tr><td>Max I/O</td><td>Performance</td><td>Higher latency but near-unlimited aggregate</td><td>1000s of EC2 nodes, genomics, media</td></tr>
+        <tr><td>Bursting (default)</td><td>Throughput</td><td>50 MiB/s per TiB stored</td><td>Variable workloads, proportional to data</td></tr>
+        <tr><td>Provisioned</td><td>Throughput</td><td>Fixed MiB/s you specify</td><td>High throughput-to-storage ratio</td></tr>
+        <tr><td>Elastic</td><td>Throughput</td><td>Auto-scales, up to 3 GiB/s reads</td><td>Spiky/unpredictable workloads</td></tr>
+      </tbody>
+    </table>
+
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px">Table 3 — FSx File System Selection Guide</p>
+    <table>
+      <thead><tr><th>FSx Type</th><th>Protocol(s)</th><th>OS</th><th>AZ</th><th>Use Case</th></tr></thead>
+      <tbody>
+        <tr><td>FSx for Windows</td><td>SMB</td><td>Windows</td><td>Single or Multi</td><td>Windows shared folders, AD auth, DFS, VSS</td></tr>
+        <tr><td>FSx for Lustre</td><td>POSIX / Lustre</td><td>Linux</td><td>Single</td><td>HPC, ML, genomics, S3-linked</td></tr>
+        <tr><td>FSx for NetApp ONTAP</td><td>NFS + SMB + iSCSI</td><td>Linux/Win/Mac</td><td>Single or Multi</td><td>NetApp migration, multi-protocol, FlexClone</td></tr>
+        <tr><td>FSx for OpenZFS</td><td>NFS</td><td>Linux/Mac</td><td>Single only</td><td>ZFS migration, NFS workloads, cloning</td></tr>
+      </tbody>
+    </table>
+
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px">Table 4 — EBS vs EFS vs FSx: Which to Use?</p>
+    <table>
+      <thead><tr><th>Requirement</th><th>Best Service</th></tr></thead>
+      <tbody>
+        <tr><td>Single EC2 instance block storage, high IOPS database</td><td>EBS io2</td></tr>
+        <tr><td>Shared Linux filesystem across many EC2 / multiple AZs</td><td>Amazon EFS</td></tr>
+        <tr><td>Windows shared folder, SMB, Active Directory</td><td>FSx for Windows File Server</td></tr>
+        <tr><td>HPC, ML training, S3 dataset processing, sub-ms latency</td><td>FSx for Lustre</td></tr>
+        <tr><td>Migrating NetApp ONTAP, need NFS + SMB + iSCSI</td><td>FSx for NetApp ONTAP</td></tr>
+        <tr><td>Migrating on-premises ZFS / Linux NFS with snapshots</td><td>FSx for OpenZFS</td></tr>
+        <tr><td>Temporary high-performance block scratch (highest IOPS, cheap)</td><td>EC2 Instance Store</td></tr>
+        <tr><td>Reduce EBS cost while keeping same IOPS</td><td>Migrate gp2 → gp3</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ════════ EXAM TIPS ════════ -->
+  <div class="section" id="exam-tips">
+    <div class="section-title">Exam Tips — High-Yield Distinctions</div>
+    <div class="tips-grid">
+      <div class="tip"><strong>st1 and sc1 CANNOT be boot volumes:</strong> This is frequently tested. Any question asking for the cheapest EBS option that can also serve as a root device → must choose SSD (gp3 or io2). st1/sc1 = no boot, HDD, sequential only.</div>
+      <div class="tip"><strong>gp3 IOPS are independent of size:</strong> With gp2, IOPS = 3 × GiB — teams had to over-provision storage. With gp3, 3,000 IOPS baseline for any size. Size and IOPS are independently configurable on gp3.</div>
+      <div class="tip"><strong>io2 vs io1 IOPS ratio:</strong> io2 = 500 IOPS/GiB; io1 = 50 IOPS/GiB. io2 is 10× more IOPS-dense than io1. For 25,000 IOPS on io2: minimum 50 GiB. For io1: minimum 500 GiB. io2 also has 99.999% durability vs io1's 99.8-99.9%.</div>
+      <div class="tip"><strong>EBS Multi-Attach: io1/io2 only, same AZ, cluster-aware FS:</strong> Cannot use gp3, st1, sc1 with Multi-Attach. Cannot span AZs. Standard Linux filesystems (ext4, xfs) are NOT safe — must use GFS2 or OCFS2.</div>
+      <div class="tip"><strong>Cross-AZ EBS = Snapshot first:</strong> EBS volumes are AZ-locked. To move a volume to another AZ: snapshot it (regional) → create a new volume from the snapshot in the target AZ → attach. There is no direct cross-AZ attach.</div>
+      <div class="tip"><strong>Instance store: survives reboot, NOT stop/start:</strong> Rebooting keeps the instance on the same physical host — data persists. Stopping moves the instance to a new host — new empty instance store. Termination = permanent data loss.</div>
+      <div class="tip"><strong>EFS is Linux/NFS only:</strong> Never recommend EFS for Windows Server workloads. Windows needs FSx for Windows File Server (SMB + NTFS + AD). EFS uses NFS which Windows doesn't natively support for production use.</div>
+      <div class="tip"><strong>EFS in-transit encryption is NOT default:</strong> Must explicitly use the 'tls' mount option with amazon-efs-utils. At-rest encryption is configured at file system creation. Two separate encryption settings.</div>
+      <div class="tip"><strong>EFS One Zone-IA = lowest EFS cost:</strong> Combines single-AZ (47% cheaper) + infrequent access pricing (92% cheaper than Standard). Only use for recreatable dev/test data — no multi-AZ redundancy.</div>
+      <div class="tip"><strong>FSx for Lustre Scratch-2 vs Persistent:</strong> Scratch = temporary, no replication, lowest cost. Scratch-2 = 500 MiB/s/TiB (vs Scratch-1's 200). Persistent = in-AZ replication, longer-running. For short HPC jobs with S3 data = Scratch-2.</div>
+      <div class="tip"><strong>FSx for Windows Shadow Copies (VSS):</strong> Enables end-user self-service file recovery from Windows Explorer → right-click → Previous Versions. No IT involvement. Native Windows feature fully supported by FSx for Windows.</div>
+      <div class="tip"><strong>FSx for NetApp ONTAP = FlexClone + SnapMirror:</strong> FlexClone = instant space-efficient clones (zero storage until diverged). SnapMirror = asynchronous cross-region replication for DR. These are NetApp-native features, unique to FSx for ONTAP on AWS.</div>
+    </div>
+  </div>
+
+  <!-- ════════ MNEMONICS ════════ -->
+  <div class="section">
+    <div class="section-title">Memory Aids — Mnemonics</div>
+    <div class="mnemonic-grid">
+
+      <div class="mnemonic">
+        <div class="mnemonic-word">GISC</div>
+        <div class="mnemonic-body">
+          EBS volume type selection:<br>
+          <span>G</span>eneral balanced → gp3 (3,000 baseline IOPS)<br>
+          <span>I</span>OPS intensive DB → io2 (500:1 ratio, 99.999%)<br>
+          <span>S</span>equential throughput → st1 (500 MiB/s, no boot)<br>
+          <span>C</span>old infrequent → sc1 (250 MiB/s, cheapest)
+        </div>
+      </div>
+
+      <div class="mnemonic">
+        <div class="mnemonic-word">WOLF</div>
+        <div class="mnemonic-body">
+          FSx file system selection:<br>
+          <span>W</span>indows SMB + AD → FSx for Windows<br>
+          <span>O</span>ntap multi-protocol → FSx for NetApp ONTAP<br>
+          <span>L</span>ustre HPC + S3 → FSx for Lustre<br>
+          <span>F</span>ile system ZFS → FSx for OpenZFS
+        </div>
+      </div>
+
+      <div class="mnemonic">
+        <div class="mnemonic-word">SNAP</div>
+        <div class="mnemonic-body">
+          EBS Snapshot rules:<br>
+          <span>S</span>napshots are incremental (only changed blocks)<br>
+          <span>N</span>eed cross-region copy for DR (new KMS key)<br>
+          <span>A</span>ccelerate with FSR (Fast Snapshot Restore)<br>
+          <span>P</span>rotect deleted snaps with Recycle Bin
+        </div>
+      </div>
+
+      <div class="mnemonic">
+        <div class="mnemonic-word">FAME</div>
+        <div class="mnemonic-body">
+          EFS throughput mode selection:<br>
+          <span>F</span>ixed guaranteed → Provisioned Throughput<br>
+          <span>A</span>uto variable → Elastic Throughput<br>
+          <span>M</span>atches storage → Bursting (50 MiB/s/TiB)<br>
+          <span>E</span>xceeds storage ratio → use Provisioned/Elastic
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ════════ QUICK REFERENCE ════════ -->
+  <div class="section" id="quick-ref">
+    <div class="section-title">Quick-Reference Values</div>
+    <div class="qref-grid">
+      <div class="qref"><span class="qref-label">gp3 baseline IOPS (any size)</span><span class="qref-val">3,000 IOPS</span></div>
+      <div class="qref"><span class="qref-label">gp3 max IOPS (provisioned)</span><span class="qref-val">16,000 IOPS</span></div>
+      <div class="qref"><span class="qref-label">gp3 max throughput</span><span class="qref-val">1,000 MiB/s</span></div>
+      <div class="qref"><span class="qref-label">gp3 vs gp2 cost per GB</span><span class="qref-val">20% cheaper</span></div>
+      <div class="qref"><span class="qref-label">gp2 burst I/O credit max</span><span class="qref-val">5.4 million credits</span></div>
+      <div class="qref"><span class="qref-label">io2 IOPS per GiB ratio</span><span class="qref-val">500:1</span></div>
+      <div class="qref"><span class="qref-label">io1 IOPS per GiB ratio</span><span class="qref-val">50:1</span></div>
+      <div class="qref"><span class="qref-label">io2 max IOPS (Nitro)</span><span class="qref-val">64,000 IOPS</span></div>
+      <div class="qref"><span class="qref-label">io2 Block Express max IOPS</span><span class="qref-val">256,000 IOPS</span></div>
+      <div class="qref"><span class="qref-label">io2 Block Express max throughput</span><span class="qref-val">4,000 MiB/s</span></div>
+      <div class="qref"><span class="qref-label">io2 / io2 Block Express durability</span><span class="qref-val">99.999%</span></div>
+      <div class="qref"><span class="qref-label">EBS Multi-Attach max instances</span><span class="qref-val">16 Nitro instances</span></div>
+      <div class="qref"><span class="qref-label">st1 max throughput</span><span class="qref-val">500 MiB/s</span></div>
+      <div class="qref"><span class="qref-label">sc1 max throughput</span><span class="qref-val">250 MiB/s</span></div>
+      <div class="qref"><span class="qref-label">EFS Bursting throughput rate</span><span class="qref-val">50 MiB/s per TiB</span></div>
+      <div class="qref"><span class="qref-label">EFS Elastic max read throughput</span><span class="qref-val">3 GiB/s</span></div>
+      <div class="qref"><span class="qref-label">EFS One Zone-IA savings vs Standard</span><span class="qref-val">Up to 92%</span></div>
+      <div class="qref"><span class="qref-label">EFS Lifecycle inactivity options</span><span class="qref-val">7/14/30/60/90 days</span></div>
+      <div class="qref"><span class="qref-label">FSx Lustre Scratch-2 throughput/TiB</span><span class="qref-val">500 MiB/s/TiB</span></div>
+      <div class="qref"><span class="qref-label">FSx Lustre Persistent-2 max/TiB</span><span class="qref-val">1,000 MiB/s/TiB</span></div>
+    </div>
+
+    <p style="font-size:12px;color:#64748b;margin-bottom:12px;margin-top:24px">Trigger Words → Correct Service / Answer</p>
+    <table class="trigger-table">
+      <thead><tr><th>Trigger Phrase in Question</th><th>→ Answer</th></tr></thead>
+      <tbody>
+        <tr><td>Boot volume + cheapest SSD</td><td>gp3 ($0.08/GB, 3,000 baseline IOPS)</td></tr>
+        <tr><td>Cannot be a boot volume</td><td>st1 or sc1 (HDD types)</td></tr>
+        <tr><td>IOPS independent of volume size</td><td>gp3 (vs gp2 which ties IOPS to size)</td></tr>
+        <tr><td>99.999% EBS durability</td><td>io2 or io2 Block Express</td></tr>
+        <tr><td>Multiple EC2 instances write to same EBS</td><td>io1/io2 Multi-Attach + cluster-aware FS</td></tr>
+        <tr><td>256,000 IOPS, 4,000 MiB/s throughput</td><td>io2 Block Express</td></tr>
+        <tr><td>Sequential throughput, big data, MapReduce</td><td>st1 (Throughput Optimized HDD)</td></tr>
+        <tr><td>Modify EBS volume type/size without downtime</td><td>EBS Elastic Volumes</td></tr>
+        <tr><td>Instant full performance from snapshot (no lazy loading)</td><td>EBS Fast Snapshot Restore (FSR)</td></tr>
+        <tr><td>Recover accidentally deleted EBS snapshot</td><td>EBS Recycle Bin (1 day–1 year)</td></tr>
+        <tr><td>Automate EBS snapshot schedules + cross-region copy</td><td>Amazon Data Lifecycle Manager (DLM)</td></tr>
+        <tr><td>EBS volume to different AZ</td><td>Snapshot → create new volume in target AZ</td></tr>
+        <tr><td>Shared Linux filesystem, thousands of instances, multi-AZ</td><td>Amazon EFS (NFS)</td></tr>
+        <tr><td>Windows shared folder + Active Directory</td><td>FSx for Windows File Server (SMB)</td></tr>
+        <tr><td>HPC sub-ms latency + S3 dataset</td><td>FSx for Lustre (Scratch-2)</td></tr>
+        <tr><td>Self-service previous file versions, Windows Explorer</td><td>FSx for Windows Shadow Copies (VSS)</td></tr>
+        <tr><td>Instant space-efficient volume clones</td><td>FSx for NetApp ONTAP FlexClone</td></tr>
+        <tr><td>Cross-region FSx ONTAP replication for DR</td><td>SnapMirror</td></tr>
+        <tr><td>Linux ZFS migration to AWS with NFS + snapshots</td><td>FSx for OpenZFS</td></tr>
+        <tr><td>NFS + SMB + iSCSI simultaneously on one filesystem</td><td>FSx for NetApp ONTAP</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ════════ CTA ════════ -->
+  <div class="cta-row">
+    <a href="chapter20.html" class="cta cta-primary">💾 Take Mock Test — Chapter 20</a>
+    <a href="index.html" class="cta cta-secondary">← Back to Index</a>
+  </div>
+
+</div>
+</body>
+</html>

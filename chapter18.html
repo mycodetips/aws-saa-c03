@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 18 — Storage Gateway &amp; Migration | AWS SAA-C03</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+#hdr{background:#1e293b;border-bottom:3px solid #10b981;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:100}
+#hdr-left{display:flex;align-items:center;gap:12px}
+#back-btn{background:#10b981;color:#fff;border:none;padding:7px 13px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none}
+#hdr-info{display:flex;flex-direction:column;gap:1px}
+#hdr-chapter{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+#hdr-title{font-size:20px;font-weight:800;color:#f1f5f9}
+#hdr-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#domain-badge{background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+#timer{background:#1e293b;border:2px solid #10b981;color:#6ee7b7;padding:6px 14px;border-radius:8px;font-size:15px;font-weight:700;font-family:monospace;min-width:72px;text-align:center}
+#timer.warn{border-color:#f59e0b;color:#fcd34d}
+#timer.danger{border-color:#ef4444;color:#fca5a5}
+#main{display:grid;grid-template-columns:260px 1fr;gap:20px;max-width:1200px;margin:0 auto;padding:20px}
+#nav-panel{background:#1e293b;border-radius:10px;padding:16px;border:1px solid #334155;height:fit-content;position:sticky;top:80px}
+#nav-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:12px}
+#nav-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:14px}
+.nav-btn{width:28px;height:28px;border-radius:5px;border:none;font-size:11px;font-weight:700;cursor:pointer;background:#0f172a;color:#64748b;transition:all .15s}
+.nav-btn.answered{background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.4)}
+.nav-btn.flagged{background:rgba(245,158,11,0.2);color:#fcd34d;border:1px solid rgba(245,158,11,0.4)}
+.nav-btn.current{background:#10b981;color:#fff}
+.nav-btn.correct{background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.4)}
+.nav-btn.wrong{background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid rgba(239,68,68,0.4)}
+#nav-legend{display:flex;flex-direction:column;gap:6px;font-size:11px;color:#64748b;padding-top:12px;border-top:1px solid #334155}
+.legend-row{display:flex;align-items:center;gap:6px}
+.legend-dot{width:10px;height:10px;border-radius:2px}
+#score-box{margin-top:14px;padding-top:14px;border-top:1px solid #334155;text-align:center}
+#score-live{font-size:22px;font-weight:800;color:#10b981}
+#score-label{font-size:11px;color:#64748b;margin-top:2px}
+#q-panel{background:#1e293b;border-radius:10px;border:1px solid #334155;overflow:hidden}
+#q-header{background:#0f172a;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #334155}
+#q-counter{font-size:13px;font-weight:700;color:#94a3b8}
+#q-domain{font-size:11px;color:#10b981;font-weight:600}
+#q-body{padding:24px 28px}
+#q-text{font-size:16px;font-weight:600;color:#f1f5f9;line-height:1.65;margin-bottom:22px}
+#opts-list{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
+.opt{display:flex;align-items:flex-start;gap:12px;background:#0f172a;border:2px solid #334155;border-radius:8px;padding:13px 16px;cursor:pointer;transition:all .15s;font-size:14px;color:#cbd5e1;line-height:1.5}
+.opt:hover{border-color:#10b981;color:#f1f5f9}
+.opt.selected{border-color:#10b981;background:rgba(16,185,129,0.08);color:#f1f5f9}
+.opt.correct{border-color:#10b981;background:rgba(16,185,129,0.08);color:#6ee7b7}
+.opt.wrong{border-color:#ef4444;background:rgba(239,68,68,0.08);color:#fca5a5}
+.opt-letter{width:24px;height:24px;min-width:24px;border-radius:50%;background:#1e293b;border:2px solid #334155;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#64748b;margin-top:1px}
+.opt.selected .opt-letter{background:#10b981;border-color:#10b981;color:#fff}
+.opt.correct .opt-letter{background:#10b981;border-color:#10b981;color:#fff}
+.opt.wrong .opt-letter{background:#ef4444;border-color:#ef4444;color:#fff}
+#explanation{background:#0f172a;border:1px solid #334155;border-left:3px solid #10b981;border-radius:6px;padding:14px 16px;font-size:13px;color:#94a3b8;line-height:1.65;display:none;margin-bottom:20px}
+#explanation strong{color:#e2e8f0}
+#q-footer{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-top:1px solid #334155}
+#btn-flag{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#fcd34d;padding:8px 16px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer}
+#btn-flag.flagged{background:rgba(245,158,11,0.25);border-color:#f59e0b}
+#nav-btns{display:flex;gap:10px}
+.btn{padding:9px 20px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;border:none}
+#btn-prev{background:#334155;color:#e2e8f0}
+#btn-next{background:#10b981;color:#fff}
+#btn-submit{background:#10b981;color:#fff;display:none}
+#results{display:none;max-width:700px;margin:40px auto;padding:20px}
+#results-card{background:#1e293b;border-radius:14px;border:1px solid #334155;overflow:hidden}
+#results-header{background:linear-gradient(135deg,#0d3326,#1e293b);padding:32px;text-align:center;border-bottom:3px solid #10b981}
+#results-score{font-size:64px;font-weight:900;color:#10b981;line-height:1}
+#results-sub{font-size:16px;color:#94a3b8;margin-top:8px}
+#results-grade{font-size:22px;font-weight:700;margin-top:12px}
+#results-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#334155}
+.stat-box{background:#1e293b;padding:18px;text-align:center}
+.stat-num{font-size:24px;font-weight:800}
+.stat-lbl{font-size:11px;color:#64748b;margin-top:4px;text-transform:uppercase;letter-spacing:.06em}
+#results-actions{padding:24px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.ra-btn{padding:11px 24px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;border:none;text-decoration:none;display:inline-block}
+@media(max-width:768px){#main{grid-template-columns:1fr}#nav-panel{position:static}}
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div id="hdr-left">
+    <a href="index.html" id="back-btn">← Index</a>
+    <div id="hdr-info">
+      <div id="hdr-chapter">Chapter 18 — Mock Test</div>
+      <div id="hdr-title">🗄️ Storage Gateway &amp; Migration</div>
+      <div id="hdr-meta">
+        <span id="domain-badge">Domain 3 — High-Performing Architectures (24%)</span>
+      </div>
+    </div>
+  </div>
+  <div id="timer">42:00</div>
+</div>
+
+<div id="main">
+  <div id="nav-panel">
+    <div id="nav-title">Question Navigator</div>
+    <div id="nav-grid"></div>
+    <div id="nav-legend">
+      <div class="legend-row"><div class="legend-dot" style="background:#334155"></div>Unanswered</div>
+      <div class="legend-row"><div class="legend-dot" style="background:#10b981"></div>Answered</div>
+      <div class="legend-row"><div class="legend-dot" style="background:#f59e0b"></div>Flagged</div>
+    </div>
+    <div id="score-box">
+      <div id="score-live">0 / 0</div>
+      <div id="score-label">Score (answered)</div>
+    </div>
+  </div>
+
+  <div id="q-panel">
+    <div id="q-header">
+      <span id="q-counter">Question 1 of 42</span>
+      <span id="q-domain">Storage Gateway &amp; Migration</span>
+    </div>
+    <div id="q-body">
+      <div id="q-text"></div>
+      <div id="opts-list"></div>
+      <div id="explanation"></div>
+    </div>
+    <div id="q-footer">
+      <button id="btn-flag">🚩 Flag</button>
+      <div id="nav-btns">
+        <button class="btn" id="btn-prev">← Prev</button>
+        <button class="btn" id="btn-next">Next →</button>
+        <button class="btn" id="btn-submit">Submit Test</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="results">
+  <div id="results-card">
+    <div id="results-header">
+      <div id="results-score"></div>
+      <div id="results-sub"></div>
+      <div id="results-grade"></div>
+    </div>
+    <div id="results-stats">
+      <div class="stat-box"><div class="stat-num" id="r-correct" style="color:#10b981"></div><div class="stat-lbl">Correct</div></div>
+      <div class="stat-box"><div class="stat-num" id="r-wrong" style="color:#ef4444"></div><div class="stat-lbl">Incorrect</div></div>
+      <div class="stat-box"><div class="stat-num" id="r-skipped" style="color:#f59e0b"></div><div class="stat-lbl">Unanswered</div></div>
+    </div>
+    <div id="results-actions">
+      <button class="ra-btn" style="background:#10b981;color:#fff" onclick="reviewAnswers()">Review Answers</button>
+      <button class="ra-btn" style="background:#334155;color:#e2e8f0" onclick="restartTest()">Restart Test</button>
+      <a href="index.html" class="ra-btn" style="background:#1e293b;color:#94a3b8;border:1px solid #334155">← Index</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions=[
+{q:"A company has an on-premises application that uses NFS shares to store files. They want to keep accessing these files via NFS while transparently storing them in Amazon S3 with the ability to access them natively from AWS services. Which AWS Storage Gateway type fulfills this requirement?",opts:["Volume Gateway in Stored mode","S3 File Gateway","Tape Gateway","FSx File Gateway"],ans:1,exp:"S3 File Gateway presents NFS (and SMB) interfaces to on-premises applications while storing files as S3 objects. A local cache keeps frequently accessed data on-premises for low-latency access. Once in S3, files are accessible natively by AWS services (Lambda, EMR, Athena, etc.) as standard S3 objects. This is the go-to pattern for lifting on-premises NFS workloads to S3 while preserving the NFS interface."},
+{q:"An on-premises Windows file server uses SMB protocol and Active Directory authentication. The team wants to extend this to AWS cloud storage while keeping Windows ACL semantics intact. Which Storage Gateway type is most appropriate?",opts:["S3 File Gateway with SMB","FSx File Gateway","Volume Gateway in Cached mode","Tape Gateway"],ans:1,exp:"FSx File Gateway provides an SMB interface backed by Amazon FSx for Windows File Server. It preserves Windows-native features: Active Directory integration, Windows ACLs (NTFS permissions), DFS namespaces, and SMB protocol. S3 File Gateway also supports SMB but stores files as S3 objects and lacks full Windows NTFS permission fidelity. Use FSx File Gateway when Windows AD authentication and Windows ACL semantics are required."},
+{q:"A company uses Storage Gateway Volume Gateway in Stored mode. Which statement accurately describes how data is managed in this configuration?",opts:["All data is stored in Amazon S3; a local cache keeps only recently accessed data on-premises","Primary data is stored on-premises on iSCSI volumes; the entire dataset is asynchronously backed up to S3 as EBS snapshots","Data is split 50/50 between on-premises and S3 based on access frequency","Data is stored in S3 Glacier with a local staging area for writes"],ans:1,exp:"Volume Gateway Stored mode: primary data resides on-premises on iSCSI block volumes (you have the full dataset locally). The gateway asynchronously backs up the data to Amazon S3 as Amazon EBS snapshots. This provides low-latency access to the ENTIRE dataset on-premises — not just recently accessed data. Use Stored mode when the full dataset must be accessible with minimal latency locally."},
+{q:"A company uses Volume Gateway in Cached mode. What distinguishes this from Stored mode?",opts:["Cached mode stores the full dataset on-premises; Stored mode stores it in S3","Cached mode stores primary data in Amazon S3 and retains a cache of recently accessed data on-premises; Stored mode keeps primary data on-premises","Cached mode requires no on-premises hardware; Stored mode requires a physical appliance","Cached and Stored mode are identical — the difference is only in billing"],ans:1,exp:"Volume Gateway Cached mode: primary data lives in S3; only recently accessed data is cached locally on-premises. This minimizes local storage footprint while still providing low-latency access to frequently used data. Volume Gateway Stored mode: full primary dataset on-premises; S3 is used for async backup only. Use Cached mode when you want to migrate primary storage to the cloud but need low-latency access to hot data on-premises."},
+{q:"A media company wants to replace physical tape backup infrastructure with a virtual solution that integrates with existing backup software (e.g., Veritas NetBackup, Veeam) and stores archived tapes in Amazon S3 Glacier. Which AWS Storage Gateway type supports this use case?",opts:["Volume Gateway in Stored mode","S3 File Gateway","Tape Gateway","FSx File Gateway"],ans:2,exp:"Tape Gateway (Virtual Tape Library — VTL) presents virtual tapes to backup applications via iSCSI VTL interface, compatible with leading backup software (Veeam, Veritas, Commvault, etc.). Virtual tapes are stored in Amazon S3. Archived virtual tapes can be moved to S3 Glacier or S3 Glacier Deep Archive for long-term, low-cost retention. Tape Gateway provides a drop-in replacement for physical tape libraries without changing backup workflows."},
+{q:"Which AWS Storage Gateway type is the ONLY one that uses iSCSI as its protocol interface for presenting storage to applications?",opts:["S3 File Gateway (NFS/SMB) and FSx File Gateway (SMB) both use iSCSI internally","Volume Gateway (both Cached and Stored modes) and Tape Gateway use iSCSI","Only Tape Gateway uses iSCSI","Only S3 File Gateway uses iSCSI"],ans:1,exp:"Volume Gateway (both Cached and Stored modes) presents block storage to on-premises applications via iSCSI. Tape Gateway also uses iSCSI to present virtual tape drives/changers to backup applications. S3 File Gateway uses NFS (v3 and v4.1) and SMB. FSx File Gateway uses SMB. For block-level storage workloads or backup software requiring iSCSI VTL, Volume Gateway or Tape Gateway are the appropriate choices."},
+{q:"A company's on-premises backup software uses physical tape cartridges stored offsite. After migrating to Tape Gateway, where are virtual tape cartridges stored when they are 'ejected' from the Virtual Tape Library (VTL) shelf?",opts:["They are deleted permanently — Tape Gateway does not support offline tape storage","They move to a Virtual Tape Shelf (VTS) backed by Amazon S3 Glacier or Glacier Deep Archive","They are exported to an S3 bucket in Standard storage class","They remain on the VTL shelf indefinitely at no extra cost"],ans:1,exp:"Tape Gateway has a Virtual Tape Library (VTL) for active tapes (backed by S3) and a Virtual Tape Shelf (VTS) for archived tapes (backed by S3 Glacier or S3 Glacier Deep Archive). When backup software ejects a tape, it moves from the VTL (S3 Standard) to the VTS (Glacier/Deep Archive) — mimicking physical offsite tape storage. Retrieval from the VTS requires an archive restore operation before the tape is accessible for reads."},
+{q:"An on-premises data center has 80 TB of file data to migrate to Amazon S3. The company has a 1 Gbps internet connection shared with production traffic. Estimating the transfer time via network, the team decides the network approach is impractical. Which AWS service is most appropriate for this bulk migration?",opts:["AWS DataSync with bandwidth throttling","AWS Snowball Edge Storage Optimized","AWS Direct Connect with a dedicated 10 Gbps connection","S3 Transfer Acceleration"],ans:1,exp:"For large bulk migrations where network transfer is impractical (too slow or disruptive), the AWS Snow family is the right choice. 80 TB over a shared 1 Gbps link (assuming ~50% usable = ~500 Mbps) would take approximately 12 days continuously — disruptive and risky. Snowball Edge Storage Optimized holds 80 TB usable HDD storage. Physical devices are shipped, data is loaded, device is returned to AWS, and data is uploaded. Snow family is the AWS recommendation when transfer would take more than 1 week over the network."},
+{q:"What is the general rule of thumb AWS provides for deciding between AWS DataSync (network transfer) and the AWS Snow family (physical device) for data migration?",opts:["Use Snow family when data exceeds 1 TB; DataSync for anything smaller","Use Snow family when the network transfer would take more than approximately one week; DataSync for transfers completable in under a week","Snow family is only for petabyte-scale migrations; DataSync handles up to 100 TB","Use DataSync for structured data (databases) and Snow family for unstructured data (files)"],ans:1,exp:"AWS's rule of thumb: if the time to transfer data over your available network exceeds approximately one week (or the transfer would significantly congest production traffic), the Snow family is more practical. DataSync is preferred for ongoing, scheduled, or incremental transfers where network bandwidth is sufficient. This breakpoint depends on available bandwidth and dataset size. For example, 10 TB on a 100 Mbps dedicated link (~9 days) → Snow family is a reasonable choice."},
+{q:"A field research team collects environmental sensor data in remote locations with no internet connectivity. They need to process this data at the edge and then transfer it to AWS for centralized analysis. Which Snow family device is most suitable for a portable, low-power edge compute solution?",opts:["AWS Snowmobile","AWS Snowball Edge Compute Optimized","AWS Snowcone","AWS Snowball Edge Storage Optimized"],ans:2,exp:"AWS Snowcone is the smallest Snow family device: 8 TB HDD (or 14 TB SSD) usable storage, 2 vCPUs, 4 GB RAM, weighs ~2 kg. It is designed for portability, edge computing, and data collection in space-constrained or disconnected environments. Data can be transferred back to AWS by shipping the device OR by connecting to the internet (DataSync agent is pre-installed). Snowball Edge Compute Optimized has much more compute power but is physically larger and heavier."},
+{q:"An enterprise needs to migrate 60 PB of archival data from on-premises tape storage to Amazon S3. Which Snow family option is designed for this exabyte-scale migration?",opts:["Order 750 Snowball Edge Storage Optimized devices and transfer in parallel","AWS Snowmobile — a 45-foot shipping container that transports up to 100 PB per trip","AWS DataSync with multiple parallel agents","AWS Direct Connect with a 100 Gbps dedicated circuit"],ans:1,exp:"AWS Snowmobile is a truck-mounted exabyte-scale data transfer service — a 45-foot ruggedized shipping container that holds up to 100 PB per trip. For migrations exceeding ~10 PB, Snowmobile is more practical than ordering hundreds of Snowball devices. AWS drives the truck to your data center, connects high-speed networking, you transfer data, and the truck is driven back to AWS. For 60 PB, one Snowmobile trip is sufficient."},
+{q:"A company uses AWS Snowball Edge Storage Optimized for data migration. What is the usable storage capacity of this device?",opts:["8 TB HDD","42 TB NVMe SSD","80 TB HDD","960 TB HDD"],ans:2,exp:"AWS Snowball Edge Storage Optimized: 80 TB usable HDD storage, 40 vCPUs, 80 GiB RAM. It also includes 1 TB SSD for block storage for EC2 compute instances. The Snowball Edge Compute Optimized has 42 TB usable HDD storage (or 28 TB NVMe SSD) with more powerful compute (52 vCPUs, 208 GiB RAM, optional GPU). Storage Optimized = maximize storage capacity. Compute Optimized = maximize edge compute capability."},
+{q:"All data loaded onto AWS Snowball Edge devices is protected in transit. Which encryption mechanism protects data on Snowball Edge?",opts:["Data is unencrypted in transit — encryption is the customer's responsibility","Data is encrypted using 256-bit encryption with keys managed by AWS KMS; the device will not decrypt without a valid job manifest","Snowball Edge uses TLS 1.2 for in-transit encryption only; data at rest is unencrypted","Encryption is optional and must be enabled by the customer before shipping"],ans:1,exp:"All data on AWS Snow family devices is automatically encrypted using 256-bit AES encryption. Encryption keys are managed through AWS KMS. The device uses a tamper-evident enclosure. Data cannot be decrypted without the correct job manifest file and unlock code, and only AWS can erase the device after data is uploaded. This ensures data is protected even if the device is lost or intercepted during shipping."},
+{q:"A company needs to schedule recurring data transfers from an on-premises NFS server to Amazon S3 every night, including bandwidth throttling to avoid impacting daytime production traffic. Which service is purpose-built for this requirement?",opts:["S3 File Gateway with a scheduled sync policy","AWS DataSync with a scheduled task and bandwidth limit configuration","AWS Transfer Family with an SFTP endpoint","AWS Snow family Snowcone with auto-DataSync agent"],ans:1,exp:"AWS DataSync is purpose-built for automated, scheduled data transfers between on-premises storage (NFS, SMB, HDFS, object storage) and AWS storage services (S3, EFS, FSx). DataSync tasks can be scheduled (cron-based) and include configurable bandwidth throttling to limit the transfer rate during business hours. DataSync uses a lightweight agent VM deployed on-premises. It handles error recovery, data integrity checks, and preserves file metadata."},
+{q:"What is the key architectural difference between AWS DataSync and AWS Storage Gateway S3 File Gateway?",opts:["DataSync supports only S3; Storage Gateway supports S3, EFS, and FSx","DataSync is for one-time or scheduled data migration/transfer tasks; Storage Gateway provides ongoing hybrid cloud storage integration with a local cache","DataSync requires physical hardware; Storage Gateway is software-only","Storage Gateway is free; DataSync charges per GB transferred"],ans:1,exp:"AWS DataSync = data transfer tool: used for scheduled, automated migration or ongoing replication of data to/from AWS. It is task-oriented with a defined source and destination. AWS Storage Gateway = hybrid storage: provides ongoing, transparent access to cloud storage from on-premises applications using standard protocols (NFS, SMB, iSCSI). Storage Gateway maintains a local cache and is designed for continuous hybrid operation, not point-in-time migration."},
+{q:"A company wants to provide external partners secure SFTP access to upload files directly into Amazon S3 without modifying the partner's existing SFTP client configuration. Which AWS service enables this?",opts:["AWS DataSync with SFTP source endpoint","AWS Transfer Family with an SFTP server endpoint backed by S3","S3 File Gateway with SFTP enabled","Amazon S3 pre-signed URLs with SFTP wrapper"],ans:1,exp:"AWS Transfer Family provides fully managed SFTP, FTPS, FTP, and AS2 servers that front Amazon S3 or Amazon EFS. Partners use standard SFTP clients and credentials — no changes to their tooling. Files uploaded via SFTP appear directly in S3 or EFS. Transfer Family handles authentication (service-managed, Active Directory, or custom Lambda-based), server management, and protocol translation transparently."},
+{q:"A company is migrating an Oracle database to Amazon Aurora PostgreSQL. The Oracle schema uses stored procedures, triggers, and Oracle-specific data types not supported by PostgreSQL. Which AWS tool assists with schema conversion?",opts:["AWS DMS Replication Instance — it converts schemas automatically","AWS Schema Conversion Tool (AWS SCT) — converts Oracle schemas and application SQL to PostgreSQL-compatible equivalents","AWS Database Migration Service (DMS) with Full Load mode","AWS Glue DataBrew"],ans:1,exp:"AWS Schema Conversion Tool (SCT) analyzes the source schema and automatically converts or flags schema objects (tables, views, stored procedures, functions, triggers) and application SQL that need changes for the target database engine. For heterogeneous migrations (e.g., Oracle → Aurora PostgreSQL), use SCT first to convert the schema, then DMS to migrate the data. DMS itself does not perform schema conversion — that is SCT's role."},
+{q:"A company needs to migrate data from an on-premises MySQL database to Amazon RDS MySQL with minimal downtime. Production writes must continue during migration. Which AWS DMS configuration achieves near-zero downtime migration?",opts:["Full Load only — migrate all data then cut over","Full Load + Change Data Capture (CDC) — migrate existing data, then replicate ongoing changes until cutover","Backup and restore — take a mysqldump and restore to RDS","Schema-level migration using SCT followed by a one-time copy"],ans:1,exp:"AWS DMS Full Load + CDC provides near-zero downtime migration: (1) Full Load replicates all existing data to the target. (2) Once full load completes, CDC (Change Data Capture) replicates ongoing changes from the source binlog/redo log to the target, keeping source and target in sync. The application continues writing to the source. At cutover, with lag near zero, redirect the application to the target. This minimizes downtime to the cutover window only."},
+{q:"What is the purpose of the AWS DMS Replication Instance?",opts:["It is the target database that receives migrated data","It is a managed EC2 instance that runs the DMS software, reads from the source endpoint, and writes to the target endpoint","It is a dedicated network appliance that encrypts data between source and target","It is the SCT tool that converts schemas between database engines"],ans:1,exp:"The DMS Replication Instance is a managed EC2 instance that AWS provisions on your behalf. It runs the DMS replication software that: connects to the source endpoint (reads data), performs any transformations, and writes to the target endpoint. You choose its instance size based on the data volume. The replication instance can be deployed in Multi-AZ for high availability during long-running migrations."},
+{q:"A company is performing a heterogeneous database migration from Microsoft SQL Server on-premises to Amazon Aurora MySQL. Which sequence of AWS tools is correct?",opts:["1. AWS DMS (Full Load) → 2. AWS SCT (schema conversion)","1. AWS SCT (convert SQL Server schema to MySQL-compatible) → 2. AWS DMS (migrate data)","1. AWS Database Export → 2. S3 import to Aurora","1. AWS MGN (replicate server) → 2. RDS snapshot restore"],ans:1,exp:"For heterogeneous migrations: Step 1 — AWS SCT converts the source database schema (SQL Server) to target engine format (MySQL/Aurora MySQL), flagging manual conversion items. Step 2 — AWS DMS migrates the actual data (Full Load) and optionally keeps data in sync via CDC until cutover. The SCT handles structural differences between engines; DMS handles data movement. Always SCT first (schema), then DMS (data)."},
+{q:"A company wants to use AWS DMS for homogeneous migration (MySQL on-premises to Amazon RDS MySQL). Does AWS SCT need to be used in this case?",opts:["Yes — SCT is always required before running DMS","No — for homogeneous migrations (same engine), the schema is compatible natively; SCT is not needed and DMS alone handles the migration","Yes — SCT must generate the target schema DDL even for same-engine migrations","No — but only if the MySQL version is identical on source and target"],ans:1,exp:"For homogeneous database migrations (same engine on source and target — MySQL to MySQL, Oracle to Oracle, etc.), AWS SCT is NOT needed because the schemas are natively compatible. You can use DMS directly with Full Load or Full Load + CDC. SCT is only required for heterogeneous migrations where the database engine type differs (Oracle → PostgreSQL, SQL Server → MySQL, etc.) and schema object conversion is needed."},
+{q:"A company needs to lift-and-shift 200 on-premises virtual machines to AWS EC2 with minimal downtime and no changes to the operating system or applications. Which AWS service is specifically designed for this workload migration?",opts:["AWS Database Migration Service (DMS)","AWS Application Migration Service (AWS MGN)","AWS Snowball Edge with EC2 instances","AWS DataSync with instance snapshots"],ans:1,exp:"AWS Application Migration Service (MGN) — formerly CloudEndure Migration — is designed for lift-and-shift server replication. MGN installs a lightweight agent on source servers, continuously replicates block storage to a staging area in AWS, and allows launching Test or Cutover instances at any time. Cutover is near-zero downtime: production traffic is redirected after a brief final sync. MGN replaced AWS Server Migration Service (SMS). DMS is for databases only, not full servers."},
+{q:"What replaced AWS Server Migration Service (SMS) as the recommended service for lift-and-shift VM migrations to AWS?",opts:["AWS DataSync","AWS Application Migration Service (AWS MGN)","AWS Database Migration Service (DMS)","AWS VM Import/Export"],ans:1,exp:"AWS Application Migration Service (AWS MGN) replaced AWS Server Migration Service (SMS). MGN provides continuous block-level replication (not snapshot-based like SMS), supports a wider range of source platforms (physical, VMware, Hyper-V, other clouds), and achieves lower RTO/RPO. AWS recommends MGN for all new lift-and-shift migration projects. SMS is in maintenance mode. VM Import/Export is still available but is lower-level and not a full migration service."},
+{q:"A company wants to discover and inventory their on-premises server infrastructure before planning an AWS migration. They have both VMware vCenter-managed VMs and physical servers. Which AWS service and configuration discovers both?",opts:["AWS Migration Hub with native vCenter connector discovers everything automatically","AWS Application Discovery Service: Agentless Discovery Connector (vCenter) for VMware VMs + Discovery Agent for physical servers and non-VMware VMs","AWS Systems Manager Inventory discovers both physical and virtual infrastructure natively","AWS Config with on-premises data connector"],ans:1,exp:"AWS Application Discovery Service has two modes: (1) Agentless Discovery — a VMware vCenter connector appliance deployed in vCenter, discovers VMware VMs without agents (collects VM performance, utilization, network dependency data). (2) Agent-based Discovery — a lightweight agent installed on physical servers or non-VMware VMs, collects detailed OS performance and process data. Use both together for comprehensive inventory: agentless for vCenter-managed VMs, agents for physical and non-VMware servers."},
+{q:"AWS Migration Hub provides centralized tracking for migration projects. How does it relate to other AWS migration services like DMS and MGN?",opts:["Migration Hub replaces DMS and MGN — it handles all migration tasks in one console","Migration Hub is a central tracking dashboard — individual migrations still run through DMS, MGN, or partner tools; Migration Hub aggregates their progress","Migration Hub only works with AWS native applications, not third-party migration tools","Migration Hub is a billing service that estimates migration costs"],ans:1,exp:"AWS Migration Hub provides a single place to track the progress of application migrations across multiple AWS and partner migration tools (MGN, DMS, CloudEndure, Carbonite, etc.). It does NOT perform the actual migration — that is done by the underlying services. You define applications (groups of servers), associate migration tasks, and view status in Migration Hub. It also integrates with Application Discovery Service data to help plan migrations."},
+{q:"A company's on-premises application team wants to move individual VMs to EC2 using VM Import/Export without installing agents or using migration services. What is a key limitation of VM Import/Export compared to AWS MGN?",opts:["VM Import/Export only supports Windows; MGN supports all OS types","VM Import/Export is a one-time import of a VM image snapshot, resulting in downtime; MGN provides continuous replication enabling near-zero downtime cutover","VM Import/Export requires Direct Connect; MGN works over the internet","VM Import/Export cannot create AMIs; MGN generates AMIs automatically"],ans:1,exp:"VM Import/Export imports a static VM image (VMware VMDK, Microsoft VHD, Citrix XEN) as a one-time operation — the VM must be shut down to create the export image, creating downtime proportional to export time. AWS MGN uses continuous block-level replication so the source server stays live; cutover downtime is measured in minutes. VM Import/Export is suitable for test/dev VMs or specific scenarios; MGN is preferred for production workload migrations requiring minimal downtime."},
+{q:"A company transferred 50 TB from on-premises to Amazon S3 using Snowball Edge. After the transfer, they want to continue syncing incremental changes (new and modified files) from on-premises to S3 on a daily basis. Which service handles the ongoing incremental sync?",opts:["Order another Snowball device every day","AWS DataSync with a scheduled task running daily","S3 File Gateway for ongoing incremental sync","AWS Transfer Family SFTP to S3"],ans:1,exp:"The standard migration pattern is Snow family for bulk initial migration followed by DataSync for ongoing incremental synchronization. DataSync compares source and destination, transferring only changed files (incremental). It can be scheduled (e.g., nightly), throttled to avoid network congestion, and run until the final cutover. This two-phase approach (Snowball for bulk + DataSync for delta) is explicitly documented in AWS migration best practices."},
+{q:"An organization has 5 PB of data to migrate to S3. Their network is 1 Gbps. Roughly how long would a direct network transfer take? Which device should they use?",opts:["~46 days; use a single Snowball Edge Storage Optimized","~460 days; use Snowmobile or multiple Snowball devices","~1 day; network is sufficient — use DataSync","~4.6 days; use DataSync with multiple agents"],ans:1,exp:"5 PB at 1 Gbps (125 MB/s): 5,000,000 GB ÷ 0.125 GB/s = 40,000,000 seconds ≈ 463 days. This makes network transfer completely impractical. At this scale (petabytes), AWS Snowmobile (100 PB per truck) would require just one trip, completing the migration in days. Alternatively, multiple Snowball Edge Storage Optimized devices (~63 devices at 80 TB each) could be used in parallel, but Snowmobile is more efficient above ~10 PB."},
+{q:"S3 Transfer Acceleration uses Amazon CloudFront's globally distributed edge locations to speed up uploads to S3. Which scenario benefits most from S3 Transfer Acceleration?",opts:["Transferring large objects within the same AWS region","Uploading files from diverse global locations to a single S3 bucket across long geographic distances","Downloading objects from S3 to EC2 instances in the same region","Internal AWS service-to-service data transfers"],ans:1,exp:"S3 Transfer Acceleration benefits uploads from geographically distributed clients to a single S3 bucket by routing traffic through the nearest CloudFront edge location and then using AWS's optimized backbone network to reach the S3 bucket's region. The further the client is from the S3 bucket's region, the greater the acceleration benefit. For same-region transfers or short distances, standard S3 uploads may be faster. Enable it on the bucket and use the accelerate endpoint (bucketname.s3-accelerate.amazonaws.com)."},
+{q:"A company's on-premises Oracle database has 10 TB of data. They want to migrate to Amazon RDS Oracle with minimal downtime using DMS. What source configuration is required on the Oracle database to enable CDC (Change Data Capture)?",opts:["Oracle RMAN backups must be enabled","Oracle LogMiner must be enabled; Oracle must be in ARCHIVELOG mode with supplemental logging enabled","The Oracle database must be Single-Instance (not RAC) for DMS to work","Enable Oracle Data Guard on the source instance"],ans:1,exp:"For Oracle as a DMS CDC source: Oracle must run in ARCHIVELOG mode (so redo logs are archived and available to LogMiner), supplemental logging must be enabled (at minimum ALL COLUMNS), and LogMiner must be accessible to the DMS replication user. These allow DMS to read the Oracle redo logs for change capture. Without ARCHIVELOG mode and supplemental logging, DMS can only perform Full Load (no CDC/ongoing replication)."},
+{q:"A company stores frequently accessed on-premises data via Storage Gateway S3 File Gateway with a 2 TB local cache. What happens when on-premises users request a file that is NOT in the local cache?",opts:["The request fails — uncached files cannot be served from the gateway","The gateway transparently fetches the file from Amazon S3 and caches it locally; the user experiences a slightly higher latency for this first access","The gateway triggers an S3 event notification requiring manual approval before retrieval","The file must be manually pre-staged by an administrator before it can be accessed"],ans:1,exp:"S3 File Gateway operates as a transparent cache. On a cache miss: the gateway fetches the requested file from S3, serves it to the client, and caches it locally. Users experience slightly higher latency for the initial access (S3 fetch) but subsequent reads hit the local cache. The gateway manages the cache using LRU (Least Recently Used) eviction. This is analogous to a CDN model — most-used data is fast (local cache), cold data incurs one-time S3 fetch latency."},
+{q:"A company uses the 6 R's migration framework to plan their cloud migration. An application is very tightly coupled to on-premises hardware with no cloud-compatible replacement and will be decommissioned in 12 months. Which migration strategy applies?",opts:["Rehost (Lift-and-Shift)","Retire","Retain (Revisit)","Repurchase"],ans:1,exp:"Retire: the application is identified as no longer needed or will be decommissioned. Instead of migrating it, it is simply retired/shut down. This is typically the most cost-effective outcome — no migration effort or cloud cost needed. In migration portfolio analysis, applications heading for retirement are a first-pass filter. The 6 Rs (now often 7 Rs with Relocate added): Retire, Retain, Rehost, Replatform, Repurchase, Refactor/Re-architect, Relocate."},
+{q:"A company wants to migrate their on-premises VMware VMs to AWS without converting them to EC2 instances — they want to keep running VMware workloads in AWS. Which service enables this?",opts:["AWS MGN (Application Migration Service)","VMware Cloud on AWS","AWS VM Import/Export","Amazon EC2 Dedicated Hosts with VMware license"],ans:1,exp:"VMware Cloud on AWS (VMC on AWS) extends the on-premises VMware Software-Defined Data Center (SDDC) to AWS — customers run their existing VMware workloads in a native VMware environment on AWS bare-metal EC2 instances, managed by VMware vCenter, NSX, and vSAN. No refactoring needed. This is the 'Relocate' migration strategy. MGN and VM Import/Export convert VMs to EC2 instances, losing the VMware management layer."},
+{q:"A large enterprise is planning a phased migration of 500 applications to AWS. They need to track the migration status of each application across multiple teams and tools. Which AWS service provides centralized migration tracking?",opts:["AWS Cost Explorer with migration tagging","AWS Migration Hub","AWS CloudTrail with migration events","AWS Config with migration compliance rules"],ans:1,exp:"AWS Migration Hub provides a central console to track migration status across all applications and migration tools. You define applications (logical groups of servers/databases), assign them to migration projects, and track progress through discovery → assessment → migration → testing → cutover phases. Migration Hub integrates with Application Discovery Service, MGN, DMS, and partner tools (Carbonite, ATADATA, etc.) to aggregate status from all migration activities."},
+{q:"A company needs to continuously replicate on-premises VMware VMs and physical servers to AWS for DR, achieving RPO in seconds and RTO in minutes. Which AWS service fulfills this requirement? (Distinct from general lift-and-shift migration)",opts:["AWS MGN (Application Migration Service)","AWS Elastic Disaster Recovery (AWS DRS)","AWS DataSync","AWS SMS (Server Migration Service)"],ans:1,exp:"AWS Elastic Disaster Recovery (DRS) — formerly CloudEndure Disaster Recovery — is purpose-built for DR: continuous block-level replication achieves RPO of seconds. Recovery instances launch in minutes from continuously updated replicas, achieving RTO of minutes. MGN is for permanent migration (lift-and-shift) — machines are replicated and then cut over permanently to AWS. DRS maintains a continuously updated replica for DR scenarios where the primary remains on-premises during normal operations."},
+{q:"Which statement about AWS DataSync is correct?",opts:["DataSync can only transfer data between on-premises NFS and Amazon S3","DataSync supports transfers between on-premises NFS/SMB/HDFS/object storage and AWS services (S3, EFS, FSx); it also supports inter-region or inter-account transfers between AWS services","DataSync requires AWS Direct Connect — it cannot transfer data over the internet","DataSync only performs full copies — it cannot detect and sync changed files incrementally"],ans:1,exp:"AWS DataSync supports a wide range of source/destination combinations: on-premises NFS, SMB, HDFS, self-managed object storage; Amazon S3 (any storage class), Amazon EFS, Amazon FSx for Windows/Lustre/NetApp ONTAP/OpenZFS; and AWS-to-AWS transfers between regions or accounts. DataSync performs incremental transfers — it uses a comparison algorithm to detect and transfer only new/changed/deleted files. It works over the internet (with or without a VPN/Direct Connect) using the DataSync agent."},
+{q:"An on-premises backup process uses Veritas NetBackup and writes backup data to physical LTO tapes. The company wants to move to cloud-based backup with the LEAST amount of change to their existing backup software and workflows. Which AWS service achieves this?",opts:["S3 File Gateway — NetBackup writes backup files to NFS mount points backed by S3","Tape Gateway — presents a Virtual Tape Library (VTL) that NetBackup writes to as if it were a physical tape library","AWS Backup — replaces NetBackup entirely with native AWS backup policies","Volume Gateway Stored mode — NetBackup treats the iSCSI volumes as tape storage"],ans:1,exp:"Tape Gateway is the correct choice. It presents a standard iSCSI VTL (Virtual Tape Library) interface that Veritas NetBackup, Veeam, Commvault, and other backup applications recognize as physical tape hardware — no configuration changes needed in the backup software. The gateway handles all translation to S3/Glacier behind the scenes. This is the minimum-change path: existing backup jobs, schedules, and policies continue working unchanged."},
+{q:"A company runs an on-premises application that requires low-latency access to block storage via iSCSI. They want to migrate the primary storage to AWS but need performance similar to local access for the most frequently used data. Which Storage Gateway configuration is best?",opts:["S3 File Gateway with a large local cache","Volume Gateway in Cached mode — primary data in S3, local SSD cache for frequently accessed blocks","Volume Gateway in Stored mode — full data on-premises, async backup to S3","Tape Gateway — provides iSCSI block-level access to S3"],ans:1,exp:"Volume Gateway Cached mode provides exactly this: iSCSI block storage interface (compatible with the existing on-premises application), primary data stored in S3 (reducing local storage footprint), and a high-performance local SSD cache for recently accessed blocks. The application sees low-latency iSCSI storage for hot data (cache hits) while the full dataset resides in S3. Volume Gateway Stored mode would keep the FULL dataset on-premises — not migrating primary storage to AWS."},
+{q:"A database administrator wants to migrate from Amazon RDS MySQL to Amazon Aurora MySQL within AWS using DMS. What type of migration is this, and is SCT needed?",opts:["Heterogeneous migration; SCT is required","Homogeneous migration; SCT is not required — use native mysqldump or AWS DMS without schema conversion","Heterogeneous migration; SCT is optional","DMS cannot be used for migrations between two AWS-managed databases"],ans:1,exp:"RDS MySQL to Aurora MySQL is a homogeneous migration (MySQL engine on both sides) — the schemas are natively compatible. SCT is not needed. For this specific migration, AWS recommends using native MySQL methods (snapshot restore, read replica promotion, or binary log replication) rather than DMS. If using DMS, it can perform Full Load without SCT. Aurora also natively supports creating a clone from an RDS MySQL snapshot. Homogeneous = same engine = no SCT required."},
+{q:"After an AWS Snowball Edge job completes and the device is shipped back to AWS, how is the data transferred into the customer's S3 bucket?",opts:["AWS emails S3 transfer credentials and the customer initiates the upload from the Snowball Web UI","AWS high-speed internal infrastructure transfers data from the Snowball device to the designated S3 bucket; data appears in S3 within days of device receipt","The customer must submit an S3 RestoreObject request to retrieve data from the Snowball","The device is connected to the customer's VPC via Direct Connect for transfer"],ans:1,exp:"After AWS receives the returned Snowball device, AWS ingests the data using their internal high-speed network directly into the customer's designated S3 bucket — no customer action is required. Data typically appears in S3 within a few business days of the device being received at the AWS facility. The Snowball device is then professionally erased per NIST guidelines and returned to the device pool. The entire process is tracked in the AWS Snow console."},
+{q:"A company using S3 File Gateway wants to ensure data written to the gateway is stored in S3 with server-side encryption. Which encryption option does S3 File Gateway support for objects it writes to S3?",opts:["S3 File Gateway does not support encryption — data is stored unencrypted in S3","S3 File Gateway supports SSE-S3 (S3 managed keys) and SSE-KMS (KMS managed keys) for objects written to S3","S3 File Gateway only supports SSE-KMS with customer-managed CMKs","S3 File Gateway encrypts data using client-side encryption before it reaches S3"],ans:1,exp:"S3 File Gateway supports server-side encryption for objects written to S3: SSE-S3 (AES-256 managed by S3) and SSE-KMS (using AWS KMS-managed keys, including customer-managed CMKs). Configure the desired encryption option in the File Gateway file share settings. All data transferred between the gateway and AWS is also encrypted in transit via TLS. This allows compliance with organizational encryption policies for data stored in S3."},
+{q:"A company needs to migrate their SAP application, including all server configurations, application binaries, and data, from on-premises to AWS with minimal testing effort. Which migration service preserves the exact server state including the OS, application binaries, and configuration?",opts:["AWS DMS — migrates SAP's underlying Oracle database","AWS MGN (Application Migration Service) — performs block-level replication preserving the entire server state including OS, application, and data","AWS DataSync — copies all SAP application files to EFS","AWS Backup with SAP-compatible backup agent"],ans:1,exp:"AWS MGN (Application Migration Service) performs continuous block-level replication of the entire server disk — OS, application binaries, configuration files, and data. The replicated server launches in AWS with identical state to the source. This is the lift-and-shift approach: no re-installation, no re-configuration. For SAP migrations, this eliminates the complexity of re-deploying SAP on AWS from scratch. MGN is the recommended lift-and-shift tool for any server workload migration."},
+{q:"A company wants to migrate data from Amazon S3 in us-east-1 to Amazon EFS in eu-west-1 as part of a regional expansion. Which service handles this AWS-to-AWS cross-region transfer?",opts:["S3 CRR (Cross-Region Replication) — replicates S3 objects to EFS automatically","AWS DataSync — supports transfers from S3 (source) to EFS (destination) across regions","AWS Transfer Family — transfers S3 data to EFS via SFTP","S3 Object Lambda — transforms S3 objects and writes them to EFS on demand"],ans:1,exp:"AWS DataSync supports AWS-to-AWS transfers and can use S3 as a source and EFS as a destination (or any other supported combination). For cross-region S3 to EFS, DataSync with appropriate IAM permissions transfers data across regions. DataSync handles incremental syncs, metadata preservation, data integrity verification, and bandwidth control — all of which are important for large cross-region transfers. S3 CRR only replicates between S3 buckets, not to EFS."},
+{q:"A company needs to migrate 500 GB of data from on-premises to AWS over a 3-day weekend. They have a 1 Gbps internet connection. Is network transfer feasible? Which service is recommended?",opts:["Not feasible — use Snowball Edge","Feasible — 500 GB at 1 Gbps takes ~1.1 hours; use AWS DataSync","Not feasible — use S3 Transfer Acceleration","Feasible — but only with Direct Connect, not the internet"],ans:1,exp:"500 GB at 1 Gbps (125 MB/s): 500,000 MB ÷ 125 MB/s ≈ 4,000 seconds ≈ 67 minutes. Network transfer is very feasible in 3 days. AWS DataSync is the right service — it performs automated, scheduled transfer with data integrity checking, bandwidth throttling, and incremental sync. Snow family devices are most appropriate when network transfer would take more than approximately one week, not for transfers measurable in hours."},
+{q:"A solutions architect is evaluating migration strategies for a monolithic e-commerce application. They want to break it into microservices and use managed AWS services (RDS, SQS, Lambda) to improve scalability and reduce operational overhead. Which migration strategy does this represent?",opts:["Rehost (Lift-and-Shift)","Refactor / Re-architect","Replatform (Lift-and-Reshape)","Repurchase (Drop and Shop)"],ans:1,exp:"Refactor (Re-architect) involves redesigning the application to take advantage of cloud-native features — breaking a monolith into microservices, adopting serverless (Lambda), managed databases (RDS/Aurora), and messaging (SQS/SNS). This requires the most effort but delivers the greatest agility and scalability improvements. Rehost = same app, same config, just on EC2. Replatform = minor optimizations (e.g., move database to RDS without code changes). Refactor = significant redesign for cloud-native architecture."},
+{q:"A company migrates a Java web application from on-premises Tomcat servers to AWS Elastic Beanstalk without changing the application code. Which migration strategy does this represent?",opts:["Rehost — identical environment in the cloud","Replatform — leverage a managed platform service with minimal code changes","Refactor — redesign the application architecture","Repurchase — switch to a different product"],ans:1,exp:"Replatform (Lift-and-Reshape): the application moves to a managed platform (Elastic Beanstalk manages the Tomcat/Java runtime, scaling, and patching) without changing the application code. Minor optimizations occur (using a managed platform vs. self-managed Tomcat) but the core architecture is unchanged. Rehost would be running the same Tomcat server on EC2 with no changes. Replatform = same app code, but on a more managed/optimized platform."},
+{q:"Which Storage Gateway type would a company choose if they need to present on-premises block storage (iSCSI) while keeping the FULL primary dataset on-premises with AWS used only for async backup — optimized for applications that need full-dataset low-latency access?",opts:["S3 File Gateway","Volume Gateway Cached mode","Volume Gateway Stored mode","Tape Gateway"],ans:2,exp:"Volume Gateway Stored mode: the full primary dataset resides on-premises on iSCSI volumes — all data is accessible at local disk speed with no dependency on S3 for reads. AWS S3 is used only for asynchronous backup as EBS snapshots (not the primary storage path). Use Stored mode when applications require low-latency access to the ENTIRE dataset and the on-premises storage footprint is not a concern. Cached mode is the opposite: primary in S3, cache on-premises."},
+{q:"AWS DMS can replicate data continuously using CDC after an initial Full Load. What database feature does DMS use on the SOURCE to capture ongoing changes?",opts:["Database triggers that write change events to a staging table","Native database transaction logs (Oracle redo logs, MySQL binary logs, SQL Server transaction logs, PostgreSQL WAL)","Database-level snapshots taken every 5 minutes","AWS CloudWatch database metrics streams"],ans:1,exp:"DMS CDC uses native database transaction logs to capture changes: Oracle redo logs (via LogMiner), MySQL binary log (binlog), SQL Server transaction log, PostgreSQL Write-Ahead Log (WAL). These logs record every committed change chronologically. DMS reads the logs, decodes the changes, and applies them to the target. This is non-invasive (no triggers or shadow tables needed) and has minimal source database performance impact compared to trigger-based CDC approaches."},
+];
+
+let current=0,answers=new Array(questions.length).fill(-1),flags=new Array(questions.length).fill(false),submitted=false,timeLeft=questions.length*60,timerInterval;
+
+function buildNav(){
+  const g=document.getElementById('nav-grid');g.innerHTML='';
+  questions.forEach((_,i)=>{
+    const b=document.createElement('button');
+    b.className='nav-btn'+(i===current?' current':'')+(submitted?(answers[i]===questions[i].ans?' correct':answers[i]>=0?' wrong':''):(flags[i]?' flagged':answers[i]>=0?' answered':''));
+    b.textContent=i+1;b.onclick=()=>goTo(i);g.appendChild(b);
+  });
+}
+
+function renderQ(){
+  const q=questions[current];
+  document.getElementById('q-counter').textContent=`Question ${current+1} of ${questions.length}`;
+  document.getElementById('q-text').textContent=q.q;
+  const ol=document.getElementById('opts-list');ol.innerHTML='';
+  ['A','B','C','D'].forEach((l,i)=>{
+    const d=document.createElement('div');
+    d.className='opt'+(answers[current]===i?' selected':'');
+    if(submitted){if(i===q.ans)d.classList.add('correct');else if(answers[current]===i)d.classList.add('wrong');}
+    d.innerHTML=`<span class="opt-letter">${l}</span><span>${q.opts[i]}</span>`;
+    if(!submitted)d.onclick=()=>selectOpt(i);
+    ol.appendChild(d);
+  });
+  const ex=document.getElementById('explanation');
+  if(submitted){ex.style.display='block';ex.innerHTML='<strong>Explanation:</strong> '+q.exp;}else ex.style.display='none';
+  document.getElementById('btn-flag').textContent=flags[current]?'🚩 Unflag':'🚩 Flag';
+  document.getElementById('btn-flag').classList.toggle('flagged',flags[current]);
+  document.getElementById('btn-prev').disabled=current===0;
+  const isLast=current===questions.length-1;
+  document.getElementById('btn-next').style.display=isLast?'none':'inline-block';
+  document.getElementById('btn-submit').style.display=isLast?'inline-block':'none';
+  buildNav();updateScore();
+}
+
+function selectOpt(i){if(submitted)return;answers[current]=i;renderQ();}
+
+function updateScore(){
+  let c=0,tot=0;
+  answers.forEach((a,i)=>{if(a>=0){tot++;if(a===questions[i].ans)c++;}});
+  document.getElementById('score-live').textContent=`${c} / ${tot}`;
+}
+
+function goTo(i){current=i;renderQ();}
+document.getElementById('btn-prev').onclick=()=>{if(current>0){current--;renderQ();}};
+document.getElementById('btn-next').onclick=()=>{if(current<questions.length-1){current++;renderQ();}};
+document.getElementById('btn-flag').onclick=()=>{flags[current]=!flags[current];renderQ();};
+document.getElementById('btn-submit').onclick=submitTest;
+
+function submitTest(){
+  submitted=true;clearInterval(timerInterval);
+  let correct=0,wrong=0,skipped=0;
+  answers.forEach((a,i)=>{if(a<0)skipped++;else if(a===questions[i].ans)correct++;else wrong++;});
+  const pct=Math.round(correct/questions.length*100);
+  document.getElementById('main').style.display='none';
+  document.getElementById('results').style.display='block';
+  document.getElementById('results-score').textContent=pct+'%';
+  document.getElementById('results-sub').textContent=`${correct} of ${questions.length} correct`;
+  const g=pct>=72?'✅ PASS — Above 72% passing threshold':pct>=60?'⚠️ BORDERLINE — Review weak areas':'❌ NEEDS WORK — Focus on flagged topics';
+  document.getElementById('results-grade').textContent=g;
+  document.getElementById('results-grade').style.color=pct>=72?'#10b981':pct>=60?'#f59e0b':'#ef4444';
+  document.getElementById('r-correct').textContent=correct;
+  document.getElementById('r-wrong').textContent=wrong;
+  document.getElementById('r-skipped').textContent=skipped;
+}
+
+function reviewAnswers(){
+  document.getElementById('results').style.display='none';
+  document.getElementById('main').style.display='grid';
+  current=0;renderQ();
+}
+
+function restartTest(){
+  answers=new Array(questions.length).fill(-1);flags=new Array(questions.length).fill(false);
+  submitted=false;current=0;timeLeft=questions.length*60;
+  document.getElementById('results').style.display='none';
+  document.getElementById('main').style.display='grid';
+  startTimer();renderQ();
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{
+    if(timeLeft<=0){clearInterval(timerInterval);submitTest();return;}
+    timeLeft--;
+    const m=Math.floor(timeLeft/60),s=timeLeft%60;
+    const el=document.getElementById('timer');
+    el.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    el.className=timeLeft<120?'danger':timeLeft<300?'warn':'';
+  },1000);
+}
+
+startTimer();renderQ();
+</script>
+</body>
+</html>

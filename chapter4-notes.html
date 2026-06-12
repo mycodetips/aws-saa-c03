@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 4 — Amazon VPC Key Notes | AWS SAA-C03</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f1923; color: #e2eaf4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; line-height: 1.6; }
+
+  header { background: #0a1520; border-bottom: 3px solid #ef4444; padding: 18px 32px; display: flex; align-items: center; gap: 18px; position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
+  .back-btn { background: #1a2840; color: #FF9900; text-decoration: none; padding: 7px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 700; border: 1px solid #2a3850; white-space: nowrap; transition: background 0.2s; }
+  .back-btn:hover { background: #243550; }
+  .hinfo { flex: 1; }
+  .hinfo .htag { font-size: 0.72rem; color: #ef4444; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  .hinfo h1 { font-size: 1.25rem; font-weight: 800; color: #fff; margin-top: 2px; }
+  .domain-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(239,68,68,0.12); color: #ef4444; border: 1px solid #ef4444; padding: 4px 12px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; margin-top: 6px; }
+  .mock-link { background: #ef4444; color: #fff; text-decoration: none; padding: 8px 18px; border-radius: 8px; font-size: 0.82rem; font-weight: 800; white-space: nowrap; transition: opacity 0.2s; }
+  .mock-link:hover { opacity: 0.85; }
+
+  .page-wrap { max-width: 1200px; margin: 0 auto; padding: 36px 32px 80px; }
+
+  .section-heading { font-size: 0.72rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 2.5px; margin: 44px 0 18px; display: flex; align-items: center; gap: 10px; }
+  .section-heading::after { content: ''; flex: 1; height: 1px; background: #1e3048; }
+
+  .pills { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .pill { background: #1a2840; border: 1px solid #2a3850; border-radius: 24px; padding: 8px 18px; font-size: 0.82rem; color: #c9daea; display: flex; align-items: center; gap: 8px; }
+  .pill strong { color: #FF9900; }
+
+  /* Cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+  .card { background: #1a2840; border-radius: 14px; border: 1px solid #2a3850; overflow: hidden; }
+  .card-head { padding: 14px 20px 12px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #243350; }
+  .card-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .card-head h3 { font-size: 0.98rem; font-weight: 800; color: #fff; }
+  .card-head .badge { margin-left: auto; font-size: 0.65rem; padding: 2px 8px; border-radius: 10px; font-weight: 800; flex-shrink: 0; }
+  .card-body { padding: 16px 20px; }
+  .card-body ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .card-body ul li { font-size: 0.88rem; color: #c9daea; padding-left: 16px; position: relative; }
+  .card-body ul li::before { content: '›'; position: absolute; left: 0; color: #FF9900; font-weight: 700; }
+  .card-body ul li strong { color: #fff; }
+  .card-body ul li .hl  { color: #fbbf24; font-weight: 700; }
+  .card-body ul li .red { color: #f87171; font-weight: 700; }
+  .card-body ul li .grn { color: #34d399; font-weight: 700; }
+  .card-body ul li .blu { color: #60a5fa; font-weight: 700; }
+  .card-body ul li code { background: #0d1e2e; color: #a5f3fc; padding: 1px 6px; border-radius: 4px; font-size: 0.82rem; }
+
+  .c-red    .card-head { border-left: 4px solid #f87171; }
+  .c-orange .card-head { border-left: 4px solid #fb923c; }
+  .c-yellow .card-head { border-left: 4px solid #fbbf24; }
+  .c-green  .card-head { border-left: 4px solid #34d399; }
+  .c-blue   .card-head { border-left: 4px solid #60a5fa; }
+  .c-purple .card-head { border-left: 4px solid #a78bfa; }
+  .c-pink   .card-head { border-left: 4px solid #f472b6; }
+  .c-teal   .card-head { border-left: 4px solid #2dd4bf; }
+  .c-indigo .card-head { border-left: 4px solid #818cf8; }
+
+  .badge-red    { background:rgba(248,113,113,0.18); color:#f87171; }
+  .badge-orange { background:rgba(251,146,60,0.18);  color:#fb923c; }
+  .badge-yellow { background:rgba(251,191,36,0.18);  color:#fbbf24; }
+  .badge-green  { background:rgba(52,211,153,0.18);  color:#34d399; }
+  .badge-blue   { background:rgba(96,165,250,0.18);  color:#60a5fa; }
+  .badge-purple { background:rgba(167,139,250,0.18); color:#a78bfa; }
+  .badge-teal   { background:rgba(45,212,191,0.18);  color:#2dd4bf; }
+  .badge-pink   { background:rgba(244,114,182,0.18); color:#f472b6; }
+
+  /* VPC anatomy diagram */
+  .vpc-diagram { background: #142030; border-radius: 14px; border: 2px solid #2a3850; padding: 24px; margin-bottom: 4px; }
+  .vpc-label { font-size: 0.75rem; color: #ef4444; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 16px; }
+  .vpc-row  { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .vpc-box  { flex: 1; min-width: 160px; border-radius: 10px; padding: 12px 14px; border: 1.5px dashed; }
+  .subnet-pub  { border-color: #34d399; background: rgba(52,211,153,0.06); }
+  .subnet-priv { border-color: #60a5fa; background: rgba(96,165,250,0.06); }
+  .subnet-title { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+  .subnet-pub  .subnet-title { color: #34d399; }
+  .subnet-priv .subnet-title { color: #60a5fa; }
+  .subnet-items { font-size: 0.8rem; color: #c9daea; display: flex; flex-direction: column; gap: 4px; }
+  .subnet-item { display: flex; align-items: center; gap: 6px; }
+  .si-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .vpc-gw-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  .gw-pill { background: #1a2840; border: 1px solid #2a3850; border-radius: 8px; padding: 6px 14px; font-size: 0.78rem; color: #c9daea; font-weight: 600; }
+  .gw-pill span { color: #FF9900; font-weight: 800; }
+
+  /* SG vs NACL comparison */
+  .compare-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .cmp-card { background: #1a2840; border-radius: 12px; padding: 18px 20px; border-top: 3px solid var(--cc); }
+  .cmp-name { font-size: 1rem; font-weight: 800; color: var(--cc); margin-bottom: 14px; }
+  .cmp-rows { display: flex; flex-direction: column; gap: 8px; }
+  .cmp-row  { display: flex; gap: 10px; font-size: 0.84rem; }
+  .cmp-row .lbl { color: #8ba4bf; min-width: 110px; font-weight: 600; flex-shrink: 0; }
+  .cmp-row .val { color: #c9daea; }
+  .cmp-row .val strong { color: #fff; }
+  .cmp-row .val .r { color: #f87171; font-weight: 700; }
+  .cmp-row .val .g { color: #34d399; font-weight: 700; }
+
+  /* Connectivity options */
+  .conn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .conn-card { background: #1a2840; border-radius: 12px; padding: 16px 18px; border-left: 4px solid var(--con); }
+  .conn-name { font-size: 0.95rem; font-weight: 800; color: var(--con); margin-bottom: 10px; }
+  .conn-rows { display: flex; flex-direction: column; gap: 6px; }
+  .conn-row  { font-size: 0.83rem; color: #c9daea; padding-left: 14px; position: relative; }
+  .conn-row::before { content: '›'; position: absolute; left: 0; color: #FF9900; font-weight: 700; }
+  .conn-row strong { color: #fff; }
+  .conn-row .r { color: #f87171; font-weight: 700; }
+  .conn-row .g { color: #34d399; font-weight: 700; }
+  .conn-row .y { color: #fbbf24; font-weight: 700; }
+
+  /* Tables */
+  .tbl-wrap { background: #1a2840; border-radius: 14px; border: 1px solid #2a3850; overflow: hidden; }
+  .comp-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  thead tr { background: #142030; }
+  th { padding: 12px 16px; text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.8px; color: #8ba4bf; border-bottom: 2px solid #2a3850; font-weight: 700; }
+  td { padding: 11px 16px; border-bottom: 1px solid #1e3048; color: #c9daea; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #1a2840; }
+  td strong { color: #fff; }
+  .td-yes { color: #34d399; font-weight: 700; }
+  .td-no  { color: #f87171; font-weight: 700; }
+  .td-na  { color: #4a5d6e; }
+
+  /* Tips */
+  .tips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .tip { background: #1a2840; border-radius: 12px; padding: 16px 18px; border-left: 4px solid #FF9900; }
+  .tip .tip-label { font-size: 0.68rem; color: #FF9900; text-transform: uppercase; letter-spacing: 1px; font-weight: 800; margin-bottom: 6px; }
+  .tip p { font-size: 0.87rem; color: #c9daea; line-height: 1.55; }
+  .tip p strong { color: #fff; }
+  .tip.danger  { border-left-color: #ef4444; } .tip.danger  .tip-label { color: #f87171; }
+  .tip.success { border-left-color: #34d399; } .tip.success .tip-label { color: #34d399; }
+  .tip.info    { border-left-color: #60a5fa; } .tip.info    .tip-label { color: #60a5fa; }
+
+  /* Mnemonics */
+  .mnemonic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .mnemonic { background: linear-gradient(135deg,#1a2840 0%,#142030 100%); border-radius: 12px; padding: 18px 20px; border: 1px solid #2a3850; }
+  .mnemonic .m-title { font-size: 0.78rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; font-weight: 700; }
+  .mnemonic .m-acronym { font-size: 1.5rem; font-weight: 900; color: #FF9900; letter-spacing: 4px; margin-bottom: 10px; }
+  .mnemonic .m-items { display: flex; flex-direction: column; gap: 4px; }
+  .mnemonic .m-item { font-size: 0.85rem; color: #c9daea; }
+  .mnemonic .m-item span { color: #FF9900; font-weight: 800; }
+  .mnemonic .m-desc { font-size: 0.82rem; color: #8ba4bf; margin-top: 10px; border-top: 1px solid #2a3850; padding-top: 10px; line-height: 1.5; }
+
+  /* Quick ref */
+  .qref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 12px; }
+  .qref { background: #142030; border-radius: 10px; padding: 14px 16px; border: 1px solid #1e3048; }
+  .qref-key  { font-size: 0.72rem; color: #8ba4bf; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; font-weight: 700; }
+  .qref-val  { font-size: 0.9rem; font-weight: 700; color: #fff; }
+  .qref-note { font-size: 0.78rem; color: #8ba4bf; margin-top: 3px; }
+
+  footer { text-align: center; padding: 24px 20px; color: #4a5d6e; font-size: 0.8rem; border-top: 1px solid #1a2840; margin-top: 20px; }
+
+  @media (max-width: 700px) {
+    header { padding: 14px 18px; }
+    .page-wrap { padding: 24px 18px 60px; }
+    .cards, .conn-grid, .tips-grid, .mnemonic-grid, .qref-grid { grid-template-columns: 1fr; }
+    .compare-2col { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="index.html" class="back-btn">← Index</a>
+  <div class="hinfo">
+    <div class="htag">Chapter 04 — Key Notes &amp; Study Reference</div>
+    <h1>Amazon VPC &amp; Networking</h1>
+    <div class="domain-badge">🌐 Domain 1 — Secure Architectures (30%)</div>
+  </div>
+  <a href="chapter4.html" class="mock-link">Take Mock Test →</a>
+</header>
+
+<div class="page-wrap">
+
+  <div class="pills" style="margin-top:4px">
+    <div class="pill"><strong>Region-scoped</strong> spans all AZs in a region</div>
+    <div class="pill"><strong>/16 – /28</strong> supported CIDR range</div>
+    <div class="pill"><strong>Default VPC</strong> 172.31.0.0/16 in every region</div>
+    <div class="pill"><strong>5 IPs reserved</strong> per subnet by AWS</div>
+    <div class="pill"><strong>Max 5 VPCs</strong> per region (soft limit)</div>
+  </div>
+
+  <!-- ══════════════ VPC ANATOMY ══════════════ -->
+  <div class="section-heading">VPC Architecture Overview</div>
+  <div class="vpc-diagram">
+    <div class="vpc-label">🌐 VPC — Region-wide (e.g. 10.0.0.0/16)</div>
+    <div class="vpc-row">
+      <div class="vpc-box subnet-pub">
+        <div class="subnet-title">Public Subnet (AZ-a)</div>
+        <div class="subnet-items">
+          <div class="subnet-item"><div class="si-dot" style="background:#34d399"></div>Route: 0.0.0.0/0 → Internet Gateway</div>
+          <div class="subnet-item"><div class="si-dot" style="background:#34d399"></div>EC2 with Public IP / EIP</div>
+          <div class="subnet-item"><div class="si-dot" style="background:#fbbf24"></div>NAT Gateway (for private outbound)</div>
+          <div class="subnet-item"><div class="si-dot" style="background:#a78bfa"></div>Load Balancer node</div>
+        </div>
+      </div>
+      <div class="vpc-box subnet-priv">
+        <div class="subnet-title">Private Subnet (AZ-a)</div>
+        <div class="subnet-items">
+          <div class="subnet-item"><div class="si-dot" style="background:#60a5fa"></div>Route: 0.0.0.0/0 → NAT Gateway</div>
+          <div class="subnet-item"><div class="si-dot" style="background:#60a5fa"></div>EC2 / RDS / ECS (no public IP)</div>
+          <div class="subnet-item"><div class="si-dot" style="background:#60a5fa"></div>Can reach internet via NAT GW</div>
+          <div class="subnet-item"><div class="si-dot" style="background:#f87171"></div>Cannot be reached from internet</div>
+        </div>
+      </div>
+    </div>
+    <div class="vpc-gw-row">
+      <div class="gw-pill"><span>IGW</span> — Public internet in/out</div>
+      <div class="gw-pill"><span>NAT GW</span> — Private outbound only</div>
+      <div class="gw-pill"><span>VGW</span> — Site-to-Site VPN</div>
+      <div class="gw-pill"><span>TGW</span> — Multi-VPC hub</div>
+      <div class="gw-pill"><span>EOIGW</span> — IPv6 outbound only</div>
+      <div class="gw-pill"><span>VPC Endpoint</span> — Private AWS service access</div>
+    </div>
+  </div>
+
+  <!-- ══════════════ CORE CONCEPT CARDS ══════════════ -->
+  <div class="section-heading">Core Concepts</div>
+  <div class="cards">
+
+    <div class="card c-green">
+      <div class="card-head"><span class="card-icon">📡</span><h3>Subnets &amp; IP Addressing</h3><span class="badge badge-green">Foundation</span></div>
+      <div class="card-body"><ul>
+        <li>Subnet is <strong>AZ-scoped</strong> — each subnet lives in exactly one AZ</li>
+        <li>Public subnet = subnet with route to Internet Gateway; private = no IGW route</li>
+        <li>AWS reserves <span class="hl">5 IPs per subnet</span>: .0 (network), .1 (VPC router), .2 (DNS), .3 (future), .255 (broadcast)</li>
+        <li>Example: /28 subnet = 16 IPs − 5 = <span class="hl">11 usable IPs</span></li>
+        <li>VPC CIDR: /16 (65,536 IPs) to /28 (16 IPs)</li>
+        <li>Can add secondary CIDR blocks to existing VPC</li>
+        <li>Overlapping CIDRs prevent VPC Peering — plan carefully</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-orange">
+      <div class="card-head"><span class="card-icon">🚪</span><h3>Internet Gateway (IGW)</h3><span class="badge badge-orange">Public Access</span></div>
+      <div class="card-body"><ul>
+        <li>Attaches to VPC — <span class="hl">one IGW per VPC</span></li>
+        <li>Horizontally scaled, redundant, HA — no bandwidth bottleneck</li>
+        <li>Performs <strong>1:1 NAT</strong> for instances with public IPs (translates private → public)</li>
+        <li>For public access: IGW + Public IP on instance + route 0.0.0.0/0 → IGW</li>
+        <li><strong>Route table entry</strong>: 0.0.0.0/0 → igw-xxxxxxxx</li>
+        <li>Without IGW, no public internet access regardless of public IP assignment</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-yellow">
+      <div class="card-head"><span class="card-icon">🔁</span><h3>NAT Gateway vs NAT Instance</h3><span class="badge badge-yellow">Outbound Only</span></div>
+      <div class="card-body"><ul>
+        <li><strong>NAT Gateway</strong>: AWS managed, <span class="grn">no maintenance</span>, 5 Gbps → 100 Gbps auto-scale</li>
+        <li>NAT GW lives in <strong>public subnet</strong>, uses an Elastic IP</li>
+        <li>NAT GW is <span class="hl">AZ-specific</span> — deploy one per AZ for HA</li>
+        <li>Private subnet route: 0.0.0.0/0 → nat-xxxxxxxx (in same AZ)</li>
+        <li><strong>NAT Instance</strong>: EC2 in public subnet; must <strong>disable source/dest check</strong></li>
+        <li>NAT Instance: can also serve as <span class="grn">bastion host</span>; supports port forwarding; cheaper for low traffic</li>
+        <li>NAT Gateway <span class="red">cannot</span> be used by instances in a peered VPC</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-red">
+      <div class="card-head"><span class="card-icon">🛡️</span><h3>Security Groups (SGs)</h3><span class="badge badge-red">Stateful</span></div>
+      <div class="card-body"><ul>
+        <li>Applied at <strong>instance / ENI level</strong> — not subnet level</li>
+        <li><span class="grn">Stateful</span>: return traffic automatically allowed (no need for outbound rule)</li>
+        <li><span class="red">Allow rules only</span> — no explicit deny; unlisted traffic is implicitly denied</li>
+        <li>Can reference other SGs as source/destination (e.g., allow traffic from DB SG)</li>
+        <li>Changes take effect <strong>immediately</strong>, no restart needed</li>
+        <li>Up to <strong>5 SGs per ENI</strong> (default); rules are union of all attached SGs</li>
+        <li>Default SG: deny all inbound, allow all outbound; allows all traffic within same SG</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-blue">
+      <div class="card-head"><span class="card-icon">📋</span><h3>Network ACLs (NACLs)</h3><span class="badge badge-blue">Stateless</span></div>
+      <div class="card-body"><ul>
+        <li>Applied at <strong>subnet level</strong> — affects all resources in the subnet</li>
+        <li><span class="red">Stateless</span>: must define both inbound AND outbound rules explicitly</li>
+        <li>Supports both <strong>Allow and Deny</strong> rules — unlike SGs</li>
+        <li>Rules evaluated in <strong>ascending number order</strong>; first match wins</li>
+        <li><strong>Default NACL</strong>: allows all inbound and outbound (rule *)</li>
+        <li><strong>Custom NACL</strong>: denies all by default (only rule * deny)</li>
+        <li>Must allow <span class="hl">ephemeral ports 1024–65535</span> outbound for response traffic</li>
+        <li>Good for blocking specific IPs (SG has no deny; NACL does)</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-purple">
+      <div class="card-head"><span class="card-icon">🔗</span><h3>VPC Peering</h3><span class="badge badge-purple">VPC-to-VPC</span></div>
+      <div class="card-body"><ul>
+        <li>Private connectivity between two VPCs (same/different account, same/different region)</li>
+        <li><span class="red">NOT transitive</span>: A↔B and B↔C does <strong>not</strong> mean A↔C; must peer A↔C separately</li>
+        <li><span class="red">No overlapping CIDRs</span> allowed between peered VPCs</li>
+        <li>Must update <strong>route tables in both VPCs</strong> after creating the peering</li>
+        <li>Traffic stays on AWS backbone — not over internet</li>
+        <li>No bandwidth limit; no single point of failure</li>
+        <li>Cannot use NAT Gateway of a peered VPC — not transitive</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-teal">
+      <div class="card-head"><span class="card-icon">🔌</span><h3>VPC Endpoints</h3><span class="badge badge-teal">Private AWS Access</span></div>
+      <div class="card-body"><ul>
+        <li><strong>Gateway Endpoint</strong>: <span class="grn">free</span>; S3 + DynamoDB only; route table entry; VPC-only (not on-premises)</li>
+        <li><strong>Interface Endpoint (PrivateLink)</strong>: ENI with private IP; <span class="red">has hourly + data cost</span>; all other AWS services</li>
+        <li>Interface Endpoint works from <span class="grn">on-premises</span> via Direct Connect or VPN</li>
+        <li>Use <code>aws:sourceVpce</code> condition in bucket/resource policy to restrict access</li>
+        <li>Interface Endpoints support VPC endpoint policies for fine-grained access control</li>
+        <li>Traffic via Gateway Endpoint <span class="grn">never leaves AWS network</span> — no data transfer charges</li>
+        <li>DNS resolution must be configured for private interface endpoints</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-indigo">
+      <div class="card-head"><span class="card-icon">🌐</span><h3>Transit Gateway (TGW)</h3><span class="badge badge-blue">Hub &amp; Spoke</span></div>
+      <div class="card-body"><ul>
+        <li>Central hub connecting <span class="hl">thousands of VPCs</span> + on-premises networks</li>
+        <li>Supports <strong>transitive routing</strong> — A → TGW → B → TGW → C (unlike VPC Peering)</li>
+        <li>Works across <strong>accounts</strong> (via RAM) and <strong>regions</strong> (inter-region peering)</li>
+        <li>Supports VPN and Direct Connect Gateway attachments</li>
+        <li><strong>ECMP</strong> (Equal Cost Multi-Path): aggregate bandwidth over multiple VPN tunnels (active/active)</li>
+        <li>TGW route tables control which attachments can communicate</li>
+        <li>Replaces complex full-mesh VPC peering for large architectures</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-orange">
+      <div class="card-head"><span class="card-icon">📊</span><h3>VPC Flow Logs</h3><span class="badge badge-orange">Observability</span></div>
+      <div class="card-body"><ul>
+        <li>Captures <strong>metadata</strong> about IP traffic — NOT packet content</li>
+        <li>Can be enabled at: <strong>VPC level</strong>, subnet level, or individual ENI level</li>
+        <li>Destinations: <strong>CloudWatch Logs</strong> or <strong>Amazon S3</strong></li>
+        <li>Key fields: srcaddr, dstaddr, srcport, dstport, protocol, action (ACCEPT/REJECT), bytes</li>
+        <li><strong>REJECT</strong> logs: traffic blocked by SG or NACL</li>
+        <li>Does NOT capture: DNS queries, DHCP traffic, instance metadata requests (169.254.169.254), Windows license traffic</li>
+        <li>Use Athena to query Flow Logs stored in S3 for cost-effective analysis</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-pink">
+      <div class="card-head"><span class="card-icon">🔮</span><h3>Egress-Only Internet Gateway</h3><span class="badge badge-pink">IPv6</span></div>
+      <div class="card-body"><ul>
+        <li>For <strong>IPv6 outbound-only</strong> internet access from private subnets</li>
+        <li>IPv6 addresses are <span class="red">inherently public</span> — no NAT for IPv6; use EOIGW to block inbound</li>
+        <li>Analogous to NAT Gateway but for IPv6 (NAT GW only works for IPv4)</li>
+        <li>Route table entry: <code>::/0 → eigw-xxxxxxxx</code></li>
+        <li>Attached to VPC, not AZ-specific — managed, HA, no bandwidth limit</li>
+        <li>Use case: IPv6-enabled private instances that need to reach internet but must not be reachable</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-teal">
+      <div class="card-head"><span class="card-icon">🔄</span><h3>ENI — Elastic Network Interface</h3><span class="badge badge-teal">Virtual NIC</span></div>
+      <div class="card-body"><ul>
+        <li>Virtual NIC — <strong>AZ-scoped</strong>, cannot move between AZs</li>
+        <li>Primary ENI: always attached, cannot be detached from instance</li>
+        <li><strong>Secondary ENI</strong>: create separately, attach/detach freely between instances in same AZ</li>
+        <li>Moving an ENI transfers: private IP, Elastic IP, MAC address, SGs</li>
+        <li>Use case: failover by moving ENI to standby instance (preserves IP + MAC for licensing)</li>
+        <li>Each ENI has its own security groups, IPv4/IPv6 addresses</li>
+        <li>Multiple ENIs = multiple private IPs in same or different subnets of same VPC</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-green">
+      <div class="card-head"><span class="card-icon">🔒</span><h3>DNS in VPC</h3><span class="badge badge-green">Resolution</span></div>
+      <div class="card-body"><ul>
+        <li><strong>enableDnsSupport</strong>: enables AWS DNS resolver at <code>169.254.169.253</code> (or VPC base +2)</li>
+        <li><strong>enableDnsHostnames</strong>: assigns public DNS names to instances with public IPs</li>
+        <li>Both must be <span class="hl">enabled</span> for custom domain resolution in VPC (e.g., Route 53 private zones)</li>
+        <li><strong>Route 53 Resolver</strong>: enables DNS query forwarding between VPC and on-premises</li>
+        <li>Inbound Resolver endpoint: on-premises → AWS DNS</li>
+        <li>Outbound Resolver endpoint: AWS → on-premises DNS</li>
+        <li>Private Hosted Zones: DNS names that only resolve within associated VPCs</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-blue">
+      <div class="card-head"><span class="card-icon">🏗️</span><h3>VPC Sharing (AWS RAM)</h3><span class="badge badge-blue">Multi-Account</span></div>
+      <div class="card-body"><ul>
+        <li>Share <strong>subnets</strong> from a VPC owner account with participant accounts in the same <strong>AWS Organization</strong></li>
+        <li>Participants can launch EC2, RDS, Lambda into shared subnets</li>
+        <li>VPC and subnet owner retains full control of routing, NACLs, and subnet configuration</li>
+        <li>Resources in shared subnets communicate using private IPs — no VPC peering needed</li>
+        <li>Centralizes network management while allowing account-level resource ownership</li>
+        <li>Alternative to VPC Peering for intra-organization multi-account architectures</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-red">
+      <div class="card-head"><span class="card-icon">🔥</span><h3>AWS Network Firewall</h3><span class="badge badge-red">Deep Inspection</span></div>
+      <div class="card-body"><ul>
+        <li>Managed stateful network firewall for VPC-level traffic inspection</li>
+        <li>Deployed in dedicated <strong>firewall subnets</strong> in each AZ</li>
+        <li>Supports: domain filtering, IDS/IPS, stateful rules, protocol detection</li>
+        <li>Works with <strong>AWS Firewall Manager</strong> for centralized policy across accounts</li>
+        <li>Traffic flow: IGW → Firewall subnet → Application subnet (use Gateway Load Balancer-style routing)</li>
+        <li>Inspect traffic going to/from Internet Gateway, NAT Gateway, VPN, Direct Connect</li>
+        <li>Use case: block malicious domains, prevent data exfiltration, compliance inspection</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-purple">
+      <div class="card-head"><span class="card-icon">⚡</span><h3>AWS Global Accelerator</h3><span class="badge badge-purple">Performance</span></div>
+      <div class="card-body"><ul>
+        <li>Provides <span class="hl">2 static anycast IP addresses</span> globally</li>
+        <li>Routes user traffic to <strong>nearest AWS edge location</strong>, then travels AWS backbone to endpoint</li>
+        <li>Works for any TCP/UDP traffic (not just HTTP) — unlike CloudFront</li>
+        <li>Intelligent routing: health checks + failover → routes around failures automatically</li>
+        <li>Endpoints: EC2, ALB, NLB, Elastic IPs across multiple regions</li>
+        <li><span class="hl">NOT a CDN</span> — does not cache content; improves latency by avoiding internet routing</li>
+        <li>Use case: gaming, IoT, VoIP, APIs needing consistent global performance</li>
+      </ul></div>
+    </div>
+
+    <div class="card c-indigo">
+      <div class="card-head"><span class="card-icon">🏷️</span><h3>PrivateLink (Interface Endpoints)</h3><span class="badge badge-teal">Service Exposure</span></div>
+      <div class="card-body"><ul>
+        <li>Expose your service to other VPCs <strong>without VPC Peering or internet</strong></li>
+        <li>Provider: create NLB in front of service; create VPC Endpoint Service</li>
+        <li>Consumer: create Interface Endpoint → receives private IP in their VPC</li>
+        <li><span class="grn">Most secure</span>: traffic never leaves AWS; no overlapping CIDR concern</li>
+        <li>Scales to thousands of consumers; no route table changes needed on consumer side</li>
+        <li>Supports acceptance required (provider approves each consumer)</li>
+        <li>Used by 100+ AWS services (SSM, EC2 API, Secrets Manager, KMS, etc.)</li>
+      </ul></div>
+    </div>
+
+  </div><!-- /cards -->
+
+  <!-- ══════════════ SG vs NACL ══════════════ -->
+  <div class="section-heading">Security Groups vs Network ACLs</div>
+  <div class="compare-2col">
+    <div class="cmp-card" style="--cc:#34d399">
+      <div class="cmp-name">Security Group</div>
+      <div class="cmp-rows">
+        <div class="cmp-row"><span class="lbl">Level:</span><span class="val">Instance / ENI</span></div>
+        <div class="cmp-row"><span class="lbl">State:</span><span class="val"><span class="g">Stateful</span> — return traffic auto-allowed</span></div>
+        <div class="cmp-row"><span class="lbl">Rules:</span><span class="val"><span class="r">Allow only</span> — no explicit deny</span></div>
+        <div class="cmp-row"><span class="lbl">Evaluation:</span><span class="val">All rules evaluated together (union)</span></div>
+        <div class="cmp-row"><span class="lbl">Default:</span><span class="val">Deny all inbound, allow all outbound</span></div>
+        <div class="cmp-row"><span class="lbl">Applies to:</span><span class="val">Only resources explicitly assigned</span></div>
+        <div class="cmp-row"><span class="lbl">Best for:</span><span class="val">Instance-level access control</span></div>
+      </div>
+    </div>
+    <div class="cmp-card" style="--cc:#60a5fa">
+      <div class="cmp-name">Network ACL (NACL)</div>
+      <div class="cmp-rows">
+        <div class="cmp-row"><span class="lbl">Level:</span><span class="val">Subnet (all resources in subnet)</span></div>
+        <div class="cmp-row"><span class="lbl">State:</span><span class="val"><span class="r">Stateless</span> — need inbound AND outbound rules</span></div>
+        <div class="cmp-row"><span class="lbl">Rules:</span><span class="val"><span class="g">Allow + Deny</span> — can block specific IPs</span></div>
+        <div class="cmp-row"><span class="lbl">Evaluation:</span><span class="val">Ascending number order; first match wins</span></div>
+        <div class="cmp-row"><span class="lbl">Default:</span><span class="val">Default NACL allows all; custom denies all</span></div>
+        <div class="cmp-row"><span class="lbl">Applies to:</span><span class="val">All resources in associated subnet</span></div>
+        <div class="cmp-row"><span class="lbl">Best for:</span><span class="val">IP blocking, subnet-wide rules</span></div>
+      </div>
+    </div>
+  </div>
+  <div style="background:#1a2840;border-radius:10px;border:1px solid #2a3850;padding:14px 18px;margin-top:12px;font-size:0.85rem;color:#c9daea">
+    <strong style="color:#fbbf24">⚠ NACL Ephemeral Ports:</strong> Clients use random ports 1024–65535 for return traffic. Custom NACLs must allow <strong style="color:#fff">outbound 1024–65535</strong> (TCP) so responses can leave the subnet. This is a very common exam trap.
+  </div>
+
+  <!-- ══════════════ CONNECTIVITY OPTIONS ══════════════ -->
+  <div class="section-heading">On-Premises &amp; Hybrid Connectivity</div>
+  <div class="conn-grid">
+
+    <div class="conn-card" style="--con:#60a5fa">
+      <div class="conn-name">Site-to-Site VPN</div>
+      <div class="conn-rows">
+        <div class="conn-row"><strong>IPsec encrypted tunnel</strong> over public internet</div>
+        <div class="conn-row">AWS side: <strong>Virtual Private Gateway (VGW)</strong></div>
+        <div class="conn-row">Customer side: <strong>Customer Gateway (CGW)</strong> device</div>
+        <div class="conn-row">Two tunnels per VPN connection (different AZs) for redundancy</div>
+        <div class="conn-row"><span class="y">Bandwidth:</span> ~1.25 Gbps per tunnel</div>
+        <div class="conn-row"><span class="r">Latency varies</span> (internet path)</div>
+        <div class="conn-row">Fast to provision — minutes to set up</div>
+        <div class="conn-row">Use case: quick DR, low-cost hybrid, backup for Direct Connect</div>
+      </div>
+    </div>
+
+    <div class="conn-card" style="--con:#34d399">
+      <div class="conn-name">AWS Direct Connect</div>
+      <div class="conn-rows">
+        <div class="conn-row"><strong>Dedicated private connection</strong> — not over internet</div>
+        <div class="conn-row">Speeds: 1 Gbps, 10 Gbps, 100 Gbps (dedicated) or sub-1 Gbps (hosted)</div>
+        <div class="conn-row"><span class="g">Consistent low latency</span>, predictable bandwidth</div>
+        <div class="conn-row"><span class="r">Not encrypted by default</span> — add IPsec VPN for encryption</div>
+        <div class="conn-row"><strong>Direct Connect Gateway</strong>: connect to VPCs in multiple regions</div>
+        <div class="conn-row"><strong>Hosted connection</strong>: via partner, more speed options</div>
+        <div class="conn-row"><span class="r">Lead time: weeks to months</span> (physical cabling)</div>
+        <div class="conn-row">Use case: large data transfer, consistent performance, regulatory</div>
+      </div>
+    </div>
+
+    <div class="conn-card" style="--con:#a78bfa">
+      <div class="conn-name">Direct Connect + VPN</div>
+      <div class="conn-rows">
+        <div class="conn-row">Run IPsec VPN <strong>over Direct Connect</strong></div>
+        <div class="conn-row">Achieves: <span class="g">private connection</span> + <span class="g">encryption</span></div>
+        <div class="conn-row">More secure than DX alone; more consistent than VPN over internet</div>
+        <div class="conn-row">Use case: highly regulated industries (finance, healthcare)</div>
+        <div class="conn-row">DX provides the physical connection; VPN provides encryption layer</div>
+      </div>
+    </div>
+
+    <div class="conn-card" style="--con:#fbbf24">
+      <div class="conn-name">VPN CloudHub</div>
+      <div class="conn-rows">
+        <div class="conn-row">Multiple <strong>Customer Gateways (CGWs)</strong> connect to one VGW</div>
+        <div class="conn-row">Enables <strong>site-to-site</strong> communication between branch offices</div>
+        <div class="conn-row">Hub-and-spoke model using AWS VPN infrastructure</div>
+        <div class="conn-row">All connections use <span class="r">public internet</span> with IPsec encryption</div>
+        <div class="conn-row">Low cost option for connecting multiple on-premises sites</div>
+        <div class="conn-row">Not for AWS resource access only — also branch-to-branch connectivity</div>
+      </div>
+    </div>
+
+    <div class="conn-card" style="--con:#fb923c">
+      <div class="conn-name">Transit Gateway (Hybrid)</div>
+      <div class="conn-rows">
+        <div class="conn-row">Attach VPN + Direct Connect Gateway + VPCs to single TGW</div>
+        <div class="conn-row"><strong>ECMP</strong>: multiple VPN tunnels active simultaneously → aggregate bandwidth</div>
+        <div class="conn-row">Example: 10 × 1.25 Gbps VPN tunnels = 12.5 Gbps via ECMP</div>
+        <div class="conn-row">Simplifies complex hub-and-spoke for hybrid architectures</div>
+        <div class="conn-row">TGW route tables segregate environments (prod, dev, shared services)</div>
+      </div>
+    </div>
+
+    <div class="conn-card" style="--con:#f472b6">
+      <div class="conn-name">Direct Connect Resilience</div>
+      <div class="conn-rows">
+        <div class="conn-row"><strong>High Resilience</strong>: 2 connections, same DX location</div>
+        <div class="conn-row"><strong>Maximum Resilience</strong>: 2 connections, 2 different DX locations</div>
+        <div class="conn-row">DX has no SLA by itself — redundancy required for availability guarantees</div>
+        <div class="conn-row"><strong>Failover strategy</strong>: primary = Direct Connect, backup = Site-to-Site VPN</div>
+        <div class="conn-row">BGP failover handles automatic switchover</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════ COMPARISON TABLE ══════════════ -->
+  <div class="section-heading">VPN vs Direct Connect vs Transit Gateway</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Feature</th><th>Site-to-Site VPN</th><th>Direct Connect</th><th>Transit Gateway + VPN</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Path</strong></td><td>Public internet</td><td>Dedicated private line</td><td>Public internet</td></tr>
+        <tr><td><strong>Encryption</strong></td><td class="td-yes">Yes (IPsec)</td><td class="td-no">No (add VPN for it)</td><td class="td-yes">Yes (IPsec)</td></tr>
+        <tr><td><strong>Bandwidth</strong></td><td>~1.25 Gbps/tunnel</td><td>1–100 Gbps</td><td>ECMP: aggregate multiple tunnels</td></tr>
+        <tr><td><strong>Latency</strong></td><td>Variable (internet)</td><td>Consistent, low</td><td>Variable (internet)</td></tr>
+        <tr><td><strong>Setup time</strong></td><td>Minutes</td><td>Weeks–months</td><td>Minutes</td></tr>
+        <tr><td><strong>Cost</strong></td><td>Low</td><td>Higher (port hours)</td><td>Moderate</td></tr>
+        <tr><td><strong>Multi-VPC</strong></td><td class="td-no">One VGW at a time</td><td>Via DX Gateway</td><td class="td-yes">Yes (TGW attachments)</td></tr>
+        <tr><td><strong>Transitive routing</strong></td><td class="td-no">No</td><td class="td-no">No</td><td class="td-yes">Yes (TGW)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ══════════════ VPC ENDPOINTS TABLE ══════════════ -->
+  <div class="section-heading">VPC Endpoints — Gateway vs Interface</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Feature</th><th>Gateway Endpoint</th><th>Interface Endpoint (PrivateLink)</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Supported services</strong></td><td>S3 and DynamoDB only</td><td>100+ AWS services + custom</td></tr>
+        <tr><td><strong>Implementation</strong></td><td>Route table entry</td><td>ENI with private IP in subnet</td></tr>
+        <tr><td><strong>Cost</strong></td><td class="td-yes">Free</td><td>Hourly + data processing</td></tr>
+        <tr><td><strong>On-premises access</strong></td><td class="td-no">No</td><td class="td-yes">Yes (via DX / VPN)</td></tr>
+        <tr><td><strong>Cross-VPC (peered)</strong></td><td class="td-no">No</td><td class="td-yes">Yes</td></tr>
+        <tr><td><strong>DNS requirement</strong></td><td>Auto (route-based)</td><td>Private DNS name in VPC</td></tr>
+        <tr><td><strong>AZ-specific</strong></td><td class="td-no">No (VPC-level)</td><td class="td-yes">Yes (one per AZ for HA)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ══════════════ EXAM TIPS ══════════════ -->
+  <div class="section-heading">Exam Tips &amp; Gotchas</div>
+  <div class="tips-grid">
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Critical Gotcha</div>
+      <p><strong>VPC Peering is NOT transitive.</strong> A↔B and B↔C doesn't give A access to C. You must create a separate A↔C peering. For transitive routing across many VPCs, use <strong>Transit Gateway</strong>.</p>
+    </div>
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Critical Gotcha</div>
+      <p><strong>NAT Gateway is AZ-scoped.</strong> One NAT Gateway serves one AZ. For HA, create one NAT Gateway per AZ and update each AZ's private subnet route table to point to its local NAT Gateway.</p>
+    </div>
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Critical Gotcha</div>
+      <p><strong>NACLs are stateless — ephemeral ports.</strong> Custom NACLs must explicitly allow outbound TCP 1024–65535 for client responses. Forgetting this is the #1 NACL debugging problem on the exam.</p>
+    </div>
+
+    <div class="tip danger">
+      <div class="tip-label">⚠ Common Trap</div>
+      <p><strong>Direct Connect is NOT encrypted by default.</strong> If a question asks for a private, encrypted connection, the answer is Direct Connect + VPN (IPsec over the DX connection), not Direct Connect alone.</p>
+    </div>
+
+    <div class="tip info">
+      <div class="tip-label">💡 Key Distinction</div>
+      <p><strong>Gateway Endpoint (S3/DynamoDB) = free, VPC-only.</strong> Interface Endpoint = paid, works from on-premises. If the scenario involves on-premises access to S3 privately, the answer is Interface Endpoint, not Gateway Endpoint.</p>
+    </div>
+
+    <div class="tip info">
+      <div class="tip-label">💡 Key Distinction</div>
+      <p><strong>Global Accelerator vs CloudFront:</strong> GA provides static anycast IPs and improves performance for all TCP/UDP traffic globally. CloudFront caches content at edge. GA does NOT cache — it's a performance/routing service.</p>
+    </div>
+
+    <div class="tip info">
+      <div class="tip-label">💡 Key Distinction</div>
+      <p><strong>PrivateLink vs VPC Peering:</strong> PrivateLink exposes a single service privately (provider/consumer model, no CIDR concerns). VPC Peering gives full network-level access between two VPCs (both need non-overlapping CIDRs).</p>
+    </div>
+
+    <div class="tip success">
+      <div class="tip-label">✓ Best Practice</div>
+      <p><strong>5 reserved IPs per subnet.</strong> Always subtract 5 from the total when calculating usable IPs. For /28 (16 total) = 11 usable. For /27 (32 total) = 27 usable. Plan subnets with this in mind.</p>
+    </div>
+
+    <div class="tip success">
+      <div class="tip-label">✓ Best Practice</div>
+      <p><strong>Use Session Manager (SSM) instead of Bastion Host.</strong> No inbound port 22 needed, no key management, fully audited via CloudTrail, works without public IP on target instance.</p>
+    </div>
+
+    <div class="tip">
+      <div class="tip-label">📝 Exam Pattern</div>
+      <p><strong>For "hundreds of VPCs" needing connectivity:</strong> the answer is almost always <strong>Transit Gateway</strong>. VPC Peering becomes unmanageable at scale (N*(N-1)/2 connections needed for full mesh).</p>
+    </div>
+
+    <div class="tip">
+      <div class="tip-label">📝 Exam Pattern</div>
+      <p><strong>Egress-Only IGW = IPv6 NAT equivalent.</strong> If the question mentions IPv6 instances in a private subnet needing outbound internet access, the answer is Egress-Only Internet Gateway, not NAT Gateway.</p>
+    </div>
+
+    <div class="tip">
+      <div class="tip-label">📝 Exam Pattern</div>
+      <p><strong>Flow Logs capture ACCEPT and REJECT.</strong> If you want to know why traffic is being blocked (SG vs NACL), check Flow Logs for REJECT records. Flow Logs do NOT capture DNS or DHCP traffic.</p>
+    </div>
+
+  </div>
+
+  <!-- ══════════════ MNEMONICS ══════════════ -->
+  <div class="section-heading">Memory Aids &amp; Mnemonics</div>
+  <div class="mnemonic-grid">
+
+    <div class="mnemonic">
+      <div class="m-title">SG vs NACL — The Key Difference</div>
+      <div class="m-acronym">SG = SF · NACL = NF</div>
+      <div class="m-items">
+        <div class="m-item"><span>SG</span> = Stateful Firewall (return traffic auto-allowed)</div>
+        <div class="m-item"><span>NF</span> = NACL = Not stateFul (must write both ways)</div>
+        <div class="m-item"><span>SG</span> = instance level, Allow only</div>
+        <div class="m-item"><span>NACL</span> = subnet level, Allow + Deny</div>
+      </div>
+      <div class="m-desc"><strong>SG is your bodyguard</strong> (knows who you let in, lets them leave). <strong>NACL is a turnstile</strong> (everyone scanned both ways, can be blocked in either direction).</div>
+    </div>
+
+    <div class="mnemonic">
+      <div class="m-title">VPC Reserved IPs (5 per subnet)</div>
+      <div class="m-acronym">NR · DNS · F · B</div>
+      <div class="m-items">
+        <div class="m-item"><span>.0</span> — Network address</div>
+        <div class="m-item"><span>.1</span> — Router (VPC gateway)</div>
+        <div class="m-item"><span>.2</span> — DNS resolver</div>
+        <div class="m-item"><span>.3</span> — Future use by AWS</div>
+        <div class="m-item"><span>.255</span> — Broadcast (not used in AWS but reserved)</div>
+      </div>
+      <div class="m-desc">Remember: <strong>first 4 + last 1 = 5</strong> reserved. Subtract 5 from subnet size for usable IPs.</div>
+    </div>
+
+    <div class="mnemonic">
+      <div class="m-title">Connectivity Quick Pick</div>
+      <div class="m-acronym">VDT</div>
+      <div class="m-items">
+        <div class="m-item"><span>V</span>PN = Variable latency, fast setup, encrypted</div>
+        <div class="m-item"><span>D</span>irect Connect = Dedicated, consistent, NOT encrypted</div>
+        <div class="m-item"><span>T</span>ransit Gateway = Transitive, multi-VPC hub-and-spoke</div>
+      </div>
+      <div class="m-desc">VPN = quick + cheap. DX = reliable + fast. TGW = scale + simplify. DX alone = not encrypted!</div>
+    </div>
+
+    <div class="mnemonic">
+      <div class="m-title">VPC Endpoints Quick Pick</div>
+      <div class="m-acronym">GI — Free vs Paid</div>
+      <div class="m-items">
+        <div class="m-item"><span>G</span>ateway = S3 + DynamoDB = Free = VPC only</div>
+        <div class="m-item"><span>I</span>nterface = All others = $ = On-prem works</div>
+      </div>
+      <div class="m-desc"><strong>G</strong>ateway is <strong>G</strong>ratis (free). <strong>I</strong>nterface costs but goes anywhere Including on-premises.</div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════ QUICK REFERENCE ══════════════ -->
+  <div class="section-heading">Quick Reference — Limits &amp; Key Values</div>
+  <div class="qref-grid">
+    <div class="qref"><div class="qref-key">VPC CIDR range</div><div class="qref-val">/16 – /28</div><div class="qref-note">Minimum /28 (16 IPs), maximum /16 (65,536 IPs)</div></div>
+    <div class="qref"><div class="qref-key">Reserved IPs per subnet</div><div class="qref-val">5</div><div class="qref-note">First 4 (.0–.3) + last (.255)</div></div>
+    <div class="qref"><div class="qref-key">VPCs per region</div><div class="qref-val">5 (default)</div><div class="qref-note">Soft limit — can request increase</div></div>
+    <div class="qref"><div class="qref-key">Subnets per VPC</div><div class="qref-val">200 (default)</div><div class="qref-note">Each subnet in one AZ only</div></div>
+    <div class="qref"><div class="qref-key">IGW per VPC</div><div class="qref-val">1</div><div class="qref-note">One-to-one mapping</div></div>
+    <div class="qref"><div class="qref-key">NAT Gateway bandwidth</div><div class="qref-val">5 → 100 Gbps</div><div class="qref-note">Auto-scales; AZ-scoped</div></div>
+    <div class="qref"><div class="qref-key">VPN tunnel bandwidth</div><div class="qref-val">~1.25 Gbps</div><div class="qref-note">Per tunnel; use ECMP on TGW for more</div></div>
+    <div class="qref"><div class="qref-key">VPN tunnels per connection</div><div class="qref-val">2</div><div class="qref-note">Two AZs on AWS side for redundancy</div></div>
+    <div class="qref"><div class="qref-key">Direct Connect speeds</div><div class="qref-val">1 / 10 / 100 Gbps</div><div class="qref-note">Dedicated; hosted: sub-1Gbps options</div></div>
+    <div class="qref"><div class="qref-key">SGs per ENI</div><div class="qref-val">5 (default)</div><div class="qref-note">Rules are union of all attached SGs</div></div>
+    <div class="qref"><div class="qref-key">Ephemeral port range</div><div class="qref-val">1024 – 65535</div><div class="qref-note">Must allow outbound in custom NACL</div></div>
+    <div class="qref"><div class="qref-key">NACL rule limit</div><div class="qref-val">20 (default)</div><div class="qref-note">Per NACL, inbound + outbound separately</div></div>
+    <div class="qref"><div class="qref-key">Global Accelerator IPs</div><div class="qref-val">2 static anycast</div><div class="qref-note">Fixed IPs regardless of endpoint changes</div></div>
+    <div class="qref"><div class="qref-key">VPC peering per VPC</div><div class="qref-val">125 (default)</div><div class="qref-note">Use TGW beyond ~10 VPCs</div></div>
+    <div class="qref"><div class="qref-key">Default VPC CIDR</div><div class="qref-val">172.31.0.0/16</div><div class="qref-note">Created automatically in every region</div></div>
+    <div class="qref"><div class="qref-key">VPC Flow Log destination</div><div class="qref-val">CloudWatch / S3</div><div class="qref-note">Metadata only — not packet content</div></div>
+  </div>
+
+  <!-- ══════════════ EXAM TRIGGERS ══════════════ -->
+  <div class="section-heading">VPC Features — Exam Trigger Words</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Feature / Service</th><th>Key Point</th><th>Exam Trigger Word</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Internet Gateway</strong></td><td>Public internet in/out, 1:1 NAT for public IPs</td><td>"enable internet access for public subnet"</td></tr>
+        <tr><td><strong>NAT Gateway</strong></td><td>Private outbound-only, AZ-scoped, AWS managed</td><td>"private instance needs internet outbound access"</td></tr>
+        <tr><td><strong>Egress-Only IGW</strong></td><td>IPv6 outbound-only (no inbound)</td><td>"IPv6 private instance needs outbound internet"</td></tr>
+        <tr><td><strong>Security Group</strong></td><td>Stateful, instance-level, allow-only</td><td>"allow traffic to/from instance"</td></tr>
+        <tr><td><strong>NACL</strong></td><td>Stateless, subnet-level, allow+deny</td><td>"block specific IP address", "subnet-level firewall"</td></tr>
+        <tr><td><strong>VPC Peering</strong></td><td>Non-transitive, no overlapping CIDRs</td><td>"connect two VPCs privately" (small scale)</td></tr>
+        <tr><td><strong>Transit Gateway</strong></td><td>Transitive hub, thousands of VPCs, ECMP</td><td>"hundreds of VPCs", "transitive routing", "bandwidth aggregation"</td></tr>
+        <tr><td><strong>Gateway Endpoint</strong></td><td>Free, S3+DynamoDB, VPC-only</td><td>"private S3 access without internet" (within VPC)</td></tr>
+        <tr><td><strong>Interface Endpoint</strong></td><td>PrivateLink, paid, on-premises works</td><td>"on-premises access to AWS service privately"</td></tr>
+        <tr><td><strong>Site-to-Site VPN</strong></td><td>IPsec, fast setup, variable latency</td><td>"encrypted connection to on-premises", "quick DR setup"</td></tr>
+        <tr><td><strong>Direct Connect</strong></td><td>Dedicated, consistent, NOT encrypted alone</td><td>"consistent latency", "high bandwidth to on-premises"</td></tr>
+        <tr><td><strong>DX + VPN</strong></td><td>Private + encrypted hybrid</td><td>"private AND encrypted on-premises connection"</td></tr>
+        <tr><td><strong>VPC Flow Logs</strong></td><td>IP metadata, ACCEPT/REJECT, CloudWatch/S3</td><td>"monitor network traffic", "debug connectivity", "compliance logs"</td></tr>
+        <tr><td><strong>Global Accelerator</strong></td><td>Static anycast IPs, AWS backbone routing</td><td>"static IP for global app", "improve global TCP/UDP latency"</td></tr>
+        <tr><td><strong>PrivateLink</strong></td><td>Expose service to VPCs, no CIDR concern</td><td>"share service with customers' VPCs securely"</td></tr>
+        <tr><td><strong>Network Firewall</strong></td><td>Deep packet inspection, domain filtering</td><td>"block malicious domains", "IDS/IPS within VPC"</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- /page-wrap -->
+
+<footer>
+  <p>AWS SAA-C03 Study Guide &nbsp;·&nbsp; Chapter 4 — Amazon VPC &amp; Networking &nbsp;·&nbsp; Key Notes</p>
+  <p style="margin-top:6px"><a href="chapter4.html" style="color:#ef4444;text-decoration:none;font-weight:700">→ Take the Mock Test</a> &nbsp;·&nbsp; <a href="index.html" style="color:#8ba4bf;text-decoration:none">← Back to Index</a></p>
+</footer>
+
+</body>
+</html>
